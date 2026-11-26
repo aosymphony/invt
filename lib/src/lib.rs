@@ -4,6 +4,9 @@
 //!   inventory they make together.
 //! - [`store`]: the estate store's `invt/` directory: one file per node's
 //!   collection, one per import, the registered platforms; read merged.
+//! - [`registry`]: THE ESTATE'S PLATFORM REGISTRY — vvft and vcft add,
+//!   change and remove their platforms here; their old registries imported.
+//! - [`estate`]: the estate's nodes (`nodes/<node>.yaml`).
 //! - [`collect`]: the read-only collectors of a node — libvirt (virsh),
 //!   Podman (rootless and rootful), the node's security state.
 //! - [`import`]: disc findings and the families' exports into the store.
@@ -17,8 +20,10 @@
 pub mod actions;
 pub mod classes;
 pub mod collect;
+pub mod estate;
 pub mod import;
 pub mod model;
+pub mod registry;
 pub mod security;
 pub mod settings;
 pub mod store;

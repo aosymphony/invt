@@ -3,10 +3,17 @@
 //!
 //! | class | what | its rules |
 //! |---|---|---|
-//! | `lab` | a user's lab VM or container | an owner (`lab=<owner>`) |
-//! | `test` | a provider test lab | an owner |
+//! | `lab` | a user's lab VM or container | an owner (`lab=<owner>`); only on the nodes invt.class.lab.nodes allows |
+//! | `test` | a provider test lab | an owner; only on the nodes invt.class.test.nodes allows |
 //! | `service` | what AO delivers or runs for the estate | spread over the nodes; each service placed on a second node (`service=<name>` names its placements; one node alone: WARN, FAIL on invt.class.service.single-node-fail, ao02); only on the nodes invt.class.service.nodes allows (`!ao02`: never on the public front door) |
 //! | `infra` | AO's own infrastructure (Ceph, the login cluster, Pomerium …) | read only: its rows offer no act (invt.class.infra.acts) |
+//!
+//! Every class has its nodes (invt.class.<class>.nodes) and its acts on
+//! containers (invt.class.<class>.acts: none · restart · all); the VM
+//! classes lab, test and service their spread (invt.class.<class>.spread).
+//! THEY ARE THE ESTATE'S CLASSES, one set: vvft places and gates VMs by
+//! them, vcft gates containers by them, `check classes` holds the rows to
+//! them.
 //!
 //! A row's class is its label `class=<class>`, else its platform's, else
 //! `lab` for a lab row (`lab=<owner>`, `env=lab`, a user's session), else
@@ -151,17 +158,37 @@ pub fn nodes_rule(s: &Settings, class: &str) -> (Vec<String>, Vec<String>) {
     (names(false), names(true))
 }
 
-/// What the rows of a class offer: none · restart · all.
+/// What a class allows on its containers when its setting does not hold:
+/// infra none, every other all.
+pub fn default_acts(class: &str) -> &'static str {
+    if class == "infra" {
+        "none"
+    } else {
+        "all"
+    }
+}
+
+/// What the container rows of a class offer (invt.class.<class>.acts):
+/// none · restart · all; no class = all.
 pub fn acts(s: &Settings, class: Option<&str>) -> String {
     match class {
-        Some("infra") => {
-            let v = s.get("invt.class.infra.acts");
+        Some(c) => {
+            let v = s.get(&format!("invt.class.{c}.acts"));
             if matches!(v.as_str(), "none" | "restart" | "all") {
                 v
             } else {
-                "none".into()
+                default_acts(c).into()
             }
         }
+        None => "all".into(),
+    }
+}
+
+/// What the VM rows of a class offer: the infra class's acts, every other
+/// all (a VM's class gates are vvft's: caps, protect, reset, move).
+pub fn vm_acts(s: &Settings, class: Option<&str>) -> String {
+    match class {
+        Some("infra") => acts(s, class),
         _ => "all".into(),
     }
 }
@@ -175,17 +202,17 @@ type Placements = (Vec<(String, String)>, BTreeSet<String>);
 /// | rule | finding | severity |
 /// |---|---|---|
 /// | `owner` | a lab or test row without an owner | warn |
-/// | `nodes` | a service row on a node the class may not run on | warn |
-/// | `spread` | every service VM of the estate on one node | warn |
+/// | `nodes` | a row on a node its class may not run on (invt.class.<class>.nodes) | warn |
+/// | `spread` | every VM of a class that spreads (invt.class.<class>.spread nodes; service by default) on one node | warn |
 /// | `single-node` | a service with no placement on another node: its VMs (the same `service=<name>` label; a VM without one is a service of its own) all on one node | warn; fail on a node of invt.class.service.single-node-fail (ao02) |
 /// | `read-only` | an infra container that offers acts | warn |
 pub fn findings(rows: &[Value], s: &Settings) -> Vec<Value> {
     let mut out = Vec::new();
-    let (only, never) = nodes_rule(s, "service");
-    let spread = s.get("invt.class.service.spread") != "any";
+    let spreads = |c: &str| s.get(&format!("invt.class.{c}.spread")) == "nodes";
+    let spread = spreads("service");
     let fail_on = s.list("invt.class.service.single-node-fail");
-    let mut svc_nodes: BTreeSet<String> = BTreeSet::new();
-    let mut svc_vms = 0;
+    // per class that spreads: its VMs counted and their nodes
+    let mut class_nodes: BTreeMap<String, (usize, BTreeSet<String>)> = BTreeMap::new();
     // a service's placements: service name → (its VMs, their nodes)
     let mut services: BTreeMap<String, Placements> = BTreeMap::new();
     for r in rows {
@@ -204,41 +231,51 @@ pub fn findings(rows: &[Value], s: &Settings) -> Vec<Value> {
                 format!("a {c} {kind} without an owner — label it lab=<owner>"),
             );
         }
-        if c == "service" {
-            if never.iter().any(|n| n == node) {
-                say(
-                    "nodes",
-                    format!("a service {kind} may not run on {node} (invt.class.service.nodes)"),
-                );
-            } else if !only.is_empty() && !only.iter().any(|n| n == node) {
-                say("nodes", format!("a service {kind} runs on {} only, not on {node} (invt.class.service.nodes)", only.join(", ")));
-            }
-            if kind == "vm" {
-                svc_vms += 1;
-                svc_nodes.insert(node.to_string());
-                if !node.is_empty() {
-                    let name = r["labels"]["service"]
-                        .as_str()
-                        .map(str::trim)
-                        .filter(|x| !x.is_empty())
-                        .map(|x| format!("service:{x}"))
-                        .unwrap_or_else(|| format!("vm:{uri}"));
-                    let e = services.entry(name).or_default();
-                    e.0.push((
-                        uri.to_string(),
-                        r["name"].as_str().unwrap_or(uri).to_string(),
-                    ));
-                    e.1.insert(node.to_string());
-                }
-            }
+        let (only, never) = nodes_rule(s, c);
+        if node.is_empty() {
+            // where it runs is not known: no node rule
+        } else if never.iter().any(|n| n == node) {
+            say(
+                "nodes",
+                format!("a {c} {kind} may not run on {node} (invt.class.{c}.nodes)"),
+            );
+        } else if !only.is_empty() && !only.iter().any(|n| n == node) {
+            say(
+                "nodes",
+                format!(
+                    "a {c} {kind} runs on {} only, not on {node} (invt.class.{c}.nodes)",
+                    only.join(", ")
+                ),
+            );
+        }
+        if kind == "vm" && c != "infra" && spreads(c) {
+            let e = class_nodes.entry(c.to_string()).or_default();
+            e.0 += 1;
+            e.1.insert(node.to_string());
+        }
+        if c == "service" && kind == "vm" && !node.is_empty() {
+            let name = r["labels"]["service"]
+                .as_str()
+                .map(str::trim)
+                .filter(|x| !x.is_empty())
+                .map(|x| format!("service:{x}"))
+                .unwrap_or_else(|| format!("vm:{uri}"));
+            let e = services.entry(name).or_default();
+            e.0.push((
+                uri.to_string(),
+                r["name"].as_str().unwrap_or(uri).to_string(),
+            ));
+            e.1.insert(node.to_string());
         }
         if c == "infra" && kind == "container" && acts(s, Some("infra")) != "none" {
             say("read-only", format!("an infra container offers acts ({}) — infra containers are read only (invt.class.infra.acts none)", acts(s, Some("infra"))));
         }
     }
-    if spread && svc_vms > 1 && svc_nodes.len() == 1 {
-        let n = svc_nodes.into_iter().next().unwrap_or_default();
-        out.push(json!({ "kind": "vm", "target": "", "class": "service", "node": n, "rule": "spread", "severity": "warn", "finding": format!("every service VM runs on {n} alone — spread them over the nodes (a node's maintenance or loss takes them all)") }));
+    for (c, (count, nodes)) in class_nodes {
+        if count > 1 && nodes.len() == 1 {
+            let n = nodes.into_iter().next().unwrap_or_default();
+            out.push(json!({ "kind": "vm", "target": "", "class": c, "node": n, "rule": "spread", "severity": "warn", "finding": format!("every {c} VM runs on {n} alone — spread them over the nodes (a node's maintenance or loss takes them all)") }));
+        }
     }
     if spread {
         for (key, (vms, nodes)) in services {
@@ -278,7 +315,7 @@ pub fn enrich(inv: &Inventory, s: &Settings) -> (BTreeMap<String, Value>, BTreeM
         let p = inv.platform(&v.platform);
         let (lab, owner) = lab_of(&v.labels, p);
         let class = class_of(&v.labels, p, lab, None);
-        vms.insert(v.uri.clone(), json!({ "class": class, "lab": lab, "lab_owner": owner, "acts": acts(s, class.as_deref()) }));
+        vms.insert(v.uri.clone(), json!({ "class": class, "lab": lab, "lab_owner": owner, "acts": vm_acts(s, class.as_deref()) }));
     }
     let mut cts = BTreeMap::new();
     for c in &inv.containers {
@@ -545,5 +582,56 @@ mod tests {
         assert!(glob("ceph-*", "ceph-x"));
         assert!(!glob("ceph-*", "xceph-x"));
         assert!(glob("*/ceph/ceph*", "quay.io/ceph/ceph"));
+    }
+
+    // tests: check classes
+    #[test]
+    fn every_class_has_its_nodes_its_spread_and_its_acts() {
+        let rows = vec![
+            row("vm", "a", "lab", "ao01", Some("anna")),
+            row("vm", "b", "lab", "ao01", Some("bob")),
+            row("container", "c", "test", "ao03", Some("anna")),
+        ];
+        let s = st(&[
+            ("invt.class.lab.nodes", "ao02"),
+            ("invt.class.lab.spread", "nodes"),
+            ("invt.class.test.nodes", "!ao03"),
+        ]);
+        let f = findings(&rows, &s);
+        let rules: Vec<(&str, &str)> = f
+            .iter()
+            .map(|x| (x["rule"].as_str().unwrap(), x["target"].as_str().unwrap()))
+            .collect();
+        assert_eq!(
+            rules,
+            vec![
+                ("nodes", "a"),
+                ("nodes", "b"),
+                ("nodes", "c"),
+                ("spread", "")
+            ]
+        );
+        assert!(f[0]["finding"]
+            .as_str()
+            .unwrap()
+            .contains("invt.class.lab.nodes"));
+        assert!(
+            findings(&rows, &st(&[])).is_empty(),
+            "the defaults: every node, no lab spread"
+        );
+        assert_eq!(acts(&st(&[]), Some("lab")), "all");
+        assert_eq!(
+            acts(&st(&[("invt.class.lab.acts", "restart")]), Some("lab")),
+            "restart"
+        );
+        assert_eq!(
+            acts(&st(&[("invt.class.test.acts", "bogus")]), Some("test")),
+            "all"
+        );
+        assert_eq!(
+            vm_acts(&st(&[("invt.class.service.acts", "none")]), Some("service")),
+            "all",
+            "a VM's gates are vvft's"
+        );
     }
 }

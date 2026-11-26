@@ -21,7 +21,9 @@ settings:
       mounts at the same path; the inventory is its `invt/` directory. Empty
       = the estate's store (AO_ESTATE_STORE), else `$AO_DATA/cephfs/estate`
       where that directory is there, else this node alone
-      (`$AO_DATA/invt`); `none` = this node alone.
+      (`$AO_DATA/invt`); `none` = this node alone. Old names (read this
+      release only): vvft.estate.store (AO_ESTATE_STORE in vvft.env),
+      vcft.estate.store.
     examples:
       - { value: "", gives: "the estate's store, else this node alone" }
       - { value: /dat/ao/cephfs/estate, gives: "that directory" }
@@ -85,8 +87,10 @@ settings:
     help: >-
       How `collect` reads the node's rootful Podman (AO's infrastructure: the
       Ceph daemons of cephadm, the login cluster) when it does not run as
-      root. A refusal (no sudoers rule, no socket) lists the platform as not
-      connected with podman's reason.
+      root, and how vcft reaches it on the node (sudo: `sudo -n <podman>`;
+      socket and off: the socket). A refusal (no sudoers rule, no socket)
+      lists the platform as not connected with podman's reason. Old name
+      (read this release only): vcft.estate.system-podman.
     applies: [next-command]
   - key: invt.collect.security
     group: connections
@@ -155,6 +159,8 @@ settings:
     help: >-
       The nodes a service VM or container may run on, comma-separated; `!<node>`
       excludes one (`!ao02`: never on the public front door); all = every node.
+      Old names (read this release only): vvft.class.service.nodes,
+      vcft.class.service.nodes.
     examples:
       - { value: all, gives: "every node" }
       - { value: "!ao02", gives: "every node but ao02" }
@@ -193,6 +199,143 @@ settings:
     examples:
       - { value: ao02, gives: "a service VM on ao02 alone fails, elsewhere it warns" }
       - { value: "", gives: "a warning on every node" }
+    applies: [next-command]
+  - key: invt.class.lab.nodes
+    group: resources
+    scope: estate
+    store: env-file
+    file: config/invt/invt.env
+    env: AO_INVT_CLASS_LAB_NODES
+    label: lab nodes
+    type: string
+    default: all
+    help: >-
+      The nodes a lab VM or container may run on, comma-separated; `!<node>` excludes
+      one; all = every node. vvft refuses to place a VM of the class
+      elsewhere, `check classes` names a row that runs elsewhere. Old
+      name (read this release only): vvft.class.lab.nodes, vcft.class.lab.nodes.
+    examples:
+      - { value: all, gives: "every node" }
+      - { value: ao02, gives: "ao02 only" }
+    applies: [next-command]
+  - key: invt.class.test.nodes
+    group: resources
+    scope: estate
+    store: env-file
+    file: config/invt/invt.env
+    env: AO_INVT_CLASS_TEST_NODES
+    label: test nodes
+    type: string
+    default: all
+    help: >-
+      The nodes a test VM or container may run on, comma-separated; `!<node>` excludes
+      one; all = every node. vvft refuses to place a VM of the class
+      elsewhere, `check classes` names a row that runs elsewhere. Old
+      name (read this release only): vvft.class.test.nodes, vcft.class.test.nodes.
+    examples:
+      - { value: all, gives: "every node" }
+      - { value: ao02, gives: "ao02 only" }
+    applies: [next-command]
+  - key: invt.class.infra.nodes
+    group: resources
+    scope: estate
+    store: env-file
+    file: config/invt/invt.env
+    env: AO_INVT_CLASS_INFRA_NODES
+    label: infra nodes
+    type: string
+    default: all
+    help: >-
+      The nodes a infra container may run on, comma-separated; `!<node>` excludes
+      one; all = every node. vvft refuses to place a VM of the class
+      elsewhere, `check classes` names a row that runs elsewhere. Old
+      name (read this release only): vcft.class.infra.nodes.
+    examples:
+      - { value: all, gives: "every node" }
+      - { value: ao02, gives: "ao02 only" }
+    applies: [next-command]
+  - key: invt.class.lab.spread
+    group: resources
+    scope: estate
+    store: env-file
+    file: config/invt/invt.env
+    env: AO_INVT_CLASS_LAB_SPREAD
+    label: lab spread
+    type: enum
+    values:
+      - { value: nodes, meaning: "the class's VMs run on more than one node: all on one node is a finding" }
+      - { value: any, meaning: "no spread rule" }
+    default: any
+    help: >-
+      Whether the lab VMs of the estate must spread over the nodes. Old
+      name (read this release only): vvft.class.lab.spread.
+    applies: [next-command]
+  - key: invt.class.test.spread
+    group: resources
+    scope: estate
+    store: env-file
+    file: config/invt/invt.env
+    env: AO_INVT_CLASS_TEST_SPREAD
+    label: test spread
+    type: enum
+    values:
+      - { value: nodes, meaning: "the class's VMs run on more than one node: all on one node is a finding" }
+      - { value: any, meaning: "no spread rule" }
+    default: any
+    help: >-
+      Whether the test VMs of the estate must spread over the nodes. Old
+      name (read this release only): vvft.class.test.spread.
+    applies: [next-command]
+  - key: invt.class.service.acts
+    group: resources
+    scope: estate
+    store: env-file
+    file: config/invt/invt.env
+    env: AO_INVT_CLASS_SERVICE_ACTS
+    label: acts on service containers
+    type: enum
+    values:
+      - { value: none, meaning: "read only: the rows offer show and logs only, vcft refuses every act" }
+      - { value: restart, meaning: "show, logs, start and restart" }
+      - { value: all, meaning: "every act of the family" }
+    default: all
+    help: >-
+      What vcft does on a service container and what its rows offer. Old name
+      (read this release only): vcft.class.service.acts.
+    applies: [next-command]
+  - key: invt.class.lab.acts
+    group: resources
+    scope: estate
+    store: env-file
+    file: config/invt/invt.env
+    env: AO_INVT_CLASS_LAB_ACTS
+    label: acts on lab containers
+    type: enum
+    values:
+      - { value: none, meaning: "read only: the rows offer show and logs only, vcft refuses every act" }
+      - { value: restart, meaning: "show, logs, start and restart" }
+      - { value: all, meaning: "every act of the family" }
+    default: all
+    help: >-
+      What vcft does on a lab container and what its rows offer. Old name
+      (read this release only): vcft.class.lab.acts.
+    applies: [next-command]
+  - key: invt.class.test.acts
+    group: resources
+    scope: estate
+    store: env-file
+    file: config/invt/invt.env
+    env: AO_INVT_CLASS_TEST_ACTS
+    label: acts on test containers
+    type: enum
+    values:
+      - { value: none, meaning: "read only: the rows offer show and logs only, vcft refuses every act" }
+      - { value: restart, meaning: "show, logs, start and restart" }
+      - { value: all, meaning: "every act of the family" }
+    default: all
+    help: >-
+      What vcft does on a test container and what its rows offer. Old name
+      (read this release only): vcft.class.test.acts.
     applies: [next-command]
   - key: invt.class.infra.acts
     group: resources

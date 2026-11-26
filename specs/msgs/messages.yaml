@@ -61,6 +61,18 @@ messages:
   1017:
     severity: E
     text: "{fail} class finding(s) FAIL, {warn} warn"
+  1018:
+    severity: W
+    text: "{line}"
+  1019:
+    severity: I
+    text: "imported {family}'s registry {file}: {added} added, {kept} there already, {differ} there with other values (the registry's rows stay) → {registry}"
+  1020:
+    severity: E
+    text: "import registry --from {family}: {reason}"
+  1021:
+    severity: W
+    text: "{uri}: in {family}'s old registry with other values than the estate's registry — the registry's row stays (`aoex {family} update platform` changes it)"
 
   # ── the shared policy command (ao-clap policy-lib; block 8000-8099 in
   # every family) ─────────────────────────────────────────────────

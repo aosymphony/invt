@@ -1,6 +1,14 @@
 //! THE SETTINGS of invt (specs/configs/settings.yaml): every one lives in
 //! `$AO_HOME/config/invt/invt.env`; a value in the process environment
 //! wins; else the catalogue's default.
+//!
+//! THE OLD NAMES (one release): the settings vvft and vcft kept of their own
+//! for the estate store, the classes and the rootful Podman are invt's now
+//! ([`ALIASES`]). Where the invt setting is not set (neither in the
+//! environment nor in invt.env) and the old one is — in the environment or
+//! in its family's env file — the old value is in force and the use is
+//! noted ([`Settings::deprecated`]); every command says it
+//! (INVT1018W). The next release reads only the invt names.
 
 use std::collections::BTreeMap;
 use std::path::Path;
@@ -33,11 +41,202 @@ fn word(v: &serde_yaml::Value) -> String {
     }
 }
 
+/// One old name of an invt setting: the family's key, its environment
+/// variable and its env file under $AO_HOME.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Alias {
+    /// the invt setting
+    pub key: &'static str,
+    /// the old setting (`vvft.class.lab.nodes`)
+    pub old: &'static str,
+    /// its environment variable
+    pub env: &'static str,
+    /// its env file, relative to $AO_HOME
+    pub file: &'static str,
+    /// the variable counts in the file only — in the environment it means
+    /// something else (`AO_ESTATE_STORE` is the estate's own, read beside)
+    pub file_only: bool,
+}
+
+const VV: &str = "config/vvft/vvft.env";
+const VC: &str = "config/vcft/vcft.env";
+
+const fn al(key: &'static str, old: &'static str, env: &'static str, file: &'static str) -> Alias {
+    Alias {
+        key,
+        old,
+        env,
+        file,
+        file_only: false,
+    }
+}
+
+/// THE OLD NAMES still read for one release, the first that is set wins
+/// (vvft's before vcft's).
+pub const ALIASES: &[Alias] = &[
+    Alias {
+        key: "invt.estate.store",
+        old: "vvft.estate.store",
+        env: "AO_ESTATE_STORE",
+        file: VV,
+        file_only: true,
+    },
+    al(
+        "invt.estate.store",
+        "vcft.estate.store",
+        "AO_VCFT_ESTATE_STORE",
+        VC,
+    ),
+    al(
+        "invt.collect.system-podman",
+        "vcft.estate.system-podman",
+        "AO_VCFT_SYSTEM_PODMAN",
+        VC,
+    ),
+    al(
+        "invt.class.lab.nodes",
+        "vvft.class.lab.nodes",
+        "AO_VVFT_CLASS_LAB_NODES",
+        VV,
+    ),
+    al(
+        "invt.class.test.nodes",
+        "vvft.class.test.nodes",
+        "AO_VVFT_CLASS_TEST_NODES",
+        VV,
+    ),
+    al(
+        "invt.class.service.nodes",
+        "vvft.class.service.nodes",
+        "AO_VVFT_CLASS_SERVICE_NODES",
+        VV,
+    ),
+    al(
+        "invt.class.lab.spread",
+        "vvft.class.lab.spread",
+        "AO_VVFT_CLASS_LAB_SPREAD",
+        VV,
+    ),
+    al(
+        "invt.class.test.spread",
+        "vvft.class.test.spread",
+        "AO_VVFT_CLASS_TEST_SPREAD",
+        VV,
+    ),
+    al(
+        "invt.class.service.spread",
+        "vvft.class.service.spread",
+        "AO_VVFT_CLASS_SERVICE_SPREAD",
+        VV,
+    ),
+    al(
+        "invt.class.infra.nodes",
+        "vcft.class.infra.nodes",
+        "AO_VCFT_CLASS_INFRA_NODES",
+        VC,
+    ),
+    al(
+        "invt.class.service.nodes",
+        "vcft.class.service.nodes",
+        "AO_VCFT_CLASS_SERVICE_NODES",
+        VC,
+    ),
+    al(
+        "invt.class.lab.nodes",
+        "vcft.class.lab.nodes",
+        "AO_VCFT_CLASS_LAB_NODES",
+        VC,
+    ),
+    al(
+        "invt.class.test.nodes",
+        "vcft.class.test.nodes",
+        "AO_VCFT_CLASS_TEST_NODES",
+        VC,
+    ),
+    al(
+        "invt.class.infra.acts",
+        "vcft.class.infra.acts",
+        "AO_VCFT_CLASS_INFRA_ACTS",
+        VC,
+    ),
+    al(
+        "invt.class.service.acts",
+        "vcft.class.service.acts",
+        "AO_VCFT_CLASS_SERVICE_ACTS",
+        VC,
+    ),
+    al(
+        "invt.class.lab.acts",
+        "vcft.class.lab.acts",
+        "AO_VCFT_CLASS_LAB_ACTS",
+        VC,
+    ),
+    al(
+        "invt.class.test.acts",
+        "vcft.class.test.acts",
+        "AO_VCFT_CLASS_TEST_ACTS",
+        VC,
+    ),
+    al(
+        "invt.class.infra.match",
+        "vcft.class.infra.match",
+        "AO_VCFT_CLASS_INFRA_MATCH",
+        VC,
+    ),
+    al(
+        "invt.class.service.match",
+        "vcft.class.service.match",
+        "AO_VCFT_CLASS_SERVICE_MATCH",
+        VC,
+    ),
+    al(
+        "invt.class.test.match",
+        "vcft.class.test.match",
+        "AO_VCFT_CLASS_TEST_MATCH",
+        VC,
+    ),
+];
+
+/// An old name in force: which, its value, where it was found — and the
+/// other old names of the same setting that said something else (left
+/// unread).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Deprecated {
+    pub key: String,
+    pub old: String,
+    pub value: String,
+    /// `environment` or the env file's path
+    pub found: String,
+    /// the other old names set to another value, not in force
+    pub overruled: Vec<String>,
+}
+
+/// An env file's `NAME=value` lines.
+fn env_file(path: &Path) -> BTreeMap<String, String> {
+    std::fs::read_to_string(path)
+        .unwrap_or_default()
+        .lines()
+        .map(str::trim)
+        .filter(|l| !l.is_empty() && !l.starts_with('#'))
+        .filter_map(|l| l.split_once('='))
+        .map(|(k, v)| {
+            (
+                k.trim().trim_start_matches("export ").trim().to_string(),
+                v.trim().trim_matches('"').trim_matches('\'').to_string(),
+            )
+        })
+        .collect()
+}
+
 /// The settings in force: the catalogue's defaults, the env file, the
 /// environment — by key.
 #[derive(Debug, Clone, Default)]
 pub struct Settings {
     values: BTreeMap<String, String>,
+    /// the keys set in the environment or in invt.env
+    explicit: std::collections::BTreeSet<String>,
+    /// the old names in force
+    deprecated: Vec<Deprecated>,
 }
 
 impl Settings {
@@ -51,28 +250,94 @@ impl Settings {
         let cat: Catalogue = serde_yaml::from_str(CATALOGUE).unwrap_or(Catalogue {
             settings: Vec::new(),
         });
-        let file: BTreeMap<String, String> =
-            std::fs::read_to_string(home.join("config/invt/invt.env"))
-                .unwrap_or_default()
-                .lines()
-                .map(str::trim)
-                .filter(|l| !l.is_empty() && !l.starts_with('#'))
-                .filter_map(|l| l.split_once('='))
-                .map(|(k, v)| {
-                    (
-                        k.trim().trim_start_matches("export ").trim().to_string(),
-                        v.trim().trim_matches('"').trim_matches('\'').to_string(),
-                    )
-                })
-                .collect();
+        let file = env_file(&home.join("config/invt/invt.env"));
         let mut values = BTreeMap::new();
+        let mut explicit = std::collections::BTreeSet::new();
         for e in cat.settings {
-            let v = env(&e.env)
-                .or_else(|| file.get(&e.env).cloned())
-                .unwrap_or_else(|| word(&e.default));
+            let set = env(&e.env).or_else(|| file.get(&e.env).cloned());
+            if set.is_some() {
+                explicit.insert(e.key.clone());
+            }
+            let v = set.unwrap_or_else(|| word(&e.default));
             values.insert(e.key, v.trim().to_string());
         }
-        Settings { values }
+        // the old names, where the invt name is not set
+        let mut files: BTreeMap<&str, BTreeMap<String, String>> = BTreeMap::new();
+        let mut deprecated: Vec<Deprecated> = Vec::new();
+        for a in ALIASES {
+            if explicit.contains(a.key) {
+                continue;
+            }
+            let from_env = (!a.file_only)
+                .then(|| env(a.env))
+                .flatten()
+                .map(|v| (v, "environment".to_string()));
+            let found = from_env.or_else(|| {
+                let f = files
+                    .entry(a.file)
+                    .or_insert_with(|| env_file(&home.join(a.file)));
+                f.get(a.env)
+                    .cloned()
+                    .map(|v| (v, home.join(a.file).display().to_string()))
+            });
+            let Some((v, where_)) = found else { continue };
+            let v = v.trim().to_string();
+            match deprecated.iter_mut().find(|d| d.key == a.key) {
+                Some(first) => {
+                    if first.value != v {
+                        first.overruled.push(format!("{}={v}", a.old));
+                    }
+                }
+                None => {
+                    values.insert(a.key.to_string(), v.clone());
+                    deprecated.push(Deprecated {
+                        key: a.key.into(),
+                        old: a.old.into(),
+                        value: v,
+                        found: where_,
+                        overruled: Vec::new(),
+                    });
+                }
+            }
+        }
+        Settings {
+            values,
+            explicit,
+            deprecated,
+        }
+    }
+
+    /// The old names in force (one release; see [`ALIASES`]).
+    pub fn deprecated(&self) -> &[Deprecated] {
+        &self.deprecated
+    }
+
+    /// Is the setting set by its invt name (environment or invt.env)?
+    pub fn explicit(&self, key: &str) -> bool {
+        self.explicit.contains(key)
+    }
+
+    /// The old name in force for this setting, if any.
+    pub fn aliased(&self, key: &str) -> Option<&Deprecated> {
+        self.deprecated.iter().find(|d| d.key == key)
+    }
+
+    /// The deprecation lines to say, one per old name in force.
+    pub fn deprecation_lines(&self) -> Vec<String> {
+        self.deprecated
+            .iter()
+            .map(|d| {
+                let over = if d.overruled.is_empty() {
+                    String::new()
+                } else {
+                    format!(" (not read: {})", d.overruled.join(", "))
+                };
+                format!(
+                    "the setting {} ({}) is deprecated — it is read as {} = {} this release only; set {} in $AO_HOME/config/invt/invt.env{over}",
+                    d.old, d.found, d.key, d.value, d.key
+                )
+            })
+            .collect()
     }
 
     /// A setting's value ("" when unknown).
@@ -112,6 +377,8 @@ impl Settings {
     /// Set one value (tests, the CLI's flags).
     pub fn set(&mut self, key: &str, value: &str) {
         self.values.insert(key.to_string(), value.to_string());
+        self.explicit.insert(key.to_string());
+        self.deprecated.retain(|d| d.key != key);
     }
 
     /// Every key with its value.
@@ -191,6 +458,70 @@ mod tests {
         });
         assert!(!s.on("invt.collect.libvirt"));
         assert_eq!(s.get("invt.class.service.nodes"), "ao01,ao03");
+    }
+
+    // tests: list vms, list containers, check classes, collect node
+    #[test]
+    fn the_old_names_of_vvft_and_vcft_are_read_one_release_where_invt_says_nothing() {
+        let d = tempfile::tempdir().unwrap();
+        let h = d.path();
+        std::fs::create_dir_all(h.join("config/vvft")).unwrap();
+        std::fs::create_dir_all(h.join("config/vcft")).unwrap();
+        std::fs::write(
+            h.join("config/vvft/vvft.env"),
+            "AO_ESTATE_STORE=/est\nAO_VVFT_CLASS_LAB_NODES=ao02\n",
+        )
+        .unwrap();
+        std::fs::write(
+            h.join("config/vcft/vcft.env"),
+            "AO_VCFT_SYSTEM_PODMAN=socket\nAO_VCFT_CLASS_LAB_NODES=ao03\nAO_VCFT_CLASS_INFRA_ACTS=restart\n",
+        )
+        .unwrap();
+        let s = Settings::load_with(h, &|_| None);
+        assert_eq!(s.get("invt.estate.store"), "/est");
+        assert_eq!(s.get("invt.collect.system-podman"), "socket");
+        assert_eq!(s.get("invt.class.infra.acts"), "restart");
+        assert_eq!(
+            s.get("invt.class.lab.nodes"),
+            "ao02",
+            "vvft's before vcft's"
+        );
+        let lab = s.aliased("invt.class.lab.nodes").unwrap();
+        assert_eq!(lab.old, "vvft.class.lab.nodes");
+        assert_eq!(lab.overruled, vec!["vcft.class.lab.nodes=ao03"]);
+        assert_eq!(s.deprecated().len(), 4);
+        assert!(s
+            .deprecation_lines()
+            .iter()
+            .any(|l| l.contains("vcft.estate.system-podman")
+                && l.contains("invt.collect.system-podman = socket")));
+        assert!(!s.explicit("invt.estate.store"));
+        // AO_ESTATE_STORE in the environment is the estate's own, no old name
+        let s = Settings::load_with(d.path().join("none").as_path(), &|k| {
+            (k == "AO_ESTATE_STORE" || k == "AO_VVFT_CLASS_TEST_SPREAD")
+                .then(|| "nodes".to_string())
+        });
+        assert_eq!(s.get("invt.estate.store"), "");
+        assert_eq!(s.get("invt.class.test.spread"), "nodes");
+        // the invt name set: the old one is not read
+        let s = Settings::load_with(h, &|k| {
+            (k == "AO_INVT_CLASS_LAB_NODES").then(|| "all".to_string())
+        });
+        assert_eq!(s.get("invt.class.lab.nodes"), "all");
+        assert!(s.aliased("invt.class.lab.nodes").is_none());
+        // every alias names a setting of the catalogue
+        let cat: serde_yaml::Value = serde_yaml::from_str(CATALOGUE).unwrap();
+        for a in ALIASES {
+            assert!(
+                cat["settings"]
+                    .as_sequence()
+                    .unwrap()
+                    .iter()
+                    .any(|e| e["key"] == a.key),
+                "{}",
+                a.key
+            );
+        }
     }
 
     #[test]
