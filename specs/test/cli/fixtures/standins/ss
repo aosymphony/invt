@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# STAND-IN for ss (invt's scenarios): the listening sockets of $INVT_FIX/ss.txt.
+set -u
+[ -n "${INVT_FIX_LOG:-}" ] && echo "ss $*" >> "$INVT_FIX_LOG"
+cat "${INVT_FIX:?}/ss.txt"

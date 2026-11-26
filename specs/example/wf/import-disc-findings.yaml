@@ -1,0 +1,35 @@
+# AO example workflow — the example IS this file.
+# Run it with: scripts/aoex.sh invt example import-disc-findings
+#
+# A DATA CENTRE DISC FOUND, INTO THE INVENTORY: the findings of a vCenter
+# with two VMs and a Docker host with one container (a fixture,
+# specs/example/fixtures/disc-dc1.json; every name fictitious). A dry run
+# first, then the import; the platforms are listed NOT CONNECTED with what
+# connects them (vvft or vcft, disc), the VMs with their classes.
+
+name: import-disc-findings
+kind: complex
+group: execute
+card: import findings
+description: |-
+  Import disc's findings of a data centre (a fixture), list its platforms as not connected and its VMs.
+runner: shell
+variables:
+  NAME: 'disc-dc1'  # --name: the import's name in the store
+tasks:
+- name: import
+  command: >-
+    fx="${FIXTURES:-}"; [ -d "$fx" ] || fx="${AO_REPO_ROOT:-}/specs/example/fixtures"; [ -d "$fx" ] || fx="${AO_HOME:-/appl/ao}/invt/specs/example/fixtures";
+    test -f "$fx/disc-dc1.json" || { echo "specs/example/fixtures not found — the runner names them (FIXTURES), else a checkout (AO_REPO_ROOT) or the installed invt" >&2; exit 2; };
+    aoex invt import findings --file "$fx/disc-dc1.json" --name "${NAME}" --dry-run && aoex invt import findings --file "$fx/disc-dc1.json" --name "${NAME}"
+- name: platforms
+  command: >-
+    aoex invt list platforms --kind vm
+- name: classes
+  command: >-
+    aoex invt check classes || test $? -eq 1
+edges:
+- from: import
+  to: platforms
+- from: platforms
+  to: classes

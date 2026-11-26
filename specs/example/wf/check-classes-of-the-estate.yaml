@@ -1,0 +1,27 @@
+# AO example workflow — the example IS this file.
+# Run it with: scripts/aoex.sh invt example check-classes-of-the-estate
+#
+# THE CLASSES' RULES OVER THE ESTATE: lab and test rows have an owner, a
+# service row runs where invt.class.service.nodes allows, the service VMs
+# spread over the nodes, infra containers are read only. Exit 1 names the
+# findings; the example shows them and the service VMs they are about.
+
+name: check-classes-of-the-estate
+kind: complex
+group: execute
+card: check classes
+description: |-
+  Check every VM and container against its class's rules, then list the service VMs.
+runner: shell
+variables:
+  CLASS: 'service'  # --class of the listing after the check
+tasks:
+- name: check
+  command: >-
+    aoex invt check classes || test $? -eq 1
+- name: service-vms
+  command: >-
+    aoex invt list vms --class "${CLASS}"
+edges:
+- from: check
+  to: service-vms

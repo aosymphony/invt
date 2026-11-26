@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+# import findings.sh — standalone shell form of ../../../specs/run/wf/atomic/import.findings.yaml.
+# Disc's findings or a family's export into the store: platforms, VMs,
+# containers — an imported platform is not connected
+# 1 step(s).
+# Required (export as environment variables): FILE
+# Optional (--flag, or environment variable): --workflow, --workload,
+# --format, --name, --dry-run, --json, --time-limit, --memory-limit
+# Generated from the wfen workflow by ao/gen-wf-scripts.py — edit the yaml.
+
+set -euo pipefail
+
+: "${FILE:?required — set the FILE environment variable}"
+
+WORKFLOW="${WORKFLOW:-wfen}"
+WORKLOAD="${WORKLOAD:-wlen}"
+FORMAT="${FORMAT:-auto}"
+NAME="${NAME:-}"
+DRY_RUN="${DRY_RUN:-false}"
+JSON="${JSON:-false}"
+TIME_LIMIT="${TIME_LIMIT:-}"
+MEMORY_LIMIT="${MEMORY_LIMIT:-}"
+
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --workflow) WORKFLOW="$2"; shift 2 ;;
+    --workload) WORKLOAD="$2"; shift 2 ;;
+    --format) FORMAT="$2"; shift 2 ;;
+    --name) NAME="$2"; shift 2 ;;
+    --dry-run) DRY_RUN="$2"; shift 2 ;;
+    --json) JSON="$2"; shift 2 ;;
+    --time-limit) TIME_LIMIT="$2"; shift 2 ;;
+    --memory-limit) MEMORY_LIMIT="$2"; shift 2 ;;
+    -h | --help) grep "^# " "$0" | sed "s/^# //"; exit 0 ;;
+    *) echo "unknown flag: $1" >&2; exit 2 ;;
+  esac
+done
+
+log() { printf '[%s] %s\n' "$(date -u +%FT%TZ)" "$*" >&2; }
+
+log "Step 1/1: findings"
+${TIME_LIMIT:+timeout ${TIME_LIMIT}} aoex invt import findings --file "${FILE}" --format "${FORMAT}" --name "${NAME}" --dry-run "${DRY_RUN}" --json "${JSON}"
+
+log "import findings complete."

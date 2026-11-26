@@ -1,0 +1,56 @@
+# AO workflow — scenario: actions-needs
+#
+# THE ROWS OFFER WHAT THE INSTALLED FAMILIES DO: an estate where only invt
+# is installed lists its VMs and containers all the same — every row names
+# the family it needs and the command that installs it. With vvft
+# installed a VM offers vvft's commands (its TARGET filled) and still needs
+# prot for a backup; with prot too, vvft's backup vm is offered. A
+# container needs vcft until vcft is installed.
+name: actions-needs
+description: |-
+  Scenario: invt list vms|containers — only invt installed: the tables are there, each row {family, needs: true, hint: aoex install <fam>}; vvft installed: show/start/restart/stop vm with TARGET = the row, prot needed; prot installed: vvft backup vm offered; vcft installed: show/logs/restart container.
+runner: shell
+variables:
+  WORK: ''      # the scratch for the captures. Required.
+sandbox:
+  env:
+    WORK: $CASE_TMP/work
+    AO_HOME: $CASE_TMP/appl
+    AO_DATA: $CASE_TMP/data
+    AO_NODE: n1
+    AO_INVT_ESTATE_STORE: none
+    AO_INVT_COLLECT_LIBVIRT: 'false'
+    AO_INVT_COLLECT_PODMAN: 'false'
+    AO_INVT_COLLECT_SECURITY: 'false'
+tier: single
+audience: quick
+tasks:
+- name: only-invt
+  command: >-
+    set -e; mkdir -p "${WORK}" "$AO_HOME/invt";
+    printf '%s\n' 'vms:' '- {uri: "libvirt+node://n1/system/web01", name: web01, platform: "libvirt+node://n1/system", node: n1, state: running}'
+    'containers:' '- {uri: "podman+node://n1/system/shop", name: shop, platform: "podman+node://n1/system", node: n1, image: "nginx:1.27", state: running}' > "${WORK}/inv.yaml";
+    aoex invt import findings --file "${WORK}/inv.yaml" --name estate 2> /dev/null;
+    aoex invt list vms --json > "${WORK}/v.json"; aoex invt list containers --json > "${WORK}/c.json";
+    python3 -c 'import json,sys; v=json.load(open(sys.argv[1]))["vms"][0]; c=json.load(open(sys.argv[2]))["containers"][0];
+    assert v["actions"] == [{"family": "vvft", "needs": True, "hint": "aoex install vvft"}, {"family": "prot", "needs": True, "hint": "aoex install prot"}], v["actions"];
+    assert c["actions"] == [{"family": "vcft", "needs": True, "hint": "aoex install vcft"}], c["actions"]' "${WORK}/v.json" "${WORK}/c.json";
+    out=$(aoex invt list vms); grep -q 'needs vvft, needs prot' <<<"$out"
+- name: families-installed
+  depends_on: [only-invt]
+  command: >-
+    set -e; mkdir -p "$AO_HOME/vvft";
+    aoex invt list vms --json > "${WORK}/v2.json";
+    python3 -c 'import json,sys; a=json.load(open(sys.argv[1]))["vms"][0]["actions"]; c={x.get("command"): x for x in a};
+    assert {"show vm", "restart vm", "stop vm", "open console", "create snapshot"} <= set(c), a;
+    assert c["restart vm"]["params"] == {"TARGET": "libvirt+node://n1/system/web01"} and c["restart vm"]["family"] == "vvft";
+    assert [x for x in a if x.get("needs")] == [{"family": "prot", "needs": True, "hint": "aoex install prot"}], a' "${WORK}/v2.json";
+    mkdir -p "$AO_HOME/prot" "$AO_HOME/vcft";
+    aoex invt list vms --json > "${WORK}/v3.json"; aoex invt list containers --json > "${WORK}/c3.json";
+    python3 -c 'import json,sys; a=json.load(open(sys.argv[1]))["vms"][0]["actions"]; c=json.load(open(sys.argv[2]))["containers"][0]["actions"];
+    b=[x for x in a if x.get("command") == "backup vm"][0]; assert b["family"] == "vvft" and b["with"] == ["prot"], b;
+    assert not [x for x in a + c if x.get("needs")];
+    assert {"show container", "logs container", "restart container", "stop container"} == {x["command"] for x in c}, c' "${WORK}/v3.json" "${WORK}/c3.json"
+edges:
+- from: only-invt
+  to: families-installed

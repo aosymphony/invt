@@ -1,0 +1,424 @@
+//! THE ROWS of the estate inventory. Every row says where it comes from
+//! (`source`: `collect:<node>`, `import:<name>`, `vvft`, `vcft`) and when
+//! it was seen; a field a source does not say is empty, never made up.
+//!
+//! The platform record is a superset of vvft's platform registry entry
+//! and vcft's engine entry (uri, name, cluster, labels, added, by, reach,
+//! credentials by reference), with `kind` (vm | container) and `type`
+//! (libvirt, podman, proxmox, vsphere, kubernetes, …) beside them — so the
+//! families' registries move onto it field by field.
+
+use std::collections::BTreeMap;
+
+use serde::{Deserialize, Serialize};
+
+/// The classes of a VM or a container, in their order.
+pub const CLASSES: &[&str] = &["lab", "test", "service", "infra"];
+
+/// One platform: a hypervisor, a container engine, a cluster.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, Default)]
+pub struct Platform {
+    pub uri: String,
+    #[serde(default)]
+    pub name: String,
+    /// vm | container
+    #[serde(default)]
+    pub kind: String,
+    /// libvirt, podman, proxmox, vsphere, kubernetes, … (the URI's scheme family)
+    #[serde(default, rename = "type")]
+    pub ptype: String,
+    /// the node it runs on (a node's own libvirt or Podman), else empty
+    #[serde(default)]
+    pub node: String,
+    #[serde(default)]
+    pub cluster: String,
+    #[serde(default)]
+    pub labels: BTreeMap<String, String>,
+    /// the one node that reaches it; empty = every node
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub reach: String,
+    /// its credentials BY REFERENCE (`safe://…`, `estate:…`), never a value
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub credentials: String,
+    #[serde(default)]
+    pub added: String,
+    #[serde(default)]
+    pub by: String,
+    /// connected | not-connected | unreached
+    #[serde(default)]
+    pub state: String,
+    /// why it is not connected or not reached
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub reason: String,
+    #[serde(default)]
+    pub source: String,
+    #[serde(default)]
+    pub seen: String,
+}
+
+/// One disk of a VM.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, Default)]
+pub struct Disk {
+    /// the guest's device (vda, sda)
+    #[serde(default)]
+    pub target: String,
+    /// disk | cdrom | floppy | lun
+    #[serde(default)]
+    pub device: String,
+    /// a file, a block device, `<pool>/<volume>`, a network source's name
+    #[serde(default)]
+    pub source: String,
+    #[serde(default)]
+    pub format: String,
+}
+
+/// One VM.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Default)]
+pub struct Vm {
+    /// `<platform uri>/<name>` (`libvirt+node://ao01/system/web01`)
+    pub uri: String,
+    pub name: String,
+    #[serde(default)]
+    pub platform: String,
+    #[serde(default)]
+    pub node: String,
+    #[serde(default)]
+    pub state: String,
+    #[serde(default)]
+    pub uuid: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cpus: Option<u64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub memory_mib: Option<u64>,
+    #[serde(default)]
+    pub disks: Vec<Disk>,
+    #[serde(default)]
+    pub labels: BTreeMap<String, String>,
+    #[serde(default)]
+    pub source: String,
+    #[serde(default)]
+    pub seen: String,
+}
+
+/// One container.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Default)]
+pub struct Container {
+    /// `<engine uri>/<name>` (`podman+node://ao02/system/ceph-mon-ao02`)
+    pub uri: String,
+    pub name: String,
+    /// the engine's URI
+    #[serde(default)]
+    pub platform: String,
+    #[serde(default)]
+    pub node: String,
+    #[serde(default)]
+    pub id: String,
+    #[serde(default)]
+    pub image: String,
+    #[serde(default)]
+    pub state: String,
+    #[serde(default)]
+    pub ports: Vec<String>,
+    #[serde(default)]
+    pub pod: String,
+    #[serde(default)]
+    pub labels: BTreeMap<String, String>,
+    #[serde(default)]
+    pub source: String,
+    #[serde(default)]
+    pub seen: String,
+}
+
+/// A node of the estate.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, Default)]
+pub struct Node {
+    pub node: String,
+    /// where its GUI daemon answers its peers (from the estate's node record)
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub api: String,
+    /// when it was last collected; empty = never
+    #[serde(default)]
+    pub collected: String,
+    #[serde(default)]
+    pub source: String,
+}
+
+/// What one source contributes: a node's collection, an import, a
+/// family's registry read as it stands.
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+pub struct Part {
+    /// `collect:<node>`, `import:<name>`, `vvft`, `vcft`, `registry`
+    #[serde(default)]
+    pub source: String,
+    #[serde(default)]
+    pub node: String,
+    #[serde(default)]
+    pub at: String,
+    #[serde(default)]
+    pub by: String,
+    #[serde(default)]
+    pub platforms: Vec<Platform>,
+    #[serde(default)]
+    pub vms: Vec<Vm>,
+    #[serde(default)]
+    pub containers: Vec<Container>,
+    /// the node's security state (a collection only)
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub security: Option<crate::security::NodeSecurity>,
+}
+
+/// THE INVENTORY: every part merged — a platform, VM or container named by
+/// two sources is one row (the collection of its own node wins, then the
+/// families' registries, then the imports).
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+pub struct Inventory {
+    pub nodes: Vec<Node>,
+    pub platforms: Vec<Platform>,
+    pub vms: Vec<Vm>,
+    pub containers: Vec<Container>,
+    /// the node security states, by node
+    #[serde(default)]
+    pub security: BTreeMap<String, crate::security::NodeSecurity>,
+}
+
+fn rank(source: &str) -> u8 {
+    if source.starts_with("collect:") {
+        0
+    } else if source == "vvft" || source == "vcft" || source == "registry" {
+        1
+    } else {
+        2
+    }
+}
+
+impl Inventory {
+    /// Merge the parts, best source first; rows sorted by node and name.
+    pub fn merge(mut parts: Vec<Part>) -> Inventory {
+        parts.sort_by_key(|p| rank(&p.source));
+        let mut inv = Inventory::default();
+        let mut nodes: BTreeMap<String, Node> = BTreeMap::new();
+        let mut plats: BTreeMap<String, Platform> = BTreeMap::new();
+        let mut vms: BTreeMap<String, Vm> = BTreeMap::new();
+        let mut cts: BTreeMap<String, Container> = BTreeMap::new();
+        for p in parts {
+            if p.source.starts_with("collect:") && !p.node.is_empty() {
+                nodes.insert(
+                    p.node.clone(),
+                    Node {
+                        node: p.node.clone(),
+                        api: String::new(),
+                        collected: p.at.clone(),
+                        source: p.source.clone(),
+                    },
+                );
+                if let Some(s) = p.security {
+                    inv.security.insert(p.node.clone(), s);
+                }
+            }
+            for x in p.platforms {
+                match plats.get_mut(&x.uri) {
+                    // a better source said it first; a later one may fill what it left empty
+                    Some(have) => {
+                        for (k, v) in x.labels {
+                            have.labels.entry(k).or_insert(v);
+                        }
+                        if have.cluster.is_empty() {
+                            have.cluster = x.cluster;
+                        }
+                        if have.name.is_empty() {
+                            have.name = x.name;
+                        }
+                    }
+                    None => {
+                        plats.insert(x.uri.clone(), x);
+                    }
+                }
+            }
+            for x in p.vms {
+                vms.entry(x.uri.clone()).or_insert(x);
+            }
+            for x in p.containers {
+                cts.entry(x.uri.clone()).or_insert(x);
+            }
+        }
+        // A PLATFORM IS NEVER SILENTLY MISSING: one a row names that no
+        // source registered is a row of its own, not connected
+        let named: Vec<(String, String, String, String)> = vms
+            .values()
+            .map(|v| {
+                (
+                    v.platform.clone(),
+                    "vm".to_string(),
+                    v.node.clone(),
+                    v.source.clone(),
+                )
+            })
+            .chain(cts.values().map(|c| {
+                (
+                    c.platform.clone(),
+                    "container".to_string(),
+                    c.node.clone(),
+                    c.source.clone(),
+                )
+            }))
+            .collect();
+        for (uri, kind, node, source) in named {
+            if uri.is_empty() || plats.contains_key(&uri) {
+                continue;
+            }
+            plats.insert(
+                uri.clone(),
+                Platform {
+                    ptype: type_of(&uri),
+                    name: host_of(&uri),
+                    kind,
+                    node,
+                    state: "not-connected".into(),
+                    source,
+                    uri,
+                    ..Platform::default()
+                },
+            );
+        }
+        inv.nodes = nodes.into_values().collect();
+        inv.platforms = plats.into_values().collect();
+        inv.vms = vms.into_values().collect();
+        inv.vms.sort_by(|a, b| {
+            (a.node.as_str(), a.name.as_str()).cmp(&(b.node.as_str(), b.name.as_str()))
+        });
+        inv.containers = cts.into_values().collect();
+        inv.containers.sort_by(|a, b| {
+            (a.node.as_str(), a.name.as_str()).cmp(&(b.node.as_str(), b.name.as_str()))
+        });
+        inv
+    }
+
+    /// A platform by its URI.
+    pub fn platform(&self, uri: &str) -> Option<&Platform> {
+        self.platforms.iter().find(|p| p.uri == uri)
+    }
+}
+
+/// Does a state say the VM or container runs (`running`, vSphere's
+/// `poweredOn`, Kubernetes' `Running`, `up`)?
+pub fn running(state: &str) -> bool {
+    matches!(
+        state.to_ascii_lowercase().as_str(),
+        "running" | "poweredon" | "powered_on" | "up" | "active"
+    )
+}
+
+/// The type of a platform URI (`libvirt+node://…` → libvirt).
+pub fn type_of(uri: &str) -> String {
+    let scheme = uri.split_once("://").map(|(s, _)| s).unwrap_or("");
+    let base = scheme.split('+').next().unwrap_or("");
+    match base {
+        "qemu" | "libvirt" | "xen" | "lxc" | "test" => "libvirt".into(),
+        "" => "unknown".into(),
+        b => b.to_string(),
+    }
+}
+
+/// The host of a URI (`proxmox://pve1:8006/n1` → pve1).
+pub fn host_of(uri: &str) -> String {
+    let rest = uri.split_once("://").map(|(_, r)| r).unwrap_or("");
+    let auth = rest.split(['/', '?']).next().unwrap_or("");
+    let auth = auth.rsplit('@').next().unwrap_or(auth);
+    auth.split(':').next().unwrap_or("").to_string()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn vm(uri: &str, source: &str, state: &str) -> Vm {
+        Vm {
+            uri: uri.into(),
+            name: uri.rsplit('/').next().unwrap().into(),
+            source: source.into(),
+            state: state.into(),
+            ..Vm::default()
+        }
+    }
+
+    // tests: list vms
+    #[test]
+    fn the_merge_keeps_the_best_source_of_a_row() {
+        let collected = Part {
+            source: "collect:ao01".into(),
+            node: "ao01".into(),
+            at: "t1".into(),
+            vms: vec![vm(
+                "libvirt+node://ao01/system/a",
+                "collect:ao01",
+                "running",
+            )],
+            ..Part::default()
+        };
+        let imported = Part {
+            source: "import:disc".into(),
+            vms: vec![
+                vm("libvirt+node://ao01/system/a", "import:disc", "shut off"),
+                vm("vsphere://vc1/dc/vm/b", "import:disc", ""),
+            ],
+            ..Part::default()
+        };
+        let inv = Inventory::merge(vec![imported, collected]);
+        assert_eq!(inv.vms.len(), 2);
+        let a = inv.vms.iter().find(|v| v.name == "a").unwrap();
+        assert_eq!(
+            (a.state.as_str(), a.source.as_str()),
+            ("running", "collect:ao01")
+        );
+        assert_eq!(inv.nodes.len(), 1);
+        assert_eq!(inv.nodes[0].collected, "t1");
+    }
+
+    // tests: list platforms
+    #[test]
+    fn a_platform_named_twice_is_one_row_whose_gaps_the_other_fills() {
+        let a = Part {
+            source: "vvft".into(),
+            platforms: vec![Platform {
+                uri: "proxmox://pve1".into(),
+                name: "pve1".into(),
+                ..Platform::default()
+            }],
+            ..Part::default()
+        };
+        let b = Part {
+            source: "import:disc".into(),
+            platforms: vec![Platform {
+                uri: "proxmox://pve1".into(),
+                cluster: "lab".into(),
+                name: "other".into(),
+                ..Platform::default()
+            }],
+            ..Part::default()
+        };
+        let inv = Inventory::merge(vec![b, a]);
+        assert_eq!(inv.platforms.len(), 1);
+        assert_eq!(
+            (
+                inv.platforms[0].name.as_str(),
+                inv.platforms[0].cluster.as_str()
+            ),
+            ("pve1", "lab")
+        );
+    }
+
+    #[test]
+    fn types_and_hosts_of_uris() {
+        assert_eq!(type_of("libvirt+node://ao01/system"), "libvirt");
+        assert_eq!(type_of("qemu+ssh://kvm1/system"), "libvirt");
+        assert_eq!(type_of("podman+node://ao02/system"), "podman");
+        assert_eq!(type_of("proxmox://pve1:8006/n1"), "proxmox");
+        assert_eq!(host_of("proxmox://root@pve1:8006/n1"), "pve1");
+        assert!(
+            running("poweredOn")
+                && running("Running")
+                && !running("shut off")
+                && !running("exited")
+        );
+    }
+}

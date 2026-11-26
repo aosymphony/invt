@@ -1,0 +1,20 @@
+.ie \n(.g .ds Aq \(aq
+.el .ds Aq '
+.TH aoex-invt-check 1  "aoex-invt-check " 
+.SH NAME
+aoex\-invt\-check \- Check: classes — every VM and container held to its class\*(Aqs rules
+.SH SYNOPSIS
+\fBaoex\-invt\-check\fR [\fB\-h\fR|\fB\-\-help\fR] <\fIsubcommands\fR>
+.SH DESCRIPTION
+Check: classes — every VM and container held to its class\*(Aqs rules
+.SH OPTIONS
+.TP
+\fB\-h\fR, \fB\-\-help\fR
+Print help
+.SH SUBCOMMANDS
+.TP
+aoex\-invt\-check\-classes(1)
+Every VM and container held to its class\*(Aqs rules: owners, the nodes a service may run on, service VMs never on one node alone, infra containers read only
+.TP
+aoex\-invt\-check\-help(1)
+Print this message or the help of the given subcommand(s)

@@ -1,0 +1,210 @@
+# THE SETTINGS CATALOGUE of the family invt — the format is the fleet's
+# (owned by ao-cfgs, `cfgs-lib`). `aoex cfgs help invt` shows it; `aoex cfgs
+# set kv <key> <value>` changes a setting in the file it lives in.
+#
+# Every setting lives in `$AO_HOME/config/invt/invt.env` (store env-file:
+# NAME=value lines read by every aoex-invt process; a value in the process
+# environment wins). A change applies at the next command.
+family: invt
+settings:
+  - key: invt.estate.store
+    group: store
+    scope: estate
+    store: env-file
+    file: config/invt/invt.env
+    env: AO_INVT_ESTATE_STORE
+    label: estate store
+    type: string
+    default: ""
+    help: >-
+      The directory of the estate store on the shared filesystem every node
+      mounts at the same path; the inventory is its `invt/` directory. Empty
+      = the estate's store (AO_ESTATE_STORE), else `$AO_DATA/cephfs/estate`
+      where that directory is there, else this node alone
+      (`$AO_DATA/invt`); `none` = this node alone.
+    examples:
+      - { value: "", gives: "the estate's store, else this node alone" }
+      - { value: /dat/ao/cephfs/estate, gives: "that directory" }
+    applies: [next-command]
+  - key: invt.collect.libvirt
+    group: collectors
+    scope: estate
+    store: env-file
+    file: config/invt/invt.env
+    env: AO_INVT_COLLECT_LIBVIRT
+    label: read the node's libvirt
+    type: bool
+    default: true
+    help: >-
+      `collect` reads the node's libvirt (virsh: the domains, their state,
+      vCPU, memory and disks; read only). false = the node's VMs come from
+      imports and the families only.
+    applies: [next-command]
+  - key: invt.collect.libvirt-uri
+    group: collectors
+    scope: estate
+    store: env-file
+    file: config/invt/invt.env
+    env: AO_INVT_LIBVIRT_URI
+    label: libvirt connection
+    type: string
+    default: qemu:///system
+    help: >-
+      The libvirt connection `collect` reads (the node's platform
+      libvirt+node://<node>/system). A test names libvirt's mock driver here
+      (test:///default).
+    applies: [next-command]
+  - key: invt.collect.podman
+    group: collectors
+    scope: estate
+    store: env-file
+    file: config/invt/invt.env
+    env: AO_INVT_COLLECT_PODMAN
+    label: read the node's Podman
+    type: bool
+    default: true
+    help: >-
+      `collect` reads the node's Podman: the account's own rootless one and
+      the rootful one (invt.collect.system-podman); `podman ps --all --format
+      json`, read only. false = the node's containers come from imports and
+      the families only.
+    applies: [next-command]
+  - key: invt.collect.system-podman
+    group: collectors
+    scope: estate
+    store: env-file
+    file: config/invt/invt.env
+    env: AO_INVT_SYSTEM_PODMAN
+    label: node rootful Podman
+    type: enum
+    values:
+      - { value: sudo, meaning: "sudo -n podman ps --all --format json (the read-only sudoers rule of the node, /etc/sudoers.d/ao-vcft-podman-ro)" }
+      - { value: socket, meaning: "podman --remote --url unix:///run/podman/podman.sock" }
+      - { value: "off", meaning: "the rootful Podman is not read" }
+    default: sudo
+    help: >-
+      How `collect` reads the node's rootful Podman (AO's infrastructure: the
+      Ceph daemons of cephadm, the login cluster) when it does not run as
+      root. A refusal (no sudoers rule, no socket) lists the platform as not
+      connected with podman's reason.
+    applies: [next-command]
+  - key: invt.collect.security
+    group: collectors
+    scope: estate
+    store: env-file
+    file: config/invt/invt.env
+    env: AO_INVT_COLLECT_SECURITY
+    label: read the node's security state
+    type: bool
+    default: true
+    help: >-
+      `collect` reads the node's security state, read only: the sudoers
+      (/etc/sudoers and /etc/sudoers.d), the listening ports (ss) and the
+      firewall zone (firewall-cmd). false = the security table says
+      "not collected" for the node.
+    applies: [next-command]
+  - key: invt.class.service.nodes
+    group: classes
+    scope: estate
+    store: env-file
+    file: config/invt/invt.env
+    env: AO_INVT_CLASS_SERVICE_NODES
+    label: service nodes
+    type: string
+    default: all
+    help: >-
+      The nodes a service VM or container may run on, comma-separated; `!<node>`
+      excludes one (`!ao02`: never on the public front door); all = every node.
+    examples:
+      - { value: all, gives: "every node" }
+      - { value: "!ao02", gives: "every node but ao02" }
+    applies: [next-command]
+  - key: invt.class.service.spread
+    group: classes
+    scope: estate
+    store: env-file
+    file: config/invt/invt.env
+    env: AO_INVT_CLASS_SERVICE_SPREAD
+    label: service spread
+    type: enum
+    values:
+      - { value: nodes, meaning: "the service VMs run on more than one node: all on one node is a finding" }
+      - { value: any, meaning: "no spread rule" }
+    default: nodes
+    help: >-
+      Whether the service VMs of the estate must spread over the nodes — a
+      node's maintenance or loss must not take them all.
+    applies: [next-command]
+  - key: invt.class.infra.acts
+    group: classes
+    scope: estate
+    store: env-file
+    file: config/invt/invt.env
+    env: AO_INVT_CLASS_INFRA_ACTS
+    label: acts on infra containers
+    type: enum
+    values:
+      - { value: none, meaning: "read only: the rows offer show and logs only" }
+      - { value: restart, meaning: "show, logs, start and restart" }
+      - { value: all, meaning: "every act of the family" }
+    default: none
+    help: >-
+      What the rows of AO's infrastructure containers offer. `check classes`
+      names every infra container while it is not none (infra containers are
+      read only).
+    applies: [next-command]
+  - key: invt.class.infra.match
+    group: classes
+    scope: estate
+    store: env-file
+    file: config/invt/invt.env
+    env: AO_INVT_CLASS_INFRA_MATCH
+    label: infra names and images
+    type: string
+    default: "ceph-*,daos*,kc-*,keycloak*,pomerium*,rustfs*,pgaf*,*/ceph/ceph*,*/daos*,*/keycloak*,*/pomerium*,*/rustfs*"
+    help: >-
+      The container names (a pattern without `/`) and image repositories (a
+      pattern with `/`) recognised as AO's infrastructure where no label says
+      the class; `*` = any run of characters.
+    applies: [next-command]
+  - key: invt.class.service.match
+    group: classes
+    scope: estate
+    store: env-file
+    file: config/invt/invt.env
+    env: AO_INVT_CLASS_SERVICE_MATCH
+    label: service names and images
+    type: string
+    default: "ao-*"
+    help: >-
+      The container names and image repositories recognised as a service AO
+      delivers where no label says the class.
+    applies: [next-command]
+  - key: invt.class.test.match
+    group: classes
+    scope: estate
+    store: env-file
+    file: config/invt/invt.env
+    env: AO_INVT_CLASS_TEST_MATCH
+    label: test names and images
+    type: string
+    default: "*-control-plane,*-worker,*-worker[0-9]*,aodb-*"
+    help: >-
+      The container names and image repositories recognised as a provider
+      test lab where no label says the class.
+    applies: [next-command]
+  - key: invt.security.cert-warn-days
+    group: security
+    scope: estate
+    store: env-file
+    file: config/invt/invt.env
+    env: AO_INVT_CERT_WARN_DAYS
+    label: certificate warn days
+    type: int
+    min: 1
+    max: 365
+    default: 30
+    help: >-
+      A certificate that expires within this many days is shown as expiring
+      in the security table.
+    applies: [next-command]

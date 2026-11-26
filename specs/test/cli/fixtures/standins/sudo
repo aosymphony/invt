@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# STAND-IN for sudo (invt's scenarios): `sudo -n <podman> ps --all --format
+# json` — the node's read-only sudoers rule; $INVT_FIX/sudo-refuse makes it
+# refuse like sudo without the rule.
+set -u
+[ -n "${INVT_FIX_LOG:-}" ] && echo "sudo $*" >> "$INVT_FIX_LOG"
+[ "${1:-}" = "-n" ] || { echo "stand-in sudo: only -n" >&2; exit 9; }
+shift
+[ -e "${INVT_FIX:?}/sudo-refuse" ] && { echo "sudo: a password is required" >&2; exit 1; }
+INVT_PODMAN_SYSTEM=1 exec "$@"

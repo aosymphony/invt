@@ -1,0 +1,37 @@
+.ie \n(.g .ds Aq \(aq
+.el .ds Aq '
+.TH aoex-invt 1  "aoex-invt 1.0.0" 
+.SH NAME
+aoex\-invt \- The estate inventory: the one table of what runs where — platforms, nodes, VMs, containers, their classes (lab, test, service, infra), owners and placement — and the security state of each. Read\-only collectors on every node (libvirt, Podman, the node\*(Aqs security), imports of disc findings and family exports; every row offers the commands of the installed families (vvft, vcft, prot, cert, safe, idnt, iris) and names the family a missing one needs
+.SH SYNOPSIS
+\fBaoex invt\fR [\fB\-h\fR|\fB\-\-help\fR] [\fB\-V\fR|\fB\-\-version\fR] <\fIsubcommands\fR>
+.SH DESCRIPTION
+The estate inventory: the one table of what runs where — platforms, nodes, VMs, containers, their classes (lab, test, service, infra), owners and placement — and the security state of each. Read\-only collectors on every node (libvirt, Podman, the node\*(Aqs security), imports of disc findings and family exports; every row offers the commands of the installed families (vvft, vcft, prot, cert, safe, idnt, iris) and names the family a missing one needs
+.SH OPTIONS
+.TP
+\fB\-h\fR, \fB\-\-help\fR
+Print help
+.TP
+\fB\-V\fR, \fB\-\-version\fR
+Print version
+.SH SUBCOMMANDS
+.TP
+aoex\-invt\-list(1)
+List: vms, containers, platforms — the estate\*(Aqs rows; security — the security state of each node, VM and container
+.TP
+aoex\-invt\-check(1)
+Check: classes — every VM and container held to its class\*(Aqs rules
+.TP
+aoex\-invt\-collect(1)
+Collect: node — this node\*(Aqs collectors (libvirt, Podman, security) into the store
+.TP
+aoex\-invt\-import(1)
+Import: findings — disc\*(Aqs findings or a family\*(Aqs export into the store
+.TP
+aoex\-invt\-set(1)
+Set a parameter policy (`set policy`)
+.TP
+aoex\-invt\-get(1)
+Show the stored parameter policies (`get policy`)
+.SH VERSION
+v1.0.0

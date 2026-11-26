@@ -1,0 +1,84 @@
+# AO workflow — scenario: security-table
+#
+# THE SECURITY TABLE, READ ONLY: the fixture node (stand-ins: a sudoers
+# with aoadm NOPASSWD ALL, a public zone opening 22, 7899 and 8443 while
+# 8443 has no listener) collected. With only invt installed every cell of
+# another family says what it needs and the row offers its install; with
+# cert, safe and user installed the certificate naming the node expires in
+# 5 days (cert's renew offered), one secret of the configuration is a value
+# (named, never shown), four eyes are off on a laboratory estate and the
+# break-glass account is sealed. A container published on 4000 is behind
+# the firewall; with firewalld stopped every outside listener is reachable.
+name: security-table
+description: |-
+  Scenario: invt list security — sudo NOPASSWD ALL flagged, ports against the public zone (open and listening, behind the firewall, opened with nothing listening); without cert/safe/user "unknown — needs <fam>" with the install hint; with them a certificate expiring in 5 days (renew certificate offered), a secret value in the configuration named not shown, four eyes off (production false), break-glass sealed; firewalld stopped = exposed.
+runner: shell
+variables:
+  WORK: ''      # the scratch for the captures. Required.
+  FIXTURES: ''  # the committed fixtures (standins/, estate/). Required.
+sandbox:
+  env:
+    WORK: $CASE_TMP/work
+    AO_HOME: $CASE_TMP/appl
+    AO_DATA: $CASE_TMP/data
+    AO_NODE: n1
+    AO_INVT_ESTATE_STORE: none
+    INVT_FIX: $CASE_TMP/estate
+    AO_INVT_SUDOERS: $CASE_TMP/estate/sudoers
+    AO_USERS_FILE: $CASE_TMP/appl/config/users.toml
+tier: single-fake
+audience: quick
+tasks:
+- name: families-missing
+  command: >-
+    set -e; mkdir -p "${WORK}" "$INVT_FIX" "$AO_HOME/invt" "$AO_HOME/config"; cp -r "${FIXTURES}/estate/." "$INVT_FIX/"; export PATH="${FIXTURES}/standins:$PATH";
+    aoex invt collect node 2> /dev/null;
+    aoex invt list security --kind node --json > "${WORK}/n.json";
+    python3 -c 'import json,sys; r=json.load(open(sys.argv[1]))["rows"]; assert len(r) == 1, r; n=r[0];
+    assert (n["kind"], n["name"]) == ("node", "n1");
+    assert n["certificates"]["text"] == "unknown — needs cert" and n["secrets"]["text"] == "unknown — needs safe", n;
+    assert n["four_eyes"]["text"] == "unknown — needs user" and n["break_glass"]["text"] == "unknown — needs user", n;
+    assert n["sudo"]["state"] == "flagged" and n["sudo"]["nopasswd_all"] == ["aoadm"], n["sudo"];
+    p=n["ports"]; assert p["open_and_listening"] == ["22/tcp", "7899/tcp"] and p["behind_firewall"] == ["323/udp", "4000/tcp"] and p["open_not_listening"] == ["8443/tcp"], p;
+    needs={a["family"]: a["hint"] for a in n["actions"] if a.get("needs")};
+    assert needs == {"cert": "aoex install cert", "safe": "aoex install safe", "idnt": "aoex install idnt", "user": "aoex install user"}, needs' "${WORK}/n.json";
+    out=$(aoex invt list security --kind node); grep -q 'NOPASSWD ALL: aoadm' <<<"$out"
+- name: families-installed
+  depends_on: [families-missing]
+  command: >-
+    set -e; export PATH="${FIXTURES}/standins:$PATH";
+    mkdir -p "$AO_HOME/cert" "$AO_HOME/safe" "$AO_HOME/user" "$AO_HOME/idnt" "$AO_DATA/cert/inventory" "$AO_HOME/config/prvd";
+    soon=$(date -u -d '+5 days 1 hour' +%Y-%m-%dT%H:%M:%SZ);
+    printf '{"spec": "gui-n1", "not_after": "%s", "status": "deployed", "deployed_to": [{"file": {"cert_path": "/etc/ao/tls/gui.crt", "serves": "n1.example.net:443"}}]}\n' "$soon" > "$AO_DATA/cert/inventory/gui-n1.json";
+    printf 'SNOW_USER=svc-ao\nSNOW_PASSWORD=Kq7-not-a-reference-0\nGITLAB_TOKEN=safe://openbao/prvd/gitlab#token\n' > "$AO_HOME/config/prvd/snow.env";
+    printf 'production: false\n' > "$AO_HOME/config/requirements.yaml";
+    printf '[break_glass]\naccount = "aoroot"\nsealed = true\nbroken_at = 0\n' > "$AO_HOME/config/users.toml";
+    aoex invt list security --kind node --json > "${WORK}/i.json";
+    python3 -c 'import json,sys; t=open(sys.argv[1]).read(); n=json.loads(t)["rows"][0];
+    assert "Kq7-not-a-reference-0" not in t, "a secret value is never shown";
+    c=n["certificates"]; assert (c["state"], c["certificate"], c["days"]) == ("expiring", "gui-n1", 5), c;
+    s=n["secrets"]; assert (s["state"], s["count"], s["secrets"]) == ("found", 1, ["config/prvd/snow.env: SNOW_PASSWORD"]), s;
+    assert n["four_eyes"]["state"] == "off" and n["break_glass"]["state"] == "sealed", n;
+    acts={a["family"] + " " + a["command"]: a for a in n["actions"] if not a.get("needs")};
+    assert acts["cert renew certificate"]["params"] == {"ID": "gui-n1"}, acts;
+    assert acts["safe move secrets"]["params"] == {"DRY_RUN": "true"}, acts;
+    assert not [a for a in n["actions"] if a.get("needs")], n["actions"]' "${WORK}/i.json"
+- name: containers-and-firewall
+  depends_on: [families-installed]
+  command: >-
+    set -e; export PATH="${FIXTURES}/standins:$PATH";
+    aoex invt list security --kind container --json > "${WORK}/c.json";
+    python3 -c 'import json,sys; r={x["name"]: x for x in json.load(open(sys.argv[1]))["rows"]};
+    assert set(r) == {"ao-greptime", "ceph-eae8-mon-n1", "kc-pg"}, r.keys();
+    g=r["ao-greptime"]["ports"]; assert g["state"] == "ok" and g["reachable"] == [], g;
+    assert r["kc-pg"]["ports"]["text"] == "1 published, none reachable from outside"' "${WORK}/c.json";
+    touch "$INVT_FIX/firewall/off"; aoex invt collect node 2> /dev/null;
+    aoex invt list security --kind node --json > "${WORK}/off.json";
+    python3 -c 'import json,sys; p=json.load(open(sys.argv[1]))["rows"][0]["ports"]; assert p["state"] == "exposed" and p["firewall"] == "not running" and "4000/tcp" in p["open_and_listening"], p' "${WORK}/off.json";
+    aoex invt list security --kind container --json > "${WORK}/c2.json";
+    python3 -c 'import json,sys; r={x["name"]: x for x in json.load(open(sys.argv[1]))["rows"]}; assert r["ao-greptime"]["ports"]["reachable"] == ["4000/tcp"], r["ao-greptime"]' "${WORK}/c2.json"
+edges:
+- from: families-missing
+  to: families-installed
+- from: families-installed
+  to: containers-and-firewall

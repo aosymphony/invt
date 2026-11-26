@@ -1,0 +1,70 @@
+# AO workflow — scenario: check-classes
+#
+# THE CLASSES' RULES OVER THE ESTATE'S ROWS: an inventory whose two service
+# VMs both run on ao02, a lab VM without an owner and an infra container.
+# `check classes` names the owner and the spread findings (exit 1); with
+# invt.class.service.nodes `!ao02` both service VMs are on a node they may
+# not run on; once a service VM runs on ao01 and the lab VM has its owner
+# the estate is clean (exit 0). Infra containers are read only: with
+# invt.class.infra.acts restart the container offers a restart and the
+# check names it.
+name: check-classes
+description: |-
+  Scenario: invt check classes — two service VMs on ao02 alone and a lab VM without an owner are findings (exit 1, INVT1011W per finding); !ao02 makes both service VMs a nodes finding; spread over ao01/ao02 with the owner set is clean (exit 0, INVT1012I); invt.class.infra.acts restart makes the infra container offer a restart and a read-only finding.
+runner: shell
+variables:
+  WORK: ''      # the scratch for the captures. Required.
+sandbox:
+  env:
+    WORK: $CASE_TMP/work
+    AO_HOME: $CASE_TMP/appl
+    AO_DATA: $CASE_TMP/data
+    AO_NODE: n1
+    AO_INVT_ESTATE_STORE: none
+    AO_INVT_COLLECT_LIBVIRT: 'false'
+    AO_INVT_COLLECT_PODMAN: 'false'
+    AO_INVT_COLLECT_SECURITY: 'false'
+tier: single
+audience: quick
+tasks:
+- name: findings
+  command: >-
+    set -e; mkdir -p "${WORK}";
+    printf '%s\n' 'platforms:' '- {uri: "libvirt+node://ao02/system", kind: vm, node: ao02}' '- {uri: "podman+node://ao02/system", kind: container, node: ao02}'
+    'vms:' '- {uri: "libvirt+node://ao02/system/svc-a", name: svc-a, platform: "libvirt+node://ao02/system", node: ao02, state: running, labels: {class: service}}'
+    '- {uri: "libvirt+node://ao02/system/svc-b", name: svc-b, platform: "libvirt+node://ao02/system", node: ao02, state: running, labels: {class: service}}'
+    '- {uri: "libvirt+node://ao03/system/lab-x", name: lab-x, platform: "libvirt+node://ao03/system", node: ao03, state: running, labels: {class: lab}}'
+    'containers:' '- {uri: "podman+node://ao02/system/ceph-mon-ao02", name: ceph-mon-ao02, platform: "podman+node://ao02/system", node: ao02, image: "quay.io/ceph/ceph:v19", state: running}' > "${WORK}/inv.yaml";
+    aoex invt import findings --file "${WORK}/inv.yaml" --name estate 2> /dev/null;
+    rc=0; aoex invt check classes --json > "${WORK}/f.json" 2> "${WORK}/f.err" || rc=$?; test "$rc" -eq 1;
+    python3 -c 'import json,sys; f=json.load(open(sys.argv[1])); r=sorted((x["rule"], x["target"]) for x in f["findings"]);
+    assert r == [("owner", "libvirt+node://ao03/system/lab-x"), ("spread", "")], r;
+    assert f["checked"] == {"vms": 3, "containers": 1}, f' "${WORK}/f.json";
+    grep -q '^INVT1011W (the class) \[service\] every service VM runs on ao02 alone' "${WORK}/f.err"; grep -q '^INVT1010W 2 class finding(s)' "${WORK}/f.err";
+    rc=0; AO_INVT_CLASS_SERVICE_NODES='!ao02' aoex invt check classes --json > "${WORK}/n.json" 2> /dev/null || rc=$?; test "$rc" -eq 1;
+    python3 -c 'import json,sys; f=json.load(open(sys.argv[1])); n=sorted(x["target"] for x in f["findings"] if x["rule"] == "nodes");
+    assert n == ["libvirt+node://ao02/system/svc-a", "libvirt+node://ao02/system/svc-b"], f' "${WORK}/n.json"
+- name: clean
+  depends_on: [findings]
+  command: >-
+    set -e;
+    sed -i -e '/name: svc-b/ s#ao02#ao01#g' -e 's#labels: {class: lab}#labels: {class: lab, lab: anna}#' "${WORK}/inv.yaml";
+    aoex invt import findings --file "${WORK}/inv.yaml" --name estate 2> /dev/null;
+    aoex invt check classes 2> "${WORK}/c.err";
+    grep -q '^INVT1012I no class finding: 3 VM(s), 1 container(s) checked' "${WORK}/c.err"
+- name: infra-read-only
+  depends_on: [clean]
+  command: >-
+    set -e;
+    aoex invt list containers --class infra --json > "${WORK}/ro.json";
+    python3 -c 'import json,sys; c=json.load(open(sys.argv[1]))["containers"][0]; assert c["read_only"] is True and all(a["read"] for a in c["actions"]), c' "${WORK}/ro.json";
+    export AO_INVT_CLASS_INFRA_ACTS=restart;
+    aoex invt list containers --class infra --json > "${WORK}/rw.json";
+    python3 -c 'import json,sys; c=json.load(open(sys.argv[1]))["containers"][0]; assert c["read_only"] is False and "restart container" in [a["command"] for a in c["actions"]], c' "${WORK}/rw.json";
+    rc=0; aoex invt check classes --json > "${WORK}/i.json" 2> /dev/null || rc=$?; test "$rc" -eq 1;
+    python3 -c 'import json,sys; f=json.load(open(sys.argv[1]))["findings"]; assert [(x["rule"], x["target"]) for x in f] == [("read-only", "podman+node://ao02/system/ceph-mon-ao02")], f' "${WORK}/i.json"
+edges:
+- from: findings
+  to: clean
+- from: clean
+  to: infra-read-only

@@ -1,0 +1,424 @@
+//! THE CLASSES of the estate's VMs and containers — what a row is for, and
+//! the rules that follow from it:
+//!
+//! | class | what | its rules |
+//! |---|---|---|
+//! | `lab` | a user's lab VM or container | an owner (`lab=<owner>`) |
+//! | `test` | a provider test lab | an owner |
+//! | `service` | what AO delivers or runs for the estate | spread over the nodes, never only on one node, only on the nodes invt.class.service.nodes allows (`!ao02`: never on the public front door) |
+//! | `infra` | AO's own infrastructure (Ceph, the login cluster, Pomerium …) | read only: its rows offer no act (invt.class.infra.acts) |
+//!
+//! A row's class is its label `class=<class>`, else its platform's, else
+//! `lab` for a lab row (`lab=<owner>`, `env=lab`, a user's session), else
+//! for a container the class its name or image is recognised as
+//! (invt.class.<class>.match), else none. `class=none` says it has none.
+
+use std::collections::{BTreeMap, BTreeSet};
+
+use serde_json::{json, Value};
+
+use crate::model::{Inventory, Platform, CLASSES};
+use crate::settings::Settings;
+
+fn label<'a>(m: &'a BTreeMap<String, String>, k: &str) -> Option<&'a str> {
+    m.get(k).map(|v| v.trim()).filter(|v| !v.is_empty())
+}
+
+fn flag(v: &str) -> bool {
+    matches!(v, "true" | "yes" | "1")
+}
+
+/// The lab of a row: (is a lab, its owner). `lab=<owner>` on the row or its
+/// platform (the row's wins); `lab=false` = no lab; `env=lab` with
+/// `owner=<account>`; a user's session engine (`…/user?account=<a>`).
+pub fn lab_of(
+    row: &BTreeMap<String, String>,
+    platform: Option<&Platform>,
+) -> (bool, Option<String>) {
+    let empty = BTreeMap::new();
+    let plat = platform.map(|p| &p.labels).unwrap_or(&empty);
+    for m in [row, plat] {
+        if let Some(l) = label(m, "lab") {
+            if l == "false" || l == "no" {
+                return (false, None);
+            }
+            let who = if flag(l) {
+                label(m, "owner")
+                    .or_else(|| label(plat, "owner"))
+                    .map(str::to_string)
+            } else {
+                Some(l.to_string())
+            };
+            return (true, who);
+        }
+        if label(m, "env") == Some("lab") {
+            return (
+                true,
+                label(m, "owner")
+                    .or_else(|| label(plat, "owner"))
+                    .map(str::to_string),
+            );
+        }
+    }
+    (false, None)
+}
+
+/// A `*` pattern (any run of characters), the whole of `s`.
+pub fn glob(p: &str, s: &str) -> bool {
+    fn go(p: &[u8], s: &[u8]) -> bool {
+        match (p.first(), s.first()) {
+            (None, None) => true,
+            (Some(b'*'), _) => go(&p[1..], s) || (!s.is_empty() && go(p, &s[1..])),
+            (Some(b'['), Some(c)) => {
+                // a character class like [0-9]
+                let Some(end) = p.iter().position(|b| *b == b']') else {
+                    return false;
+                };
+                let set = &p[1..end];
+                let hit = set
+                    .windows(3)
+                    .any(|w| w[1] == b'-' && w[0] <= *c && *c <= w[2])
+                    || set.contains(c);
+                hit && go(&p[end + 1..], &s[1..])
+            }
+            (Some(a), Some(b)) if a == b => go(&p[1..], &s[1..]),
+            _ => false,
+        }
+    }
+    go(p.as_bytes(), s.as_bytes())
+}
+
+/// The class a container's name or image is recognised as.
+pub fn recognised(s: &Settings, name: &str, image: &str) -> Option<String> {
+    let repo = image.split('@').next().unwrap_or("");
+    let repo = match repo.rsplit_once(':') {
+        Some((r, tag)) if !tag.contains('/') => r,
+        _ => repo,
+    };
+    for c in ["infra", "service", "test"] {
+        for p in s
+            .get(&format!("invt.class.{c}.match"))
+            .split(',')
+            .map(str::trim)
+            .filter(|p| !p.is_empty())
+        {
+            let hit = if p.contains('/') {
+                glob(p, repo)
+            } else {
+                glob(p, name)
+            };
+            if hit {
+                return Some(c.to_string());
+            }
+        }
+    }
+    None
+}
+
+/// A row's class: its label, its platform's, `lab` for a lab row, a
+/// container's recognised class; None = none.
+pub fn class_of(
+    labels: &BTreeMap<String, String>,
+    platform: Option<&Platform>,
+    lab: bool,
+    container: Option<(&Settings, &str, &str)>,
+) -> Option<String> {
+    let known = |c: &str| CLASSES.contains(&c).then(|| c.to_string());
+    if label(labels, "class") == Some("none") {
+        return None;
+    }
+    label(labels, "class")
+        .and_then(known)
+        .or_else(|| {
+            platform
+                .and_then(|p| label(&p.labels, "class"))
+                .and_then(known)
+        })
+        .or_else(|| lab.then(|| "lab".to_string()))
+        .or_else(|| container.and_then(|(s, n, i)| recognised(s, n, i)))
+}
+
+/// The nodes a class may run on, from `invt.class.<class>.nodes`: (only, never).
+pub fn nodes_rule(s: &Settings, class: &str) -> (Vec<String>, Vec<String>) {
+    let v = s.get(&format!("invt.class.{class}.nodes"));
+    let names = |not: bool| {
+        v.split(',')
+            .map(str::trim)
+            .filter(|n| !n.is_empty() && *n != "all" && n.starts_with('!') == not)
+            .map(|n| n.trim_start_matches('!').to_string())
+            .collect::<Vec<_>>()
+    };
+    (names(false), names(true))
+}
+
+/// What the rows of a class offer: none · restart · all.
+pub fn acts(s: &Settings, class: Option<&str>) -> String {
+    match class {
+        Some("infra") => {
+            let v = s.get("invt.class.infra.acts");
+            if matches!(v.as_str(), "none" | "restart" | "all") {
+                v
+            } else {
+                "none".into()
+            }
+        }
+        _ => "all".into(),
+    }
+}
+
+/// THE FINDINGS over the rows (`kind`, `uri`, `class`, `node`, `lab_owner`):
+/// a lab or test row without an owner; a service row on a node the class
+/// may not run on; every service VM on one node alone; infra containers
+/// that are not read only.
+pub fn findings(rows: &[Value], s: &Settings) -> Vec<Value> {
+    let mut out = Vec::new();
+    let (only, never) = nodes_rule(s, "service");
+    let mut svc_nodes: BTreeSet<String> = BTreeSet::new();
+    let mut svc_vms = 0;
+    for r in rows {
+        let Some(c) = r["class"].as_str() else {
+            continue;
+        };
+        let kind = r["kind"].as_str().unwrap_or("");
+        let uri = r["uri"].as_str().unwrap_or("");
+        let node = r["node"].as_str().unwrap_or("");
+        let mut say = |rule: &str, what: String| {
+            out.push(json!({ "kind": kind, "target": uri, "class": c, "node": node, "rule": rule, "finding": what }))
+        };
+        if matches!(c, "lab" | "test") && r["lab_owner"].as_str().is_none_or(str::is_empty) {
+            say(
+                "owner",
+                format!("a {c} {kind} without an owner — label it lab=<owner>"),
+            );
+        }
+        if c == "service" {
+            if never.iter().any(|n| n == node) {
+                say(
+                    "nodes",
+                    format!("a service {kind} may not run on {node} (invt.class.service.nodes)"),
+                );
+            } else if !only.is_empty() && !only.iter().any(|n| n == node) {
+                say("nodes", format!("a service {kind} runs on {} only, not on {node} (invt.class.service.nodes)", only.join(", ")));
+            }
+            if kind == "vm" {
+                svc_vms += 1;
+                svc_nodes.insert(node.to_string());
+            }
+        }
+        if c == "infra" && kind == "container" && acts(s, Some("infra")) != "none" {
+            say("read-only", format!("an infra container offers acts ({}) — infra containers are read only (invt.class.infra.acts none)", acts(s, Some("infra"))));
+        }
+    }
+    if s.get("invt.class.service.spread") != "any" && svc_vms > 1 && svc_nodes.len() == 1 {
+        let n = svc_nodes.into_iter().next().unwrap_or_default();
+        out.push(json!({ "kind": "vm", "target": "", "class": "service", "node": n, "rule": "spread", "finding": format!("every service VM runs on {n} alone — spread them over the nodes (a node's maintenance or loss takes them all)") }));
+    } else if s.get("invt.class.service.spread") != "any" && svc_vms == 1 {
+        let n = svc_nodes.into_iter().next().unwrap_or_default();
+        out.push(json!({ "kind": "vm", "target": "", "class": "service", "node": n, "rule": "spread", "finding": format!("the estate's one service VM runs on {n} alone — a second on another node keeps the service through {n}'s maintenance or loss") }));
+    }
+    out
+}
+
+/// The class-related fields of the inventory's rows, by URI: class, lab,
+/// lab_owner, acts.
+pub fn enrich(inv: &Inventory, s: &Settings) -> (BTreeMap<String, Value>, BTreeMap<String, Value>) {
+    let mut vms = BTreeMap::new();
+    for v in &inv.vms {
+        let p = inv.platform(&v.platform);
+        let (lab, owner) = lab_of(&v.labels, p);
+        let class = class_of(&v.labels, p, lab, None);
+        vms.insert(v.uri.clone(), json!({ "class": class, "lab": lab, "lab_owner": owner, "acts": acts(s, class.as_deref()) }));
+    }
+    let mut cts = BTreeMap::new();
+    for c in &inv.containers {
+        let p = inv.platform(&c.platform);
+        let (mut lab, mut owner) = lab_of(&c.labels, p);
+        if !lab {
+            if let Some(a) = c.platform.split("/user?account=").nth(1) {
+                // a user's own rootless Podman is that account's
+                if !a.is_empty() && !matches!(a, "aoadm" | "root") {
+                    lab = true;
+                    owner = Some(a.to_string());
+                }
+            }
+        }
+        let class = class_of(&c.labels, p, lab, Some((s, &c.name, &c.image)));
+        cts.insert(c.uri.clone(), json!({ "class": class, "lab": lab, "lab_owner": owner, "acts": acts(s, class.as_deref()) }));
+    }
+    (vms, cts)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn st(pairs: &[(&str, &str)]) -> Settings {
+        let mut s = Settings::load_with(std::path::Path::new("/nonexistent"), &|_| None);
+        for (k, v) in pairs {
+            s.set(k, v);
+        }
+        s
+    }
+
+    fn m(pairs: &[(&str, &str)]) -> BTreeMap<String, String> {
+        pairs
+            .iter()
+            .map(|(k, v)| (k.to_string(), v.to_string()))
+            .collect()
+    }
+
+    // tests: list containers
+    #[test]
+    fn a_class_is_the_rows_then_the_platforms_then_lab_then_recognised() {
+        let p = Platform {
+            labels: m(&[("class", "test")]),
+            ..Platform::default()
+        };
+        let s = st(&[]);
+        assert_eq!(
+            class_of(&m(&[("class", "service")]), Some(&p), false, None).as_deref(),
+            Some("service")
+        );
+        assert_eq!(
+            class_of(&m(&[]), Some(&p), true, None).as_deref(),
+            Some("test")
+        );
+        assert_eq!(class_of(&m(&[]), None, true, None).as_deref(), Some("lab"));
+        assert_eq!(class_of(&m(&[("class", "prod")]), None, false, None), None);
+        assert_eq!(
+            class_of(&m(&[("class", "none")]), Some(&p), true, None),
+            None
+        );
+        assert_eq!(
+            class_of(
+                &m(&[]),
+                None,
+                false,
+                Some((&s, "ceph-abc-mon-ao02", "quay.io/ceph/ceph:v19"))
+            )
+            .as_deref(),
+            Some("infra")
+        );
+        assert_eq!(
+            class_of(
+                &m(&[]),
+                None,
+                false,
+                Some((&s, "x", "quay.io/ceph/ceph@sha256:1"))
+            )
+            .as_deref(),
+            Some("infra")
+        );
+        assert_eq!(
+            class_of(
+                &m(&[]),
+                None,
+                false,
+                Some((&s, "ao-greptime", "docker.io/greptime/greptimedb:v0.9"))
+            )
+            .as_deref(),
+            Some("service")
+        );
+        assert_eq!(
+            class_of(
+                &m(&[]),
+                None,
+                false,
+                Some((&s, "kind-worker2", "kindest/node"))
+            )
+            .as_deref(),
+            Some("test")
+        );
+        assert_eq!(
+            class_of(&m(&[]), None, false, Some((&s, "web", "nginx"))),
+            None
+        );
+    }
+
+    // tests: list vms
+    #[test]
+    fn the_lab_and_its_owner() {
+        let p = Platform {
+            labels: m(&[("owner", "anna")]),
+            ..Platform::default()
+        };
+        assert_eq!(
+            lab_of(&m(&[("lab", "bs29")]), None),
+            (true, Some("bs29".into()))
+        );
+        assert_eq!(
+            lab_of(&m(&[("lab", "true")]), Some(&p)),
+            (true, Some("anna".into()))
+        );
+        assert_eq!(
+            lab_of(&m(&[("env", "lab"), ("owner", "x")]), None),
+            (true, Some("x".into()))
+        );
+        assert_eq!(lab_of(&m(&[("lab", "false")]), None), (false, None));
+        assert_eq!(lab_of(&m(&[]), None), (false, None));
+    }
+
+    fn row(kind: &str, uri: &str, class: &str, node: &str, owner: Option<&str>) -> Value {
+        json!({ "kind": kind, "uri": uri, "class": class, "node": node, "lab_owner": owner })
+    }
+
+    // tests: check classes
+    #[test]
+    fn a_service_vm_never_only_on_one_node_nor_on_a_node_it_may_not_run_on() {
+        let s = st(&[("invt.class.service.nodes", "!ao02")]);
+        let rows = vec![
+            row("vm", "a", "service", "ao02", None),
+            row("vm", "b", "service", "ao02", None),
+            row("vm", "l", "lab", "ao03", None),
+            row("vm", "t", "test", "ao01", Some("bs29")),
+        ];
+        let f = findings(&rows, &s);
+        let rules: Vec<&str> = f.iter().map(|x| x["rule"].as_str().unwrap()).collect();
+        assert_eq!(rules, vec!["nodes", "nodes", "owner", "spread"], "{f:?}");
+        assert!(f[3]["finding"].as_str().unwrap().contains("ao02 alone"));
+        let s = st(&[("invt.class.service.nodes", "ao01,ao03")]);
+        let f = findings(
+            &[
+                row("vm", "a", "service", "ao01", None),
+                row("vm", "b", "service", "ao03", None),
+            ],
+            &s,
+        );
+        assert!(f.is_empty(), "{f:?}");
+        let f = findings(&[row("vm", "a", "service", "ao02", None)], &st(&[]));
+        assert_eq!(
+            f[0]["rule"], "spread",
+            "one service VM alone on one node is a finding too"
+        );
+        assert!(findings(
+            &[row("vm", "a", "service", "ao02", None)],
+            &st(&[("invt.class.service.spread", "any")])
+        )
+        .is_empty());
+    }
+
+    // tests: check classes
+    #[test]
+    fn infra_containers_are_read_only() {
+        let rows = vec![row(
+            "container",
+            "podman+node://ao02/system/ceph-mon",
+            "infra",
+            "ao02",
+            None,
+        )];
+        assert!(findings(&rows, &st(&[])).is_empty());
+        let f = findings(&rows, &st(&[("invt.class.infra.acts", "restart")]));
+        assert_eq!(f[0]["rule"], "read-only");
+        assert_eq!(acts(&st(&[]), Some("infra")), "none");
+        assert_eq!(acts(&st(&[]), Some("service")), "all");
+    }
+
+    #[test]
+    fn globs() {
+        assert!(glob("*-worker[0-9]*", "kind-worker2"));
+        assert!(glob("ceph-*", "ceph-x"));
+        assert!(!glob("ceph-*", "xceph-x"));
+        assert!(glob("*/ceph/ceph*", "quay.io/ceph/ceph"));
+    }
+}

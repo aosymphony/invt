@@ -1,0 +1,1059 @@
+//! THE SECURITY TABLE — one row per node, VM and container, READ ONLY (no
+//! fixes; a row offers the families' commands that fix):
+//!
+//! | column | read from | without it |
+//! |---|---|---|
+//! | certificates | the cert family's inventory (`$AO_DATA/cert/inventory/*.json`): the records naming the row, their earliest expiry | `unknown — needs cert` |
+//! | secrets not in safe | the env and yaml files under `$AO_HOME/config` holding a secret-named key with a literal value (names only, never a value) — safe's rule | `unknown — needs safe` |
+//! | sudo | `/etc/sudoers` and `/etc/sudoers.d` (a node's collection): who has rules, NOPASSWD ALL flagged | `unknown — <why not read>` |
+//! | ports | `ss -Htlnu` against the active firewalld zones (`firewall-cmd`): what listens and is open, what listens behind the firewall, what is open with nothing listening | `unknown — <why>` |
+//! | four eyes | user's requirements (`$AO_HOME/config/requirements.yaml`): production, the rules asking four eyes | `unknown — needs user` |
+//! | break-glass | the account store's `[break_glass]` (sealed, open, none) | `unknown — needs user` |
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::path::{Path, PathBuf};
+
+use serde::{Deserialize, Serialize};
+use serde_json::{json, Value};
+
+use crate::collect::Runner;
+use crate::model::Inventory;
+use crate::Roots;
+
+/// One sudoers rule, as read.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, Default)]
+pub struct SudoRule {
+    /// the user, `%group` or alias the rule is for
+    pub who: String,
+    pub runas: String,
+    pub nopasswd: bool,
+    pub commands: Vec<String>,
+    pub file: String,
+}
+
+/// What a node's sudoers say.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, Default)]
+pub struct Sudo {
+    /// read | unknown
+    pub state: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub reason: String,
+    #[serde(default)]
+    pub rules: Vec<SudoRule>,
+    /// the accounts and groups with NOPASSWD ALL
+    #[serde(default)]
+    pub nopasswd_all: Vec<String>,
+}
+
+/// One listening socket.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, Default, PartialOrd, Ord)]
+pub struct Listen {
+    pub proto: String,
+    pub addr: String,
+    pub port: u16,
+}
+
+/// A node's ports against its firewall.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, Default)]
+pub struct Ports {
+    /// read | unknown
+    pub state: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub reason: String,
+    #[serde(default)]
+    pub listening: Vec<Listen>,
+    /// the firewall: running | not running | unknown
+    #[serde(default)]
+    pub firewall: String,
+    /// the active zones
+    #[serde(default)]
+    pub zones: Vec<String>,
+    /// what the active zones open (`22/tcp`; `all` for a trusted zone)
+    #[serde(default)]
+    pub open: Vec<String>,
+}
+
+/// A node's collected security state.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, Default)]
+pub struct NodeSecurity {
+    pub at: String,
+    pub sudo: Sudo,
+    pub ports: Ports,
+}
+
+// ── sudoers ─────────────────────────────────────────────────────────────
+
+/// Where the sudoers are (AO_INVT_SUDOERS names another file: a test's).
+pub fn sudoers_path() -> PathBuf {
+    std::env::var_os("AO_INVT_SUDOERS")
+        .filter(|v| !v.is_empty())
+        .map(PathBuf::from)
+        .unwrap_or_else(|| PathBuf::from("/etc/sudoers"))
+}
+
+fn logical_lines(text: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    let mut cur = String::new();
+    for l in text.lines() {
+        let t = l.trim_end();
+        if let Some(head) = t.strip_suffix('\\') {
+            cur.push_str(head);
+            cur.push(' ');
+            continue;
+        }
+        cur.push_str(t);
+        out.push(std::mem::take(&mut cur));
+    }
+    if !cur.is_empty() {
+        out.push(cur);
+    }
+    out
+}
+
+/// The rules of one sudoers text (`file` names it); the include
+/// directives it holds (`@includedir`, `#includedir`, `@include`).
+pub fn parse_sudoers(
+    text: &str,
+    file: &str,
+) -> (Vec<SudoRule>, Vec<String>, BTreeMap<String, Vec<String>>) {
+    let mut rules = Vec::new();
+    let mut includes = Vec::new();
+    let mut aliases: BTreeMap<String, Vec<String>> = BTreeMap::new();
+    for l in logical_lines(text) {
+        let t = l.trim();
+        for d in ["@includedir ", "#includedir ", "@include ", "#include "] {
+            if let Some(p) = t.strip_prefix(d) {
+                includes.push(format!(
+                    "{}{}",
+                    if d.contains("dir") { "dir:" } else { "file:" },
+                    p.trim()
+                ));
+            }
+        }
+        if t.is_empty() || t.starts_with('#') || t.starts_with('@') || t.starts_with("Defaults") {
+            continue;
+        }
+        if let Some(rest) = ["Cmnd_Alias ", "User_Alias ", "Host_Alias ", "Runas_Alias "]
+            .iter()
+            .find_map(|a| t.strip_prefix(a))
+        {
+            for def in rest.split(':') {
+                if let Some((n, v)) = def.split_once('=') {
+                    aliases.insert(
+                        n.trim().to_string(),
+                        v.split(',')
+                            .map(|x| x.trim().to_string())
+                            .filter(|x| !x.is_empty())
+                            .collect(),
+                    );
+                }
+            }
+            continue;
+        }
+        let Some((left, right)) = t.split_once('=') else {
+            continue;
+        };
+        let who = left.split_whitespace().next().unwrap_or("").to_string();
+        let mut spec = right.trim().to_string();
+        let mut runas = String::new();
+        if spec.starts_with('(') {
+            if let Some(end) = spec.find(')') {
+                runas = spec[1..end].trim().to_string();
+                spec = spec[end + 1..].trim().to_string();
+            }
+        }
+        let mut nopasswd = false;
+        while let Some((tag, rest)) = spec.split_once(':') {
+            let tag = tag.trim();
+            if tag.chars().all(|c| c.is_ascii_uppercase() || c == '_') && !tag.is_empty() {
+                if tag == "NOPASSWD" {
+                    nopasswd = true;
+                }
+                if tag == "PASSWD" {
+                    nopasswd = false;
+                }
+                spec = rest.trim().to_string();
+            } else {
+                break;
+            }
+        }
+        let commands: Vec<String> = spec
+            .split(',')
+            .map(|c| c.trim().to_string())
+            .filter(|c| !c.is_empty())
+            .collect();
+        for w in who.split(',').map(str::trim).filter(|w| !w.is_empty()) {
+            rules.push(SudoRule {
+                who: w.to_string(),
+                runas: runas.clone(),
+                nopasswd,
+                commands: commands.clone(),
+                file: file.to_string(),
+            });
+        }
+    }
+    (rules, includes, aliases)
+}
+
+/// A node's sudoers, read with their includes.
+pub fn read_sudoers(main: &Path) -> Sudo {
+    let mut s = Sudo {
+        state: "read".into(),
+        ..Sudo::default()
+    };
+    let text = match std::fs::read_to_string(main) {
+        Ok(t) => t,
+        Err(e) => {
+            return Sudo {
+                state: "unknown".into(),
+                reason: format!("{}: {e} (read as {})", main.display(), crate::account()),
+                ..Sudo::default()
+            };
+        }
+    };
+    let mut aliases = BTreeMap::new();
+    let mut todo = vec![(main.display().to_string(), text)];
+    let mut seen = BTreeSet::new();
+    let mut unread = Vec::new();
+    while let Some((file, text)) = todo.pop() {
+        if !seen.insert(file.clone()) {
+            continue;
+        }
+        let (rules, includes, al) = parse_sudoers(&text, &file);
+        s.rules.extend(rules);
+        aliases.extend(al);
+        for inc in includes {
+            let (kind, p) = inc.split_once(':').unwrap_or(("file", ""));
+            let base = main.parent().unwrap_or(Path::new("/"));
+            let p = if Path::new(p).is_absolute() {
+                PathBuf::from(p)
+            } else {
+                base.join(p)
+            };
+            let files: Vec<PathBuf> = if kind == "dir" {
+                let mut f: Vec<PathBuf> = std::fs::read_dir(&p)
+                    .into_iter()
+                    .flatten()
+                    .flatten()
+                    .map(|e| e.path())
+                    .filter(|x| {
+                        x.file_name()
+                            .and_then(|n| n.to_str())
+                            .is_some_and(|n| !n.contains('.') && !n.ends_with('~'))
+                    })
+                    .collect();
+                f.sort();
+                f
+            } else {
+                vec![p]
+            };
+            for f in files {
+                match std::fs::read_to_string(&f) {
+                    Ok(t) => todo.push((f.display().to_string(), t)),
+                    Err(e) => unread.push(format!("{}: {e}", f.display())),
+                }
+            }
+        }
+    }
+    let all = |c: &str| c == "ALL" || aliases.get(c).is_some_and(|v| v.iter().any(|x| x == "ALL"));
+    let mut flagged = BTreeSet::new();
+    for r in &s.rules {
+        if r.nopasswd && r.commands.iter().any(|c| all(c)) {
+            flagged.insert(r.who.clone());
+        }
+    }
+    s.nopasswd_all = flagged.into_iter().collect();
+    if !unread.is_empty() {
+        s.reason = format!("not read: {}", unread.join("; "));
+    }
+    s
+}
+
+// ── ports and the firewall ──────────────────────────────────────────────
+
+/// `ss -Htlnu`'s listening sockets.
+pub fn parse_ss(text: &str) -> Vec<Listen> {
+    let mut out: BTreeSet<Listen> = BTreeSet::new();
+    for l in text.lines() {
+        let f: Vec<&str> = l.split_whitespace().collect();
+        if f.len() < 5 {
+            continue;
+        }
+        let proto = f[0].to_string();
+        let local = f[4];
+        let Some((addr, port)) = local.rsplit_once(':') else {
+            continue;
+        };
+        let Ok(port) = port.parse::<u16>() else {
+            continue;
+        };
+        let addr = addr.trim_start_matches('[').trim_end_matches(']');
+        let addr = addr.split('%').next().unwrap_or(addr).to_string();
+        out.insert(Listen { proto, addr, port });
+    }
+    out.into_iter().collect()
+}
+
+/// Is an address the node's own loopback (nothing outside reaches it)?
+pub fn loopback(addr: &str) -> bool {
+    addr.starts_with("127.") || addr == "::1" || addr == "localhost"
+}
+
+fn words(s: &str) -> Vec<String> {
+    s.split_whitespace().map(str::to_string).collect()
+}
+
+/// The active zones and what they open, through `firewall-cmd` (read only).
+pub fn firewall(r: &dyn Runner) -> (String, Vec<String>, Vec<String>, String) {
+    match r.run("firewall-cmd", &["--state"]) {
+        Ok(_) => {}
+        Err(e) if e.contains("not running") => {
+            return ("not running".into(), Vec::new(), Vec::new(), String::new())
+        }
+        Err(e) => return ("unknown".into(), Vec::new(), Vec::new(), e),
+    }
+    let zones: Vec<String> = match r.run("firewall-cmd", &["--get-active-zones"]) {
+        Ok(t) => t
+            .lines()
+            .filter(|l| !l.starts_with(char::is_whitespace) && !l.trim().is_empty())
+            .map(|l| l.split_whitespace().next().unwrap_or("").to_string())
+            .collect(),
+        Err(e) => return ("unknown".into(), Vec::new(), Vec::new(), e),
+    };
+    let mut open = BTreeSet::new();
+    let mut why = Vec::new();
+    for z in &zones {
+        if z == "trusted" {
+            open.insert("all".to_string());
+            continue;
+        }
+        let zone = format!("--zone={z}");
+        match r.run("firewall-cmd", &[&zone, "--list-ports"]) {
+            Ok(t) => open.extend(words(&t)),
+            Err(e) => why.push(e),
+        }
+        match r.run("firewall-cmd", &[&zone, "--list-services"]) {
+            Ok(t) => {
+                for svc in words(&t) {
+                    let svc_arg = format!("--info-service={svc}");
+                    match r.run("firewall-cmd", &[&svc_arg]) {
+                        Ok(info) => {
+                            for l in info.lines() {
+                                if let Some(p) = l.trim().strip_prefix("ports:") {
+                                    open.extend(words(p));
+                                }
+                            }
+                        }
+                        Err(e) => why.push(e),
+                    }
+                }
+            }
+            Err(e) => why.push(e),
+        }
+    }
+    (
+        "running".into(),
+        zones,
+        open.into_iter().collect(),
+        why.join("; "),
+    )
+}
+
+/// Is `port/proto` opened by one of `open` (`22/tcp`, `8000-8100/tcp`, `all`)?
+pub fn opened(open: &[String], port: u16, proto: &str) -> bool {
+    open.iter().any(|o| {
+        if o == "all" {
+            return true;
+        }
+        let Some((range, p)) = o.split_once('/') else {
+            return false;
+        };
+        if !proto.starts_with(p) {
+            return false;
+        }
+        match range.split_once('-') {
+            Some((a, b)) => {
+                a.parse::<u16>().is_ok_and(|a| a <= port)
+                    && b.parse::<u16>().is_ok_and(|b| port <= b)
+            }
+            None => range.parse::<u16>() == Ok(port),
+        }
+    })
+}
+
+/// A node's ports against its firewall.
+pub fn ports(r: &dyn Runner) -> Ports {
+    let listening = match r.run("ss", &["-Htlnu"]) {
+        Ok(t) => parse_ss(&t),
+        Err(e) => {
+            return Ports {
+                state: "unknown".into(),
+                reason: e,
+                firewall: "unknown".into(),
+                ..Ports::default()
+            }
+        }
+    };
+    let (fw, zones, open, why) = firewall(r);
+    Ports {
+        state: "read".into(),
+        reason: why,
+        listening,
+        firewall: fw,
+        zones,
+        open,
+    }
+}
+
+/// THE NODE'S SECURITY STATE, collected on the node.
+pub fn collect_node(r: &dyn Runner, _roots: &Roots, at: &str) -> NodeSecurity {
+    NodeSecurity {
+        at: at.into(),
+        sudo: read_sudoers(&sudoers_path()),
+        ports: ports(r),
+    }
+}
+
+// ── the estate's state: certificates, secrets, four eyes, break-glass ───
+
+/// One certificate of the cert family's inventory.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Cert {
+    pub id: String,
+    pub not_after: String,
+    pub status: String,
+    /// the record as text (a row is matched by its name in it)
+    pub text: String,
+}
+
+/// The cert family's inventory, or why there is none to read.
+pub fn certs(roots: &Roots, installed: &dyn Fn(&str) -> bool) -> Result<Vec<Cert>, String> {
+    if !installed("cert") {
+        return Err("unknown — needs cert".into());
+    }
+    let dir = roots.data.join("cert").join("inventory");
+    let Ok(rd) = std::fs::read_dir(&dir) else {
+        return Err("unknown — no certificate inventory yet (aoex cert import certificate)".into());
+    };
+    let mut out = Vec::new();
+    for e in rd.flatten() {
+        let Ok(text) = std::fs::read_to_string(e.path()) else {
+            continue;
+        };
+        let Ok(v) = serde_json::from_str::<Value>(&text) else {
+            continue;
+        };
+        let id = v["spec"]
+            .as_str()
+            .map(str::to_string)
+            .unwrap_or_else(|| v["spec"].to_string());
+        out.push(Cert {
+            id,
+            not_after: v["not_after"].as_str().unwrap_or("").to_string(),
+            status: v["status"]
+                .as_str()
+                .map(str::to_string)
+                .unwrap_or_else(|| v["status"].to_string()),
+            text,
+        });
+    }
+    out.sort_by(|a, b| a.not_after.cmp(&b.not_after));
+    Ok(out)
+}
+
+/// The certificates of a row (those naming it), said: the earliest expiry,
+/// days left, expiring within `warn` days.
+pub fn cert_cell(
+    all: &Result<Vec<Cert>, String>,
+    name: &str,
+    warn: i64,
+    now: chrono::DateTime<chrono::Utc>,
+) -> Value {
+    let list = match all {
+        Err(why) => return json!({ "state": "unknown", "text": why }),
+        Ok(l) => l,
+    };
+    let mine: Vec<&Cert> = list
+        .iter()
+        .filter(|c| {
+            !name.is_empty()
+                && (c.text.contains(&format!("\"{name}"))
+                    || c.text.contains(&format!("{name}."))
+                    || c.text.contains(&format!("{name}:")))
+        })
+        .collect();
+    let Some(first) = mine.first() else {
+        return json!({ "state": "none", "count": 0, "text": "none recorded" });
+    };
+    let days = chrono::DateTime::parse_from_rfc3339(&first.not_after)
+        .map(|t| (t.with_timezone(&chrono::Utc) - now).num_days())
+        .ok();
+    let state = match days {
+        Some(d) if d < 0 => "expired",
+        Some(d) if d <= warn => "expiring",
+        Some(_) => "valid",
+        None => "unknown",
+    };
+    let text = match days {
+        Some(d) if d < 0 => format!("{} expired {} d ago", first.id, -d),
+        Some(d) => format!(
+            "{} expires in {d} d ({})",
+            first.id,
+            &first.not_after[..first.not_after.len().min(10)]
+        ),
+        None => format!("{}: expiry not read", first.id),
+    };
+    json!({ "state": state, "count": mine.len(), "earliest": first.not_after, "days": days, "certificate": first.id, "text": if mine.len() > 1 { format!("{text}; {} more", mine.len() - 1) } else { text } })
+}
+
+const SECRET_WORDS: &[&str] = &[
+    "password",
+    "passwd",
+    "pwd",
+    "secret",
+    "token",
+    "api_key",
+    "apikey",
+    "secret_key",
+    "private_key",
+    "passphrase",
+    "client_secret",
+    "hmac_secret",
+];
+
+/// Is this value a reference, a placeholder or nothing (no secret value)?
+fn not_a_value(v: &str) -> bool {
+    let v = v.trim().trim_matches('"').trim_matches('\'');
+    v.is_empty()
+        || [
+            "safe://",
+            "env:",
+            "file:",
+            "vault:",
+            "keyfile:",
+            "vault-kv:",
+            "vault-transit:",
+            "$",
+            "/",
+            "~",
+            "<",
+            "{{",
+        ]
+        .iter()
+        .any(|p| v.starts_with(p))
+        || matches!(
+            v.to_ascii_lowercase().as_str(),
+            "true"
+                | "false"
+                | "none"
+                | "null"
+                | "changeme"
+                | "required"
+                | "example"
+                | "redacted"
+                | "xxx"
+        )
+        || (v.len() <= 6 && v.chars().all(|c| c.is_ascii_digit()))
+}
+
+/// The secrets of AO's configuration not in safe: a secret-named key with
+/// a literal value in an env or yaml file under `$AO_HOME/config` (names
+/// and files only — a value is never read out).
+pub fn secrets(roots: &Roots, installed: &dyn Fn(&str) -> bool) -> Value {
+    if !installed("safe") {
+        return json!({ "state": "unknown", "text": "unknown — needs safe" });
+    }
+    let mut found = Vec::new();
+    let mut stack = vec![roots.home.join("config")];
+    while let Some(d) = stack.pop() {
+        for e in std::fs::read_dir(&d).into_iter().flatten().flatten() {
+            let p = e.path();
+            if p.is_dir() {
+                stack.push(p);
+                continue;
+            }
+            let name = p.file_name().and_then(|n| n.to_str()).unwrap_or("");
+            if !(name.ends_with(".env") || name.ends_with(".yaml") || name.ends_with(".yml")) {
+                continue;
+            }
+            let Ok(text) = std::fs::read_to_string(&p) else {
+                continue;
+            };
+            for l in text.lines() {
+                let t = l.trim();
+                if t.starts_with('#') || t.contains("safe-scan: allow") {
+                    continue;
+                }
+                let Some((k, v)) = t.split_once('=').or_else(|| t.split_once(": ")) else {
+                    continue;
+                };
+                let k = k
+                    .trim()
+                    .trim_start_matches("export ")
+                    .trim()
+                    .trim_start_matches("- ")
+                    .to_ascii_lowercase();
+                let named = SECRET_WORDS.iter().any(|w| {
+                    k == *w
+                        || k.ends_with(&format!("_{w}"))
+                        || k.ends_with(&format!("-{w}"))
+                        || k.ends_with(&format!(".{w}"))
+                }) && !k.ends_with("_file")
+                    && !k.ends_with("_ref")
+                    && !k.ends_with("_env");
+                if named && !not_a_value(v) {
+                    let rel = p
+                        .strip_prefix(&roots.home)
+                        .unwrap_or(&p)
+                        .display()
+                        .to_string();
+                    found.push(format!("{rel}: {}", k.to_ascii_uppercase()));
+                }
+            }
+        }
+    }
+    found.sort();
+    let text = if found.is_empty() {
+        "none — every secret is a reference".to_string()
+    } else {
+        format!(
+            "{} not in safe: {}",
+            found.len(),
+            found.iter().take(3).cloned().collect::<Vec<_>>().join(", ")
+        ) + if found.len() > 3 { " …" } else { "" }
+    };
+    json!({ "state": if found.is_empty() { "ok" } else { "found" }, "count": found.len(), "secrets": found, "text": text })
+}
+
+/// The four eyes in force: user's requirements file (production, the rules
+/// asking four eyes) — the built-in rule on a production estate.
+pub fn four_eyes(roots: &Roots, installed: &dyn Fn(&str) -> bool) -> Value {
+    if !installed("user") && !installed("idnt") {
+        return json!({ "state": "unknown", "text": "unknown — needs user" });
+    }
+    let f = roots.config("requirements.yaml");
+    let v: serde_yaml::Value = std::fs::read_to_string(&f)
+        .ok()
+        .and_then(|t| serde_yaml::from_str(&t).ok())
+        .unwrap_or(serde_yaml::Value::Null);
+    let production = v["production"].as_bool().unwrap_or(true);
+    let extra = v["rules"]
+        .as_sequence()
+        .map(|r| {
+            r.iter()
+                .filter(|x| x["need"]["four_eyes"].as_bool() == Some(true))
+                .count()
+        })
+        .unwrap_or(0);
+    if !production && extra == 0 {
+        return json!({ "state": "off", "production": false, "rules": 0, "text": "off — a laboratory estate (production: false), no rule asks four eyes" });
+    }
+    let text = match (production, extra) {
+        (true, 0) => {
+            "on — the built-in rule: a platform administrator's destructive command".to_string()
+        }
+        (true, n) => format!("on — the built-in rule and {n} rule(s) of requirements.yaml"),
+        (false, n) => format!("on — {n} rule(s) of requirements.yaml (a laboratory estate)"),
+    };
+    json!({ "state": "on", "production": production, "rules": extra, "text": text })
+}
+
+/// The break-glass account: sealed, open (its seal broken), or none —
+/// the account store's `[break_glass]` (AO_USERS_FILE, else
+/// `$AO_HOME/config/users.toml`).
+pub fn break_glass(roots: &Roots, installed: &dyn Fn(&str) -> bool) -> Value {
+    if !installed("user") {
+        return json!({ "state": "unknown", "text": "unknown — needs user" });
+    }
+    let f = std::env::var_os("AO_USERS_FILE")
+        .filter(|v| !v.is_empty())
+        .map(PathBuf::from)
+        .unwrap_or_else(|| roots.config("users.toml"));
+    let Ok(text) = std::fs::read_to_string(&f) else {
+        return json!({ "state": "unknown", "text": format!("unknown — the account store is not readable here ({})", f.display()) });
+    };
+    let mut inside = false;
+    let mut kv: BTreeMap<String, String> = BTreeMap::new();
+    for l in text.lines() {
+        let t = l.trim();
+        if t.starts_with('[') {
+            inside = t == "[break_glass]";
+            continue;
+        }
+        if inside {
+            if let Some((k, v)) = t.split_once('=') {
+                kv.insert(k.trim().to_string(), v.trim().trim_matches('"').to_string());
+            }
+        }
+    }
+    let Some(account) = kv.get("account").cloned() else {
+        return json!({ "state": "none", "text": "none defined (aoex user define break-glass)" });
+    };
+    let broken = kv
+        .get("broken_at")
+        .and_then(|v| v.parse::<u64>().ok())
+        .unwrap_or(0)
+        > 0;
+    let sealed = kv.get("sealed").is_some_and(|v| v == "true");
+    let state = if broken {
+        "open"
+    } else if sealed {
+        "sealed"
+    } else {
+        "unsealed"
+    };
+    json!({ "state": state, "account": account, "text": format!("{account}: {}", match state { "open" => "the seal is broken — check break-glass, then seal it again", "sealed" => "sealed", _ => "not sealed" }) })
+}
+
+/// A node's ports, said in one cell.
+pub fn ports_cell(p: &Ports) -> Value {
+    if p.state != "read" {
+        return json!({ "state": "unknown", "text": format!("unknown — {}", p.reason) });
+    }
+    let outside: Vec<&Listen> = p.listening.iter().filter(|l| !loopback(&l.addr)).collect();
+    let fw_up = p.firewall == "running";
+    let exposed: Vec<String> = outside
+        .iter()
+        .filter(|l| !fw_up || opened(&p.open, l.port, &l.proto))
+        .map(|l| format!("{}/{}", l.port, l.proto))
+        .collect::<BTreeSet<_>>()
+        .into_iter()
+        .collect();
+    let behind: Vec<String> = outside
+        .iter()
+        .filter(|l| fw_up && !opened(&p.open, l.port, &l.proto))
+        .map(|l| format!("{}/{}", l.port, l.proto))
+        .collect::<BTreeSet<_>>()
+        .into_iter()
+        .collect();
+    let stale: Vec<String> = p
+        .open
+        .iter()
+        .filter(|o| o.as_str() != "all")
+        .filter(|o| {
+            let (range, proto) = o.split_once('/').unwrap_or((o.as_str(), "tcp"));
+            let (a, b) = range.split_once('-').unwrap_or((range, range));
+            let (a, b) = (a.parse::<u16>().unwrap_or(0), b.parse::<u16>().unwrap_or(0));
+            !p.listening
+                .iter()
+                .any(|l| l.proto.starts_with(proto) && l.port >= a && l.port <= b)
+        })
+        .cloned()
+        .collect();
+    let state = if !fw_up && !exposed.is_empty() {
+        "exposed"
+    } else if !stale.is_empty() {
+        "stale"
+    } else {
+        "ok"
+    };
+    let mut text = format!(
+        "{} listening ({} outside loopback)",
+        p.listening.len(),
+        outside.len()
+    );
+    if fw_up {
+        text.push_str(&format!(
+            "; zone {}: {} open and listening",
+            p.zones.join(","),
+            exposed.len()
+        ));
+        if !behind.is_empty() {
+            text.push_str(&format!(", {} behind the firewall", behind.len()));
+        }
+        if !stale.is_empty() {
+            text.push_str(&format!(
+                "; opened but nothing listens: {}",
+                stale.join(" ")
+            ));
+        }
+    } else {
+        text.push_str(&format!(
+            "; firewall {} — {} reachable: {}",
+            p.firewall,
+            exposed.len(),
+            exposed.join(" ")
+        ));
+    }
+    if !p.reason.is_empty() {
+        text.push_str(&format!(" ({})", p.reason));
+    }
+    json!({ "state": state, "firewall": p.firewall, "zones": p.zones, "open_and_listening": exposed, "behind_firewall": behind, "open_not_listening": stale, "text": text })
+}
+
+/// A node's sudo, said in one cell.
+pub fn sudo_cell(s: &Sudo) -> Value {
+    if s.state != "read" {
+        return json!({ "state": "unknown", "text": format!("unknown — {}", s.reason) });
+    }
+    let who: BTreeSet<String> = s.rules.iter().map(|r| r.who.clone()).collect();
+    let state = if s.nopasswd_all.is_empty() {
+        "ok"
+    } else {
+        "flagged"
+    };
+    let mut text = format!(
+        "{} with rules: {}",
+        who.len(),
+        who.iter().cloned().collect::<Vec<_>>().join(", ")
+    );
+    if !s.nopasswd_all.is_empty() {
+        text.push_str(&format!("; NOPASSWD ALL: {}", s.nopasswd_all.join(", ")));
+    }
+    if !s.reason.is_empty() {
+        text.push_str(&format!(" ({})", s.reason));
+    }
+    json!({ "state": state, "accounts": who, "nopasswd_all": s.nopasswd_all, "text": text })
+}
+
+/// A container's published ports against its node's firewall.
+pub fn container_ports_cell(published: &[String], node: Option<&NodeSecurity>) -> Value {
+    if published.is_empty() {
+        return json!({ "state": "ok", "text": "none published" });
+    }
+    let Some(ns) = node.filter(|n| n.ports.state == "read") else {
+        return json!({ "state": "unknown", "published": published, "text": format!("{} published; the node's firewall not read", published.len()) });
+    };
+    let fw_up = ns.ports.firewall == "running";
+    let mut reachable = Vec::new();
+    for p in published {
+        // 0.0.0.0:8080->80/tcp
+        let host = p.split("->").next().unwrap_or("");
+        let proto = p.rsplit('/').next().unwrap_or("tcp");
+        let (addr, port) = host.rsplit_once(':').unwrap_or(("0.0.0.0", host));
+        let port: u16 = port.parse().unwrap_or(0);
+        if !loopback(addr) && (!fw_up || opened(&ns.ports.open, port, proto)) {
+            reachable.push(format!("{port}/{proto}"));
+        }
+    }
+    json!({ "state": if reachable.is_empty() { "ok" } else { "reachable" }, "published": published, "reachable": reachable, "text": if reachable.is_empty() { format!("{} published, none reachable from outside", published.len()) } else { format!("{} published, reachable from outside: {}", published.len(), reachable.join(" ")) } })
+}
+
+/// THE SECURITY ROWS: one per node, VM and container of the inventory.
+pub fn rows(
+    inv: &Inventory,
+    roots: &Roots,
+    warn_days: i64,
+    installed: &dyn Fn(&str) -> bool,
+) -> Vec<Value> {
+    let now = chrono::Utc::now();
+    let certs = certs(roots, installed);
+    let secrets = secrets(roots, installed);
+    let eyes = four_eyes(roots, installed);
+    let glass = break_glass(roots, installed);
+    let not_node = json!({ "state": "n/a", "text": "-" });
+    let mut out = Vec::new();
+    let mut nodes: BTreeSet<String> = inv.nodes.iter().map(|n| n.node.clone()).collect();
+    nodes.extend(inv.security.keys().cloned());
+    for n in &nodes {
+        let ns = inv.security.get(n);
+        let (sudo, ports, at) = match ns {
+            Some(s) => (sudo_cell(&s.sudo), ports_cell(&s.ports), s.at.clone()),
+            None => {
+                let c = json!({ "state": "unknown", "text": format!("not collected — aoex invt collect on {n}") });
+                (c.clone(), c, String::new())
+            }
+        };
+        out.push(json!({ "kind": "node", "target": n, "name": n, "node": n, "certificates": cert_cell(&certs, n, warn_days, now), "secrets": secrets, "sudo": sudo, "ports": ports, "four_eyes": eyes, "break_glass": glass, "seen": at }));
+    }
+    for v in &inv.vms {
+        let guest = json!({ "state": "unknown", "text": "inside the guest — not read" });
+        out.push(json!({ "kind": "vm", "target": v.uri, "name": v.name, "node": v.node, "certificates": cert_cell(&certs, &v.name, warn_days, now), "secrets": not_node, "sudo": guest, "ports": guest, "four_eyes": eyes, "break_glass": not_node, "seen": v.seen }));
+    }
+    for c in &inv.containers {
+        out.push(json!({ "kind": "container", "target": c.uri, "name": c.name, "node": c.node, "certificates": cert_cell(&certs, &c.name, warn_days, now), "secrets": not_node, "sudo": not_node, "ports": container_ports_cell(&c.ports, inv.security.get(&c.node)), "four_eyes": eyes, "break_glass": not_node, "seen": c.seen }));
+    }
+    out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::collect::fake::Fake;
+
+    // tests: list security
+    #[test]
+    fn sudoers_with_includes_flag_nopasswd_all() {
+        let d = tempfile::tempdir().unwrap();
+        std::fs::create_dir_all(d.path().join("sudoers.d")).unwrap();
+        std::fs::write(d.path().join("sudoers"), "Defaults env_reset\nroot ALL=(ALL) ALL\n%wheel ALL=(ALL) ALL\nCmnd_Alias EVERY = ALL\n#includedir sudoers.d\n").unwrap();
+        std::fs::write(
+            d.path().join("sudoers.d/aoadm"),
+            "aoadm ALL=(ALL) NOPASSWD: ALL\n",
+        )
+        .unwrap();
+        std::fs::write(d.path().join("sudoers.d/ao-vcft-podman-ro"), "aoadm ALL=(root) NOPASSWD: /usr/bin/podman ps --all --format json, \\\n  /usr/bin/podman container inspect *\n").unwrap();
+        std::fs::write(
+            d.path().join("sudoers.d/ops"),
+            "ops ALL = (root) NOPASSWD:SETENV: EVERY\n",
+        )
+        .unwrap();
+        std::fs::write(
+            d.path().join("sudoers.d/skip.rpmsave"),
+            "evil ALL=(ALL) NOPASSWD: ALL\n",
+        )
+        .unwrap();
+        let s = read_sudoers(&d.path().join("sudoers"));
+        assert_eq!(s.state, "read");
+        assert_eq!(
+            s.nopasswd_all,
+            vec!["aoadm".to_string(), "ops".to_string()],
+            "{s:?}"
+        );
+        let ro = s
+            .rules
+            .iter()
+            .find(|r| r.file.ends_with("ao-vcft-podman-ro"))
+            .unwrap();
+        assert_eq!(ro.commands.len(), 2);
+        assert!(ro.nopasswd);
+        assert!(
+            !s.rules.iter().any(|r| r.who == "evil"),
+            "a file with a dot is not included"
+        );
+        let cell = sudo_cell(&s);
+        assert_eq!(cell["state"], "flagged");
+        assert!(cell["text"]
+            .as_str()
+            .unwrap()
+            .contains("NOPASSWD ALL: aoadm, ops"));
+    }
+
+    // tests: collect node
+    #[test]
+    fn unreadable_sudoers_are_unknown_with_the_reason() {
+        let s = read_sudoers(Path::new("/nonexistent/sudoers"));
+        assert_eq!(s.state, "unknown");
+        assert!(sudo_cell(&s)["text"]
+            .as_str()
+            .unwrap()
+            .starts_with("unknown — /nonexistent/sudoers"));
+    }
+
+    const SS: &str = "tcp   LISTEN 0 4096 0.0.0.0:22 0.0.0.0:*\ntcp LISTEN 0 128 127.0.0.1:5432 0.0.0.0:*\ntcp LISTEN 0 128 [::]:7899 [::]:*\nudp UNCONN 0 0 0.0.0.0:323 0.0.0.0:*\ntcp LISTEN 0 128 192.168.201.11:9000 0.0.0.0:*\n";
+
+    // tests: list security
+    #[test]
+    fn ports_against_the_zone() {
+        let r = Fake::default()
+            .on("ss -Htlnu", SS)
+            .on("firewall-cmd --state", "running")
+            .on(
+                "firewall-cmd --get-active-zones",
+                "public\n  interfaces: eno1\n",
+            )
+            .on(
+                "firewall-cmd --zone=public --list-ports",
+                "7899/tcp 8443/tcp\n",
+            )
+            .on("firewall-cmd --zone=public --list-services", "ssh\n")
+            .on(
+                "firewall-cmd --info-service=ssh",
+                "ssh\n  ports: 22/tcp\n  protocols: \n",
+            );
+        let p = ports(&r);
+        assert_eq!(p.listening.len(), 5);
+        assert_eq!(p.open, vec!["22/tcp", "7899/tcp", "8443/tcp"]);
+        let c = ports_cell(&p);
+        assert_eq!(c["open_and_listening"], json!(["22/tcp", "7899/tcp"]));
+        assert_eq!(c["behind_firewall"], json!(["323/udp", "9000/tcp"]));
+        assert_eq!(c["open_not_listening"], json!(["8443/tcp"]));
+        assert_eq!(c["state"], "stale");
+    }
+
+    // tests: list security
+    #[test]
+    fn no_firewall_means_every_outside_listener_is_reachable() {
+        let r = Fake::default()
+            .on("ss -Htlnu", SS)
+            .fails("firewall-cmd --state", "firewall-cmd --state: not running");
+        let c = ports_cell(&ports(&r));
+        assert_eq!(c["state"], "exposed");
+        assert_eq!(c["open_and_listening"].as_array().unwrap().len(), 4);
+    }
+
+    #[test]
+    fn port_ranges_and_trusted_zones_open() {
+        assert!(opened(&["8000-8100/tcp".into()], 8080, "tcp"));
+        assert!(!opened(&["8000-8100/tcp".into()], 8080, "udp"));
+        assert!(opened(&["all".into()], 1, "udp"));
+    }
+
+    fn installed(list: &'static [&'static str]) -> impl Fn(&str) -> bool {
+        move |f: &str| list.contains(&f)
+    }
+
+    // tests: list security
+    #[test]
+    fn certificates_secrets_four_eyes_and_break_glass_from_the_families_files() {
+        let d = tempfile::tempdir().unwrap();
+        let roots = Roots::new(d.path().join("home"), d.path().join("data"), "ao01");
+        // nothing installed: every cell names the family it needs
+        let none = installed(&[]);
+        assert_eq!(
+            cert_cell(&certs(&roots, &none), "ao01", 30, chrono::Utc::now())["text"],
+            "unknown — needs cert"
+        );
+        assert_eq!(secrets(&roots, &none)["text"], "unknown — needs safe");
+        assert_eq!(four_eyes(&roots, &none)["text"], "unknown — needs user");
+        assert_eq!(break_glass(&roots, &none)["text"], "unknown — needs user");
+        let all = installed(&["cert", "safe", "user"]);
+        std::fs::create_dir_all(roots.data.join("cert/inventory")).unwrap();
+        let soon = (chrono::Utc::now() + chrono::Duration::days(10))
+            .format("%Y-%m-%dT%H:%M:%SZ")
+            .to_string();
+        std::fs::write(roots.data.join("cert/inventory/gui.json"), format!("{{\"spec\":\"gui-ao01\",\"not_after\":\"{soon}\",\"status\":\"deployed\",\"deployed_to\":[{{\"file\":{{\"cert_path\":\"/etc/x\",\"serves\":\"ao01.aomation.net:443\"}}}}]}}")).unwrap();
+        let c = cert_cell(&certs(&roots, &all), "ao01", 30, chrono::Utc::now());
+        assert_eq!(c["state"], "expiring", "{c}");
+        assert_eq!(
+            cert_cell(&certs(&roots, &all), "ao02", 30, chrono::Utc::now())["text"],
+            "none recorded"
+        );
+        std::fs::create_dir_all(roots.config("prvd")).unwrap();
+        std::fs::write(roots.config("prvd/conn.env"), "SNOW_PASSWORD=Xy7-long-enough-1\nSNOW_PASSWORD_FILE=/x\nAPI_TOKEN=safe://openbao/prvd/snow#token\n").unwrap();
+        let s = secrets(&roots, &all);
+        assert_eq!(s["count"], 1, "{s}");
+        assert!(!s.to_string().contains("Xy7"), "a value is never read out");
+        std::fs::write(
+            roots.config("requirements.yaml"),
+            "production: true\nrules:\n- {name: r, need: {four_eyes: true}}\n",
+        )
+        .unwrap();
+        assert!(four_eyes(&roots, &all)["text"]
+            .as_str()
+            .unwrap()
+            .contains("1 rule(s)"));
+        std::fs::write(
+            roots.config("users.toml"),
+            "[policy]\nx = 1\n[break_glass]\naccount = \"aoroot\"\nsealed = true\nbroken_at = 0\n",
+        )
+        .unwrap();
+        assert_eq!(break_glass(&roots, &all)["state"], "sealed");
+    }
+
+    // tests: list security
+    #[test]
+    fn a_containers_published_ports_against_its_nodes_zone() {
+        let ns = NodeSecurity {
+            at: "t".into(),
+            sudo: Sudo::default(),
+            ports: Ports {
+                state: "read".into(),
+                firewall: "running".into(),
+                zones: vec!["public".into()],
+                open: vec!["8443/tcp".into()],
+                ..Ports::default()
+            },
+        };
+        let c = container_ports_cell(
+            &[
+                "0.0.0.0:8443->443/tcp".into(),
+                "127.0.0.1:5433->5432/tcp".into(),
+                "0.0.0.0:9000->9000/tcp".into(),
+            ],
+            Some(&ns),
+        );
+        assert_eq!(c["reachable"], json!(["8443/tcp"]));
+        assert_eq!(container_ports_cell(&[], None)["text"], "none published");
+    }
+}

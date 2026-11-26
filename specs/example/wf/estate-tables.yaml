@@ -1,0 +1,37 @@
+# AO example workflow — the example IS this file.
+# Run it with: scripts/aoex.sh invt example estate-tables
+#
+# THE ESTATE'S TABLES, as they stand: the platforms (how each is connected,
+# or what it needs), the VMs and the containers with their classes, owners
+# and the commands the installed families offer, and the security state of
+# every node, VM and container. Every call is a read.
+
+name: estate-tables
+kind: complex
+group: execute
+card: list vms
+description: |-
+  List the estate's platforms, VMs, containers and their security state — each row with what the installed families offer on it.
+runner: shell
+variables:
+  NODE: ''      # --node: only this node's rows; empty = every node
+tasks:
+- name: platforms
+  command: >-
+    aoex invt list platforms
+- name: vms
+  command: >-
+    aoex invt list vms --node "${NODE}"
+- name: containers
+  command: >-
+    aoex invt list containers --node "${NODE}"
+- name: security
+  command: >-
+    aoex invt list security --node "${NODE}"
+edges:
+- from: platforms
+  to: vms
+- from: vms
+  to: containers
+- from: containers
+  to: security

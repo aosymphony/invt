@@ -1,0 +1,28 @@
+# AO example workflow — the example IS this file.
+# Run it with: scripts/aoex.sh invt example set-policy-list-vms
+#
+# A PARAMETER POLICY of `invt list vms`: the service VMs, as JSON for a
+# program that reads them, stored under a name and read back — a run picks
+# it up with `--policy <name>`.
+
+name: set-policy-list-vms
+kind: complex
+group: govern
+card: set policy
+description: |-
+  Store a parameter policy for `invt list vms` (--class service --json) and read it back.
+runner: shell
+variables:
+  COMMAND: 'list vms'                     # --command: the invt command the policy is for
+  NAME: 'service-vms-json'                # --name: the policy's name
+  DESCRIPTION: 'the service VMs as JSON, for a program'  # --description
+tasks:
+- name: set-policy
+  command: >-
+    aoex invt set policy --command "${COMMAND}" --name "${NAME}" --description "${DESCRIPTION}" --class service --json true
+- name: get-policy
+  command: >-
+    aoex invt get policy --command "${COMMAND}" --name "${NAME}"
+edges:
+- from: set-policy
+  to: get-policy

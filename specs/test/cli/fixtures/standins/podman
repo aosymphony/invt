@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# STAND-IN for podman (invt's scenarios): `ps --all --format json` answered
+# from $INVT_FIX/podman/user.json, or system.json when called through the
+# sudo stand-in or with --remote; calls logged to $INVT_FIX_LOG.
+set -u
+[ -n "${INVT_FIX_LOG:-}" ] && echo "podman $*" >> "$INVT_FIX_LOG"
+which=user
+[ -n "${INVT_PODMAN_SYSTEM:-}" ] && which=system
+if [ "${1:-}" = "--remote" ]; then which=system; shift 3; fi
+case "${1:-} ${2:-}" in
+  "ps --all") cat "${INVT_FIX:?}/podman/$which.json" ;;
+  *) echo "stand-in podman: $* is not a read — refused" >&2; exit 9 ;;
+esac

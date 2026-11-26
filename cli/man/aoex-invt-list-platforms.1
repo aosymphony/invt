@@ -1,0 +1,37 @@
+.ie \n(.g .ds Aq \(aq
+.el .ds Aq '
+.TH aoex-invt-list-platforms 1  "aoex-invt-list-platforms " 
+.SH NAME
+aoex\-invt\-list\-platforms \- The estate\*(Aqs platforms: hypervisors and container engines, how each is connected, and what it holds
+.SH SYNOPSIS
+\fBaoex\-invt\-list\-platforms\fR [\fB\-\-kind\fR] [\fB\-\-json\fR] [\fB\-h\fR|\fB\-\-help\fR] 
+.SH DESCRIPTION
+The estate\*(Aqs platforms: hypervisors and container engines, how each is connected, and what it holds.
+.PP
+Every platform the store knows: the nodes\*(Aq own libvirt and Podman, the families\*(Aq registries (vvft, vcft), the imports. CONNECTION says how it is read — a node\*(Aqs collector, a family — or that it is NOT CONNECTED and what it needs (disc or vvft for VMs, disc or vcft for containers): a platform is never silently missing. Exit 0; 3 the store does not hold.
+.SH OPTIONS
+.TP
+\fB\-\-kind\fR \fI<KIND>\fR [default: all]
+The kind: all, vm (hypervisors), container (engines)
+.br
+
+.br
+\fIPossible values:\fR
+.RS 14
+.IP \(bu 2
+all
+.IP \(bu 2
+vm
+.IP \(bu 2
+container
+.RE
+.TP
+\fB\-\-json\fR
+JSON instead of the table
+.TP
+\fB\-h\fR, \fB\-\-help\fR
+Print help (see a summary with \*(Aq\-h\*(Aq)
+.SH EXTRA
+Examples:
+  aoex invt list platforms
+  aoex invt list platforms \-\-kind vm \-\-json

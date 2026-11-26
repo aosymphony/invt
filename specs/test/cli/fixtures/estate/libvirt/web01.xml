@@ -1,0 +1,12 @@
+<domain type='kvm'>
+  <name>web01</name>
+  <uuid>8c4b0c5e-0000-4000-8000-000000000001</uuid>
+  <metadata>
+    <ao:labels xmlns:ao="https://aomation.de/ns/vvft/1"><ao:label key="class" value="service"/></ao:labels>
+  </metadata>
+  <memory unit='KiB'>4194304</memory>
+  <vcpu placement='static'>2</vcpu>
+  <devices>
+    <disk type='file' device='disk'><driver name='qemu' type='qcow2'/><source file='/var/lib/libvirt/images/web01.qcow2'/><target dev='vda' bus='virtio'/></disk>
+  </devices>
+</domain>

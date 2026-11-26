@@ -1,0 +1,22 @@
+.ie \n(.g .ds Aq \(aq
+.el .ds Aq '
+.TH aoex-invt-check-classes 1  "aoex-invt-check-classes " 
+.SH NAME
+aoex\-invt\-check\-classes \- Every VM and container held to its class\*(Aqs rules: owners, the nodes a service may run on, service VMs never on one node alone, infra containers read only
+.SH SYNOPSIS
+\fBaoex\-invt\-check\-classes\fR [\fB\-\-json\fR] [\fB\-h\fR|\fB\-\-help\fR] 
+.SH DESCRIPTION
+Every VM and container held to its class\*(Aqs rules: owners, the nodes a service may run on, service VMs never on one node alone, infra containers read only.
+.PP
+The rules: a lab or test row has an owner (lab=<owner>); a service row runs only where invt.class.service.nodes allows (`!ao02`); the service VMs spread over the nodes (invt.class.service.spread); an infra container offers no act (invt.class.infra.acts none). Each finding is said; exit 0 none, 1 findings, 3 the store does not hold.
+.SH OPTIONS
+.TP
+\fB\-\-json\fR
+JSON instead of lines
+.TP
+\fB\-h\fR, \fB\-\-help\fR
+Print help (see a summary with \*(Aq\-h\*(Aq)
+.SH EXTRA
+Examples:
+  aoex invt check classes
+  aoex invt check classes \-\-json

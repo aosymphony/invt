@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# STAND-IN for firewall-cmd (invt's scenarios): the read-only queries,
+# answered from $INVT_FIX/firewall ($INVT_FIX/firewall/off: not running).
+set -u
+[ -n "${INVT_FIX_LOG:-}" ] && echo "firewall-cmd $*" >> "$INVT_FIX_LOG"
+d="${INVT_FIX:?}/firewall"
+case "$*" in
+  --state) [ -e "$d/off" ] && { echo "not running" >&2; exit 252; }; echo running ;;
+  --get-active-zones) cat "$d/zones" ;;
+  --zone=*" --list-ports") z="${1#--zone=}"; cat "$d/$z.ports" ;;
+  --zone=*" --list-services") z="${1#--zone=}"; cat "$d/$z.services" ;;
+  --info-service=*) s="${1#--info-service=}"; cat "$d/service-$s" ;;
+  *) echo "stand-in firewall-cmd: $* is not a query — refused" >&2; exit 9 ;;
+esac

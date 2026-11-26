@@ -1,0 +1,89 @@
+# AO workflow — scenario: collect-node
+#
+# THIS NODE'S COLLECTORS, READ ONLY, INTO THE STORE: stand-ins for virsh,
+# podman, sudo, ss and firewall-cmd answer from the fixture estate (two
+# libvirt domains, three rootful containers, a sudoers with NOPASSWD ALL, a
+# public zone) and log every call. The dry run reads and writes nothing;
+# the collection writes the node's file; the lists show the rows with their
+# classes and actions; no call was anything but a read. A libvirt that does
+# not answer and a sudo without the rule make their platforms unreached with
+# the tool's reason; every collector switched off reads nothing.
+name: collect-node
+description: |-
+  Scenario: invt collect node + list vms|containers|platforms — the node's libvirt and Podman (rootful through the read-only sudo rule) read by stand-ins, only reads called; the dry run writes nothing; rows carry class, owner, disks, ports and the families' actions; an infra container offers reads only; a libvirt down and a refused sudo are unreached platforms with the reason; collectors switched off read nothing; --class prod refused (INVT1014E).
+runner: shell
+variables:
+  WORK: ''      # the scratch for the captures. Required.
+  FIXTURES: ''  # the committed fixtures (standins/, estate/). Required.
+sandbox:
+  env:
+    WORK: $CASE_TMP/work
+    AO_HOME: $CASE_TMP/appl
+    AO_DATA: $CASE_TMP/data
+    AO_NODE: n1
+    AO_INVT_ESTATE_STORE: none
+    INVT_FIX: $CASE_TMP/estate
+    INVT_FIX_LOG: $CASE_TMP/work/calls.log
+    AO_INVT_SUDOERS: $CASE_TMP/estate/sudoers
+tier: single-fake
+audience: quick
+tasks:
+- name: collect
+  command: >-
+    set -e; mkdir -p "${WORK}" "$INVT_FIX" "$AO_HOME/config"; cp -r "${FIXTURES}/estate/." "$INVT_FIX/"; export PATH="${FIXTURES}/standins:$PATH";
+    aoex invt collect node --dry-run > "${WORK}/dry.out" 2> "${WORK}/dry.err";
+    grep -q '^INVT8120I DRY RUN: nothing changed — aoex invt collect node: 2 VM(s), 3 container(s), 3 platform(s) read on n1' "${WORK}/dry.err";
+    test ! -e "$AO_DATA/invt/collected/n1.yaml";
+    aoex invt collect node --json > "${WORK}/c.json" 2> "${WORK}/c.err";
+    grep -q '^INVT1005I collected n1: 2 VM(s), 3 container(s), 3 platform(s) → ' "${WORK}/c.err";
+    test -s "$AO_DATA/invt/collected/n1.yaml";
+    python3 -c 'import json,sys; v=json.load(open(sys.argv[1]));
+    assert (v["vms"], v["containers"], v["platforms"], v["security"], v["unreached"], v["dry_run"]) == (2, 3, 3, True, [], False), v' "${WORK}/c.json";
+    ! grep -Eqw 'start|stop|define|undefine|destroy|rm|kill|restart|create|reload|add-port|remove-port' "$INVT_FIX_LOG" || exit 1;
+    grep -q '^sudo -n .*/podman ps --all --format json$' "$INVT_FIX_LOG"
+- name: lists
+  depends_on: [collect]
+  command: >-
+    set -e; export PATH="${FIXTURES}/standins:$PATH";
+    aoex invt list vms --json > "${WORK}/vms.json";
+    python3 -c 'import json,sys; v={r["name"]: r for r in json.load(open(sys.argv[1]))["vms"]};
+    w=v["web01"]; a=v["lab-anna"];
+    assert (w["uri"], w["class"], w["cpus"], w["memory_mib"], w["state"], w["node"]) == ("libvirt+node://n1/system/web01", "service", 2, 4096, "running", "n1"), w;
+    assert w["disks"][0]["source"] == "/var/lib/libvirt/images/web01.qcow2" and w["source"] == "collect:n1", w;
+    assert (a["class"], a["owner"], a["state"], a["cpus"], a["disks"][0]["source"]) == ("lab", "anna", "shut off", 4, "aolab/lab-anna"), a;
+    cmds=[x["command"] for x in a["actions"]]; assert "start vm" in cmds and "stop vm" not in cmds, cmds;
+    assert [x for x in w["actions"] if x["command"] == "restart vm"][0]["params"] == {"TARGET": w["uri"]}' "${WORK}/vms.json";
+    out=$(aoex invt list vms --class service); grep -q '^web01 ' <<<"$out"; ! grep -q 'lab-anna' <<<"$out" || exit 1;
+    aoex invt list containers --json > "${WORK}/cts.json";
+    python3 -c 'import json,sys; v={r["name"]: r for r in json.load(open(sys.argv[1]))["containers"]};
+    c=v["ceph-eae8-mon-n1"]; assert (c["class"], c["read_only"], c["uri"]) == ("infra", True, "podman+node://n1/system/ceph-eae8-mon-n1"), c;
+    assert all(x["read"] for x in c["actions"]) and {x["command"] for x in c["actions"]} == {"show container", "logs container"}, c["actions"];
+    g=v["ao-greptime"]; assert (g["class"], g["state"], g["ports"]) == ("service", "exited", ["0.0.0.0:4000->4000/tcp"]), g;
+    assert "start container" in [x["command"] for x in g["actions"]];
+    assert v["kc-pg"]["ports"] == ["127.0.0.1:5433->5432/tcp"]' "${WORK}/cts.json";
+    aoex invt list platforms --json > "${WORK}/pl.json";
+    python3 -c 'import json,sys; p={r["uri"]: r for r in json.load(open(sys.argv[1]))["platforms"]};
+    assert p["libvirt+node://n1/system"]["connection"] == "connected — the collector of n1" and p["libvirt+node://n1/system"]["vms"] == 2, p;
+    assert p["podman+node://n1/system"]["containers"] == 3;
+    assert any(u.startswith("podman+node://n1/user?account=") for u in p), list(p)' "${WORK}/pl.json";
+    rc=0; aoex invt list vms --class prod 2> "${WORK}/e1" || rc=$?; test "$rc" -eq 3; grep -q '^INVT1014E --class prod: a class is lab, test, service, infra or none' "${WORK}/e1"
+- name: unreached-and-off
+  depends_on: [lists]
+  command: >-
+    set -e; export PATH="${FIXTURES}/standins:$PATH";
+    touch "$INVT_FIX/libvirt/down" "$INVT_FIX/sudo-refuse";
+    aoex invt collect node 2> "${WORK}/u.err";
+    grep -q '^INVT1006W libvirt+node://n1/system: not reached — virsh -c qemu:///system list --all --name: error: failed to connect to the hypervisor' "${WORK}/u.err";
+    grep -q '^INVT1006W podman+node://n1/system: not reached — sudo -n .*podman ps --all --format json: sudo: a password is required' "${WORK}/u.err";
+    aoex invt list platforms --json > "${WORK}/u.json";
+    python3 -c 'import json,sys; p={r["uri"]: r for r in json.load(open(sys.argv[1]))["platforms"]};
+    l=p["libvirt+node://n1/system"]; assert l["state"] == "unreached" and l["connection"].startswith("unreached — virsh -c qemu:///system list") and l["connected"] is False, l' "${WORK}/u.json";
+    mkdir -p "$AO_HOME/config/invt"; printf 'AO_INVT_COLLECT_LIBVIRT=false\nAO_INVT_COLLECT_PODMAN=false\nAO_INVT_COLLECT_SECURITY=false\n' > "$AO_HOME/config/invt/invt.env";
+    : > "$INVT_FIX_LOG"; aoex invt collect node --json > "${WORK}/off.json";
+    python3 -c 'import json,sys; v=json.load(open(sys.argv[1])); assert (v["platforms"], v["vms"], v["containers"], v["security"]) == (0, 0, 0, False), v' "${WORK}/off.json";
+    test ! -s "$INVT_FIX_LOG"
+edges:
+- from: collect
+  to: lists
+- from: lists
+  to: unreached-and-off

@@ -1,0 +1,32 @@
+# AO example workflow — the example IS this file.
+# Run it with: scripts/aoex.sh invt example collect-this-node
+#
+# THIS NODE INTO THE ESTATE'S INVENTORY: first a dry run (what the node's
+# collectors read — libvirt, Podman, the security state — nothing
+# written), then the collection itself, then this node's VMs as the store
+# now has them. The collectors only read; each is a setting (invt.collect.*).
+
+name: collect-this-node
+kind: complex
+group: execute
+card: collect node
+description: |-
+  Collect this node into the inventory — a dry run first, then the collection, then this node's VMs.
+runner: shell
+variables:
+  NODE: ''      # --node of the listing: this node's name (empty = every node)
+tasks:
+- name: dry-run
+  command: >-
+    aoex invt collect node --dry-run
+- name: collect
+  command: >-
+    aoex invt collect node
+- name: vms
+  command: >-
+    aoex invt list vms --node "${NODE}"
+edges:
+- from: dry-run
+  to: collect
+- from: collect
+  to: vms

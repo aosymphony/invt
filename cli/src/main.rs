@@ -1,0 +1,1156 @@
+//! `aoex invt` — THE ESTATE INVENTORY (family invt): what runs where.
+//!
+//! - `aoex invt list vms | containers | platforms | security` — the tables,
+//!   each row with what the installed families offer on it (`--json`).
+//! - `aoex invt check classes` — the rows held to their classes' rules.
+//! - `aoex invt collect node` — this node's collectors into the store.
+//! - `aoex invt import findings --file F` — disc findings or a family's
+//!   export into the store.
+//!
+//! Exit: 0 · 1 class findings (check classes) · 2 usage · 3 the store, a
+//! file or a value does not hold.
+
+use std::path::{Path, PathBuf};
+use std::process::ExitCode;
+
+use clap::{Parser, Subcommand, ValueEnum};
+use invt_lib::actions::{self, installed_families};
+use invt_lib::collect::{self, Sys};
+use invt_lib::model::{Inventory, Part};
+use invt_lib::settings::Settings;
+use invt_lib::store::Store;
+use invt_lib::{classes, import, security, table, Roots};
+use serde_json::{json, Value};
+
+/// The family's message catalog (INVT<NNNN><severity>).
+const MESSAGES: &str = include_str!("../../specs/msgs/messages.yaml");
+
+/// The estate inventory: the one table of what runs where — platforms,
+/// nodes, VMs, containers, their classes (lab, test, service, infra),
+/// owners and placement — and the security state of each. Read-only
+/// collectors on every node (libvirt, Podman, the node's security), imports
+/// of disc findings and family exports; every row offers the commands of
+/// the installed families (vvft, vcft, prot, cert, safe, idnt, iris) and
+/// names the family a missing one needs
+#[derive(Parser)]
+#[command(
+    name = "aoex-invt",
+    bin_name = "aoex invt",
+    version,
+    disable_help_subcommand = true
+)]
+struct Cli {
+    #[command(subcommand)]
+    command: Top,
+}
+
+#[derive(Subcommand)]
+enum Top {
+    /// List: vms, containers, platforms — the estate's rows; security — the security state of each node, VM and container.
+    List {
+        #[command(subcommand)]
+        cmd: ListCmd,
+    },
+    /// Check: classes — every VM and container held to its class's rules.
+    Check {
+        #[command(subcommand)]
+        cmd: CheckCmd,
+    },
+    /// Collect: node — this node's collectors (libvirt, Podman, security) into the store.
+    Collect {
+        #[command(subcommand)]
+        cmd: CollectCmd,
+    },
+    /// Import: findings — disc's findings or a family's export into the store.
+    Import {
+        #[command(subcommand)]
+        cmd: ImportCmd,
+    },
+    /// Write the man pages (`aoex-invt.1`, `aoex-invt-<verb>.1`).
+    #[command(hide = true)]
+    GenMan {
+        #[arg(long, default_value = "cli/man")]
+        out: PathBuf,
+    },
+    /// Dump the CLI surface spec (`specs/run/cli/cli.yaml`).
+    #[command(hide = true, name = "gen-specs-cli")]
+    GenSpecsCli {
+        #[arg(long, default_value = "specs/run/cli/cli.yaml")]
+        out: PathBuf,
+    },
+}
+
+#[derive(Clone, Copy, ValueEnum, PartialEq, Eq)]
+enum PlatformKind {
+    All,
+    Vm,
+    Container,
+}
+
+#[derive(Clone, Copy, ValueEnum, PartialEq, Eq)]
+enum RowKind {
+    All,
+    Node,
+    Vm,
+    Container,
+}
+
+#[derive(Clone, Copy, ValueEnum, PartialEq, Eq)]
+enum Format {
+    Auto,
+    Invt,
+    Disc,
+    Vvft,
+    Vcft,
+}
+
+#[derive(Subcommand)]
+enum ListCmd {
+    /// The estate's VMs: node, platform, state, vCPU, memory, disks, class, lab owner, and the actions of the installed families.
+    ///
+    /// Every VM the store knows — each node's collection (libvirt), the
+    /// imports (disc, family exports), the families' registries — one row
+    /// per VM, the best source first. A node not collected yet is read now
+    /// (not stored; said on stderr). Each row's `actions`: the commands of
+    /// the installed families (vvft, prot) for it; a family not installed
+    /// is `{family, needs: true, hint}`. Exit 0; 3 the store does not hold.
+    #[command(
+        after_long_help = "Examples:\n  aoex invt list vms\n  aoex invt list vms --class service\n  aoex invt list vms --node ao02 --json\n  aoex invt list vms --owner anna"
+    )]
+    Vms {
+        /// Only the VMs on this node; empty = every node.
+        #[arg(long, value_name = "NODE", default_value = "")]
+        node: String,
+        /// Only this class: lab, test, service, infra, none (the VMs without one); empty = every class.
+        #[arg(long, value_name = "CLASS", default_value = "")]
+        class: String,
+        /// Only the VMs of this owner (a lab's owner, the label owner); none = without one; empty = every owner.
+        #[arg(long, value_name = "OWNER", default_value = "")]
+        owner: String,
+        /// Only the VMs of this platform (its URI or name); empty = every platform.
+        #[arg(long, value_name = "PLATFORM", default_value = "")]
+        platform: String,
+        /// Only the VMs in this state (running, shut off, …); empty = every state.
+        #[arg(long, value_name = "STATE", default_value = "")]
+        state: String,
+        /// JSON instead of the table.
+        #[arg(long)]
+        json: bool,
+    },
+    /// The estate's containers: node, engine, image, state, ports, class, owner, and the actions of the installed families.
+    ///
+    /// Every container the store knows — each node's collection (Podman,
+    /// rootless and rootful), the imports, the families' registries. An
+    /// infra container is read only: its row offers show and logs only
+    /// (invt.class.infra.acts). Exit 0; 3 the store does not hold.
+    #[command(
+        after_long_help = "Examples:\n  aoex invt list containers\n  aoex invt list containers --class infra\n  aoex invt list containers --node ao02 --json"
+    )]
+    Containers {
+        /// Only the containers on this node; empty = every node.
+        #[arg(long, value_name = "NODE", default_value = "")]
+        node: String,
+        /// Only this class: lab, test, service, infra, none; empty = every class.
+        #[arg(long, value_name = "CLASS", default_value = "")]
+        class: String,
+        /// Only the containers of this owner; none = without one; empty = every owner.
+        #[arg(long, value_name = "OWNER", default_value = "")]
+        owner: String,
+        /// Only the containers in this state (running, exited, …); empty = every state.
+        #[arg(long, value_name = "STATE", default_value = "")]
+        state: String,
+        /// JSON instead of the table.
+        #[arg(long)]
+        json: bool,
+    },
+    /// The estate's platforms: hypervisors and container engines, how each is connected, and what it holds.
+    ///
+    /// Every platform the store knows: the nodes' own libvirt and Podman,
+    /// the families' registries (vvft, vcft), the imports. CONNECTION says
+    /// how it is read — a node's collector, a family — or that it is NOT
+    /// CONNECTED and what it needs (disc or vvft for VMs, disc or vcft for
+    /// containers): a platform is never silently missing. Exit 0; 3 the
+    /// store does not hold.
+    #[command(
+        after_long_help = "Examples:\n  aoex invt list platforms\n  aoex invt list platforms --kind vm --json"
+    )]
+    Platforms {
+        /// The kind: all, vm (hypervisors), container (engines).
+        #[arg(long, value_enum, value_name = "KIND", default_value = "all")]
+        kind: PlatformKind,
+        /// JSON instead of the table.
+        #[arg(long)]
+        json: bool,
+    },
+    /// The security state of every node, VM and container: certificates, secrets not in safe, sudo, ports against the firewall zone, four eyes, break-glass.
+    ///
+    /// Read only — no fixes; each row offers the commands of the installed
+    /// families that act (cert, safe, idnt, user). Certificates from the
+    /// cert family's inventory (else "unknown — needs cert"); the secrets
+    /// of AO's configuration that are values, not references (else
+    /// "unknown — needs safe"); the sudoers, the listening ports and the
+    /// firewall zone from each node's collection; four eyes and break-glass
+    /// from user's requirements and account store. Exit 0; 3 the store does
+    /// not hold.
+    #[command(
+        after_long_help = "Examples:\n  aoex invt list security\n  aoex invt list security --kind node\n  aoex invt list security --node ao02 --json"
+    )]
+    Security {
+        /// The rows: all, node, vm, container.
+        #[arg(long, value_enum, value_name = "KIND", default_value = "all")]
+        kind: RowKind,
+        /// Only the rows of this node; empty = every node.
+        #[arg(long, value_name = "NODE", default_value = "")]
+        node: String,
+        /// JSON instead of the table.
+        #[arg(long)]
+        json: bool,
+    },
+}
+
+#[derive(Subcommand)]
+enum CheckCmd {
+    /// Every VM and container held to its class's rules: owners, the nodes a service may run on, service VMs never on one node alone, infra containers read only.
+    ///
+    /// The rules: a lab or test row has an owner (lab=<owner>); a service
+    /// row runs only where invt.class.service.nodes allows (`!ao02`); the
+    /// service VMs spread over the nodes (invt.class.service.spread); an
+    /// infra container offers no act (invt.class.infra.acts none). Each
+    /// finding is said; exit 0 none, 1 findings, 3 the store does not hold.
+    #[command(
+        after_long_help = "Examples:\n  aoex invt check classes\n  aoex invt check classes --json"
+    )]
+    Classes {
+        /// JSON instead of lines.
+        #[arg(long)]
+        json: bool,
+    },
+}
+
+#[derive(Subcommand)]
+enum CollectCmd {
+    /// This node's collectors into the store: libvirt, Podman (rootless and rootful), the node's security state — read only on the node.
+    ///
+    /// Each collector its setting (invt.collect.*, on by default): libvirt
+    /// (`virsh` list, dumpxml, domstate), Podman (`podman ps --all --format
+    /// json` — the rootful one through the node's read-only sudoers rule
+    /// or its socket), security (the sudoers, `ss -Htlnu`, `firewall-cmd`).
+    /// A collector that cannot read makes its platform `unreached` with the
+    /// reason. The node's file `invt/collected/<node>.yaml` is written
+    /// whole. `--dry-run`: what it read, nothing written. Exit 0; 3 the
+    /// store does not hold.
+    #[command(
+        after_long_help = "Examples:\n  aoex invt collect node\n  aoex invt collect node --dry-run\n  aoex invt collect node --json"
+    )]
+    Node {
+        /// true = read, say what would be written, write nothing.
+        #[arg(long = "dry-run", value_name = "DRY_RUN", num_args = 0..=1, default_missing_value = "true", action = clap::ArgAction::Set, default_value_t = false)]
+        dry_run: bool,
+        /// JSON instead of lines.
+        #[arg(long)]
+        json: bool,
+    },
+}
+
+#[derive(Subcommand)]
+enum ImportCmd {
+    /// Disc's findings or a family's export into the store: platforms, VMs, containers — an imported platform is not connected.
+    ///
+    /// The formats: invt (an inventory), disc (asset records and their
+    /// relationships), vvft (`aoex vvft list vms|platforms --json`), vcft
+    /// (`aoex vcft list containers|platforms --json`); auto names it from
+    /// the file. Written whole to `invt/imports/<name>.yaml` — a second
+    /// import of the same name replaces the first. `--dry-run`: what it
+    /// would write. Exit 0; 3 the file or the format does not hold.
+    #[command(
+        after_long_help = "Examples:\n  aoex invt import findings --file disc-dc1.json\n  aoex invt import findings --file vms.json --format vvft --name vvft-ao01\n  aoex invt import findings --file disc-dc1.json --dry-run"
+    )]
+    Findings {
+        /// The file (JSON or YAML).
+        #[arg(long, value_name = "FILE", required = true)]
+        file: String,
+        /// The format: auto, invt, disc, vvft, vcft.
+        #[arg(long, value_enum, value_name = "FORMAT", default_value = "auto")]
+        format: Format,
+        /// The import's name (its file in the store); empty = the file's name without its extension.
+        #[arg(long, value_name = "NAME", default_value = "")]
+        name: String,
+        /// true = read the file, say what would be written, write nothing.
+        #[arg(long = "dry-run", value_name = "DRY_RUN", num_args = 0..=1, default_missing_value = "true", action = clap::ArgAction::Set, default_value_t = false)]
+        dry_run: bool,
+        /// JSON instead of lines.
+        #[arg(long)]
+        json: bool,
+    },
+}
+
+/// A failure: its exit code and its catalog message.
+struct Fail(u8, String);
+
+/// The catalog's text of message `n`, `{name}` filled from `args`.
+fn msg(n: u32, args: &[(&str, &str)]) -> String {
+    let cat: Value = serde_yaml::from_str(MESSAGES).unwrap_or(Value::Null);
+    let m = &cat["messages"][n.to_string()];
+    let sev = m["severity"].as_str().unwrap_or("E");
+    let mut text = m["text"].as_str().unwrap_or("(no text)").to_string();
+    for (k, v) in args {
+        text = text.replace(&format!("{{{k}}}"), v);
+    }
+    format!("INVT{n:04}{sev} {text}")
+}
+
+fn say(n: u32, args: &[(&str, &str)]) {
+    eprintln!("{}", msg(n, args));
+}
+
+fn main() -> ExitCode {
+    command_spec::release_main!();
+    let cli = command_spec::clap_bridge::parse_with_policy::<Cli>();
+    match run(cli) {
+        Ok(code) => code,
+        Err(Fail(code, m)) => {
+            eprintln!("{m}");
+            ExitCode::from(code)
+        }
+    }
+}
+
+/// Where the estate is, the fleet's way.
+fn roots() -> Roots {
+    let home = command_spec::access_token::ao_home(&|k| std::env::var(k).ok());
+    Roots::new(
+        home,
+        command_spec::access_token::ao_data_here(),
+        &invt_lib::this_node(),
+    )
+}
+
+/// The context of a listing: the roots, the settings, the store, the
+/// families installed, the inventory (this node read now when it is not
+/// collected yet).
+struct Ctx {
+    roots: Roots,
+    settings: Settings,
+    installed: Option<Vec<String>>,
+    inv: Inventory,
+    not_collected: Vec<String>,
+}
+
+fn ctx(read_here: bool) -> Result<Ctx, Fail> {
+    let roots = roots();
+    let settings = Settings::load(&roots.home);
+    let store =
+        Store::resolve(&roots, &settings).map_err(|e| Fail(3, msg(1001, &[("reason", &e)])))?;
+    let (mut parts, unread) = store.parts();
+    if !unread.is_empty() {
+        say(
+            1002,
+            &[
+                ("count", &unread.len().to_string()),
+                ("files", &unread.join("; ")),
+            ],
+        );
+    }
+    let here = roots.node.clone();
+    let collected_here = parts.iter().any(|p| p.source == format!("collect:{here}"));
+    let any_on = [
+        "invt.collect.libvirt",
+        "invt.collect.podman",
+        "invt.collect.security",
+    ]
+    .iter()
+    .any(|k| settings.on(k));
+    if read_here && !collected_here && any_on {
+        say(1004, &[("node", &here)]);
+        parts.push(collect::collect(&Sys::default(), &roots, &settings));
+    }
+    let inv = Inventory::merge(parts);
+    // THE ESTATE'S NODES: those collected and those a platform names; a node never collected is said
+    let mut nodes: std::collections::BTreeSet<String> = inv
+        .platforms
+        .iter()
+        .filter(|p| p.uri.contains("+node://"))
+        .map(|p| p.node.clone())
+        .filter(|n| !n.is_empty())
+        .collect();
+    nodes.extend(inv.nodes.iter().map(|n| n.node.clone()));
+    let not_collected: Vec<String> = nodes
+        .into_iter()
+        .filter(|n| !inv.nodes.iter().any(|x| &x.node == n))
+        .collect();
+    let installed = installed_families(&roots.home);
+    Ok(Ctx {
+        roots,
+        settings,
+        installed,
+        inv,
+        not_collected,
+    })
+}
+
+fn cell(v: &Value, k: &str) -> String {
+    match &v[k] {
+        Value::String(s) => s.clone(),
+        Value::Number(n) => n.to_string(),
+        Value::Bool(b) => b.to_string(),
+        Value::Null => String::new(),
+        o => o.to_string(),
+    }
+}
+
+/// An owner filter: empty = every row, `none` = rows without one.
+fn owner_hit(want: &str, have: &str) -> bool {
+    want.is_empty() || (want == "none" && have.is_empty()) || want == have
+}
+
+fn class_hit(want: &str, have: Option<&str>) -> bool {
+    want.is_empty() || (want == "none" && have.is_none()) || Some(want) == have
+}
+
+fn check_class(c: &str) -> Result<(), Fail> {
+    if c.is_empty() || c == "none" || invt_lib::model::CLASSES.contains(&c) {
+        Ok(())
+    } else {
+        Err(Fail(3, msg(1014, &[("value", c)])))
+    }
+}
+
+/// The actions' cell: the commands offered, the families needed.
+fn actions_text(a: &[Value]) -> String {
+    let mut have: Vec<String> = a
+        .iter()
+        .filter(|x| x["needs"] != true)
+        .map(|x| format!("{} {}", cell(x, "family"), cell(x, "command")))
+        .collect();
+    have.extend(
+        a.iter()
+            .filter(|x| x["needs"] == true)
+            .map(|x| format!("needs {}", cell(x, "family"))),
+    );
+    have.join(", ")
+}
+
+fn print(json_out: bool, v: &Value, text: &str) {
+    if json_out {
+        println!("{}", serde_json::to_string_pretty(v).unwrap_or_default());
+    } else if !text.is_empty() {
+        println!("{text}");
+    }
+}
+
+/// THE VM ROWS: the stored VM with its class, lab, owner, platform name, actions.
+fn vm_rows(c: &Ctx) -> Vec<Value> {
+    let (cls, _) = classes::enrich(&c.inv, &c.settings);
+    c.inv
+        .vms
+        .iter()
+        .map(|v| {
+            let mut r = serde_json::to_value(v).unwrap_or(Value::Null);
+            let k = cls.get(&v.uri).cloned().unwrap_or(json!({}));
+            for f in ["class", "lab", "lab_owner", "acts"] {
+                r[f] = k[f].clone();
+            }
+            r["kind"] = json!("vm");
+            r["owner"] = json!(k["lab_owner"]
+                .as_str()
+                .map(str::to_string)
+                .or_else(|| v.labels.get("owner").cloned())
+                .unwrap_or_default());
+            r["platform_name"] = json!(c
+                .inv
+                .platform(&v.platform)
+                .map(|p| p.name.clone())
+                .unwrap_or_default());
+            r["actions"] = json!(actions::for_vm(
+                &c.installed,
+                &v.uri,
+                &v.state,
+                k["acts"].as_str().unwrap_or("all")
+            ));
+            r
+        })
+        .collect()
+}
+
+/// THE CONTAINER ROWS.
+fn container_rows(c: &Ctx) -> Vec<Value> {
+    let (_, cls) = classes::enrich(&c.inv, &c.settings);
+    c.inv
+        .containers
+        .iter()
+        .map(|x| {
+            let mut r = serde_json::to_value(x).unwrap_or(Value::Null);
+            let k = cls.get(&x.uri).cloned().unwrap_or(json!({}));
+            for f in ["class", "lab", "lab_owner", "acts"] {
+                r[f] = k[f].clone();
+            }
+            r["kind"] = json!("container");
+            r["read_only"] = json!(k["acts"] == "none");
+            r["owner"] = json!(k["lab_owner"]
+                .as_str()
+                .map(str::to_string)
+                .or_else(|| x.labels.get("owner").cloned())
+                .or_else(|| x.labels.get("ao.owner").cloned())
+                .unwrap_or_default());
+            r["platform_name"] = json!(c
+                .inv
+                .platform(&x.platform)
+                .map(|p| p.name.clone())
+                .unwrap_or_default());
+            r["actions"] = json!(actions::for_container(
+                &c.installed,
+                &x.uri,
+                &x.state,
+                k["acts"].as_str().unwrap_or("all")
+            ));
+            r
+        })
+        .collect()
+}
+
+/// How a platform is connected, in words — or what it needs.
+fn connection(p: &invt_lib::model::Platform, installed: &Option<Vec<String>>) -> (bool, String) {
+    let fam = if p.kind == "container" {
+        "vcft"
+    } else {
+        "vvft"
+    };
+    if p.state == "unreached" {
+        return (false, format!("unreached — {}", p.reason));
+    }
+    if let Some(n) = p.source.strip_prefix("collect:") {
+        return (true, format!("connected — the collector of {n}"));
+    }
+    if matches!(p.source.as_str(), "vvft" | "vcft") && actions::is_installed(installed, &p.source) {
+        return (true, format!("connected — through {}", p.source));
+    }
+    (false, format!("not connected — needs disc or {fam}"))
+}
+
+fn run(cli: Cli) -> Result<ExitCode, Fail> {
+    match cli.command {
+        Top::List { cmd } => list(cmd),
+        Top::Check {
+            cmd: CheckCmd::Classes { json: j },
+        } => {
+            let c = ctx(true)?;
+            let mut rows = vm_rows(&c);
+            rows.extend(container_rows(&c));
+            let f = classes::findings(&rows, &c.settings);
+            for x in &f {
+                say(
+                    1011,
+                    &[
+                        (
+                            "target",
+                            x["target"]
+                                .as_str()
+                                .filter(|t| !t.is_empty())
+                                .unwrap_or("(the class)"),
+                        ),
+                        ("class", &cell(x, "class")),
+                        ("finding", &cell(x, "finding")),
+                    ],
+                );
+            }
+            let (nv, nc) = (
+                c.inv.vms.len().to_string(),
+                c.inv.containers.len().to_string(),
+            );
+            if f.is_empty() {
+                say(1012, &[("vms", &nv), ("containers", &nc)]);
+            } else {
+                say(1010, &[("count", &f.len().to_string())]);
+            }
+            let text = table::table(
+                &["TARGET", "CLASS", "NODE", "RULE", "FINDING"],
+                &f.iter()
+                    .map(|x| {
+                        vec![
+                            cell(x, "target"),
+                            cell(x, "class"),
+                            cell(x, "node"),
+                            cell(x, "rule"),
+                            cell(x, "finding"),
+                        ]
+                    })
+                    .collect::<Vec<_>>(),
+            );
+            print(
+                j,
+                &json!({ "findings": f, "checked": { "vms": c.inv.vms.len(), "containers": c.inv.containers.len() } }),
+                if f.is_empty() { "" } else { &text },
+            );
+            Ok(ExitCode::from(if f.is_empty() { 0 } else { 1 }))
+        }
+        Top::Collect {
+            cmd: CollectCmd::Node { dry_run, json: j },
+        } => {
+            let roots = roots();
+            let settings = Settings::load(&roots.home);
+            let store = Store::resolve(&roots, &settings)
+                .map_err(|e| Fail(3, msg(1001, &[("reason", &e)])))?;
+            let part = collect::collect(&Sys::default(), &roots, &settings);
+            let file = store.collected_file(&roots.node);
+            let unreached: Vec<Value> = part
+                .platforms
+                .iter()
+                .filter(|p| p.state == "unreached")
+                .map(|p| json!({ "platform": p.uri, "reason": p.reason }))
+                .collect();
+            for u in &unreached {
+                say(
+                    1006,
+                    &[
+                        ("platform", &cell(u, "platform")),
+                        ("reason", &cell(u, "reason")),
+                    ],
+                );
+            }
+            let summary = format!(
+                "{} VM(s), {} container(s), {} platform(s){}",
+                part.vms.len(),
+                part.containers.len(),
+                part.platforms.len(),
+                if unreached.is_empty() {
+                    String::new()
+                } else {
+                    format!(", {} not reached", unreached.len())
+                }
+            );
+            if dry_run {
+                say(
+                    8120,
+                    &[
+                        ("command", "aoex invt collect node"),
+                        (
+                            "summary",
+                            &format!(
+                                "{summary} read on {} — {} would be written",
+                                roots.node,
+                                file.display()
+                            ),
+                        ),
+                    ],
+                );
+            } else {
+                store
+                    .write(&file, &part)
+                    .map_err(|e| Fail(3, msg(1001, &[("reason", &e)])))?;
+                say(
+                    1005,
+                    &[
+                        ("node", &roots.node),
+                        ("summary", &summary),
+                        ("file", &file.display().to_string()),
+                    ],
+                );
+            }
+            print(
+                j,
+                &json!({ "node": roots.node, "file": file, "dry_run": dry_run, "platforms": part.platforms.len(), "vms": part.vms.len(), "containers": part.containers.len(), "security": part.security.is_some(), "unreached": unreached }),
+                "",
+            );
+            Ok(ExitCode::SUCCESS)
+        }
+        Top::Import {
+            cmd:
+                ImportCmd::Findings {
+                    file,
+                    format,
+                    name,
+                    dry_run,
+                    json: j,
+                },
+        } => {
+            let roots = roots();
+            let settings = Settings::load(&roots.home);
+            let store = Store::resolve(&roots, &settings)
+                .map_err(|e| Fail(3, msg(1001, &[("reason", &e)])))?;
+            let text = std::fs::read_to_string(&file)
+                .map_err(|e| Fail(3, msg(1007, &[("file", &file), ("reason", &e.to_string())])))?;
+            let doc = import::read(&text)
+                .map_err(|e| Fail(3, msg(1007, &[("file", &file), ("reason", &e)])))?;
+            let name = if name.trim().is_empty() {
+                Path::new(&file)
+                    .file_stem()
+                    .and_then(|s| s.to_str())
+                    .unwrap_or("import")
+                    .to_string()
+            } else {
+                name.trim().to_string()
+            };
+            if name.is_empty()
+                || name.len() > 63
+                || !name
+                    .chars()
+                    .all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_'))
+            {
+                return Err(Fail(3, msg(1013, &[("name", &name)])));
+            }
+            let fmt = format
+                .to_possible_value()
+                .map(|v| v.get_name().to_string())
+                .unwrap_or_default();
+            let detected = if fmt == "auto" {
+                import::detect(&doc).to_string()
+            } else {
+                fmt.clone()
+            };
+            let part: Part = import::to_part(&doc, &detected, &name, &invt_lib::now())
+                .map_err(|e| Fail(3, msg(1008, &[("format", &detected), ("reason", &e)])))?;
+            let out = store.import_file(&name);
+            let summary = format!(
+                "{} platform(s), {} VM(s), {} container(s) ({detected})",
+                part.platforms.len(),
+                part.vms.len(),
+                part.containers.len()
+            );
+            if dry_run {
+                say(
+                    8120,
+                    &[
+                        ("command", "aoex invt import findings"),
+                        (
+                            "summary",
+                            &format!("{summary} from {file} — {} would be written", out.display()),
+                        ),
+                    ],
+                );
+            } else {
+                store
+                    .write(&out, &part)
+                    .map_err(|e| Fail(3, msg(1001, &[("reason", &e)])))?;
+                say(
+                    1009,
+                    &[
+                        ("name", &name),
+                        ("summary", &summary),
+                        ("file", &out.display().to_string()),
+                    ],
+                );
+            }
+            print(
+                j,
+                &json!({ "name": name, "format": detected, "file": out, "dry_run": dry_run, "platforms": part.platforms.len(), "vms": part.vms.len(), "containers": part.containers.len() }),
+                "",
+            );
+            Ok(ExitCode::SUCCESS)
+        }
+        Top::GenMan { out } => gen_man(&out)
+            .map(|_| ExitCode::SUCCESS)
+            .map_err(|e| Fail(2, e)),
+        Top::GenSpecsCli { out } => gen_specs_cli(&out)
+            .map(|_| ExitCode::SUCCESS)
+            .map_err(|e| Fail(2, e)),
+    }
+}
+
+fn list(cmd: ListCmd) -> Result<ExitCode, Fail> {
+    match cmd {
+        ListCmd::Vms {
+            node,
+            class,
+            owner,
+            platform,
+            state,
+            json: j,
+        } => {
+            check_class(&class)?;
+            let c = ctx(true)?;
+            let mut rows = vm_rows(&c);
+            rows.retain(|r| {
+                (node.is_empty() || cell(r, "node") == node)
+                    && class_hit(&class, r["class"].as_str())
+                    && owner_hit(&owner, &cell(r, "owner"))
+                    && (platform.is_empty()
+                        || cell(r, "platform") == platform
+                        || cell(r, "platform_name") == platform)
+                    && (state.is_empty() || cell(r, "state") == state)
+            });
+            let unreached: Vec<Value> = c
+                .inv
+                .platforms
+                .iter()
+                .filter(|p| p.kind == "vm" && p.state == "unreached")
+                .map(|p| json!({ "platform": p.uri, "reason": p.reason }))
+                .collect();
+            for n in &c.not_collected {
+                say(1003, &[("node", n)]);
+            }
+            let text = table::table(
+                &[
+                    "VM", "STATE", "CPUS", "MEMORY", "NODE", "PLATFORM", "CLASS", "OWNER", "DISKS",
+                    "ACTIONS",
+                ],
+                &rows
+                    .iter()
+                    .map(|r| {
+                        vec![
+                            cell(r, "name"),
+                            cell(r, "state"),
+                            r["cpus"]
+                                .as_u64()
+                                .map(|n| n.to_string())
+                                .unwrap_or_else(|| "-".into()),
+                            r["memory_mib"]
+                                .as_u64()
+                                .map(|n| format!("{n} MiB"))
+                                .unwrap_or_else(|| "-".into()),
+                            cell(r, "node"),
+                            cell(r, "platform_name"),
+                            r["class"].as_str().unwrap_or("-").into(),
+                            r["owner"]
+                                .as_str()
+                                .filter(|o| !o.is_empty())
+                                .unwrap_or("-")
+                                .into(),
+                            r["disks"]
+                                .as_array()
+                                .map(|d| d.len().to_string())
+                                .unwrap_or_default(),
+                            actions_text(r["actions"].as_array().map(Vec::as_slice).unwrap_or(&[])),
+                        ]
+                    })
+                    .collect::<Vec<_>>(),
+            );
+            print(
+                j,
+                &json!({ "vms": rows, "unreached": unreached, "not_collected": c.not_collected }),
+                &text,
+            );
+            Ok(ExitCode::SUCCESS)
+        }
+        ListCmd::Containers {
+            node,
+            class,
+            owner,
+            state,
+            json: j,
+        } => {
+            check_class(&class)?;
+            let c = ctx(true)?;
+            let mut rows = container_rows(&c);
+            rows.retain(|r| {
+                (node.is_empty() || cell(r, "node") == node)
+                    && class_hit(&class, r["class"].as_str())
+                    && owner_hit(&owner, &cell(r, "owner"))
+                    && (state.is_empty() || cell(r, "state").eq_ignore_ascii_case(&state))
+            });
+            let unreached: Vec<Value> = c
+                .inv
+                .platforms
+                .iter()
+                .filter(|p| p.kind == "container" && p.state == "unreached")
+                .map(|p| json!({ "platform": p.uri, "reason": p.reason }))
+                .collect();
+            for n in &c.not_collected {
+                say(1003, &[("node", n)]);
+            }
+            let text = table::table(
+                &[
+                    "CONTAINER",
+                    "STATE",
+                    "IMAGE",
+                    "NODE",
+                    "ENGINE",
+                    "CLASS",
+                    "OWNER",
+                    "PORTS",
+                    "ACTIONS",
+                ],
+                &rows
+                    .iter()
+                    .map(|r| {
+                        vec![
+                            cell(r, "name"),
+                            cell(r, "state"),
+                            cell(r, "image"),
+                            cell(r, "node"),
+                            cell(r, "platform_name"),
+                            r["class"].as_str().unwrap_or("-").into(),
+                            r["owner"]
+                                .as_str()
+                                .filter(|o| !o.is_empty())
+                                .unwrap_or("-")
+                                .into(),
+                            r["ports"]
+                                .as_array()
+                                .map(|p| {
+                                    p.iter()
+                                        .filter_map(Value::as_str)
+                                        .collect::<Vec<_>>()
+                                        .join(" ")
+                                })
+                                .unwrap_or_default(),
+                            actions_text(r["actions"].as_array().map(Vec::as_slice).unwrap_or(&[])),
+                        ]
+                    })
+                    .collect::<Vec<_>>(),
+            );
+            print(
+                j,
+                &json!({ "containers": rows, "unreached": unreached, "not_collected": c.not_collected }),
+                &text,
+            );
+            Ok(ExitCode::SUCCESS)
+        }
+        ListCmd::Platforms { kind, json: j } => {
+            let c = ctx(true)?;
+            let rows: Vec<Value> = c
+                .inv
+                .platforms
+                .iter()
+                .filter(|p| match kind {
+                    PlatformKind::All => true,
+                    PlatformKind::Vm => p.kind == "vm",
+                    PlatformKind::Container => p.kind == "container",
+                })
+                .map(|p| {
+                    let (connected, how) = connection(p, &c.installed);
+                    let mut r = serde_json::to_value(p).unwrap_or(Value::Null);
+                    r["connected"] = json!(connected);
+                    r["connection"] = json!(how);
+                    r["vms"] = json!(c.inv.vms.iter().filter(|v| v.platform == p.uri).count());
+                    r["containers"] = json!(c
+                        .inv
+                        .containers
+                        .iter()
+                        .filter(|x| x.platform == p.uri)
+                        .count());
+                    r["actions"] = json!(actions::for_platform(
+                        &c.installed,
+                        &p.uri,
+                        &p.kind,
+                        &p.ptype,
+                        connected
+                    ));
+                    r
+                })
+                .collect();
+            for n in &c.not_collected {
+                say(1003, &[("node", n)]);
+            }
+            let text = table::table(
+                &[
+                    "PLATFORM",
+                    "KIND",
+                    "TYPE",
+                    "NODE",
+                    "VMS",
+                    "CONTAINERS",
+                    "CONNECTION",
+                    "ACTIONS",
+                ],
+                &rows
+                    .iter()
+                    .map(|r| {
+                        vec![
+                            if cell(r, "name").is_empty() {
+                                cell(r, "uri")
+                            } else {
+                                format!("{} ({})", cell(r, "name"), cell(r, "uri"))
+                            },
+                            cell(r, "kind"),
+                            cell(r, "type"),
+                            cell(r, "node"),
+                            cell(r, "vms"),
+                            cell(r, "containers"),
+                            cell(r, "connection"),
+                            actions_text(r["actions"].as_array().map(Vec::as_slice).unwrap_or(&[])),
+                        ]
+                    })
+                    .collect::<Vec<_>>(),
+            );
+            print(
+                j,
+                &json!({ "platforms": rows, "not_collected": c.not_collected }),
+                &text,
+            );
+            Ok(ExitCode::SUCCESS)
+        }
+        ListCmd::Security {
+            kind,
+            node,
+            json: j,
+        } => {
+            let c = ctx(true)?;
+            let inst = |f: &str| actions::is_installed(&c.installed, f);
+            let warn = c.settings.int("invt.security.cert-warn-days", 30);
+            let mut rows = security::rows(&c.inv, &c.roots, warn, &inst);
+            rows.retain(|r| {
+                let k = cell(r, "kind");
+                (match kind {
+                    RowKind::All => true,
+                    RowKind::Node => k == "node",
+                    RowKind::Vm => k == "vm",
+                    RowKind::Container => k == "container",
+                }) && (node.is_empty() || cell(r, "node") == node)
+            });
+            for r in rows.iter_mut() {
+                let k = cell(r, "kind");
+                r["actions"] = json!(actions::for_security(&c.installed, &k, r));
+            }
+            let t = |r: &Value, k: &str| r[k]["text"].as_str().unwrap_or("").to_string();
+            let text = table::table(
+                &[
+                    "KIND",
+                    "NAME",
+                    "NODE",
+                    "CERTIFICATES",
+                    "SECRETS",
+                    "SUDO",
+                    "PORTS",
+                    "FOUR EYES",
+                    "BREAK-GLASS",
+                ],
+                &rows
+                    .iter()
+                    .map(|r| {
+                        vec![
+                            cell(r, "kind"),
+                            cell(r, "name"),
+                            cell(r, "node"),
+                            t(r, "certificates"),
+                            t(r, "secrets"),
+                            t(r, "sudo"),
+                            t(r, "ports"),
+                            t(r, "four_eyes"),
+                            t(r, "break_glass"),
+                        ]
+                    })
+                    .collect::<Vec<_>>(),
+            );
+            print(
+                j,
+                &json!({ "rows": rows, "not_collected": c.not_collected }),
+                &text,
+            );
+            Ok(ExitCode::SUCCESS)
+        }
+    }
+}
+
+fn gen_specs_cli(out: &Path) -> Result<(), String> {
+    use clap::CommandFactory;
+    let cmd = command_spec::clap_bridge::with_policy(Cli::command(), "invt");
+    let spec = command_spec::clap_bridge::dump(&cmd, "invt", "aoex-invt", false);
+    let head = "\
+# `invt` — CLI surface spec: the valid commands at every level (a
+# level's children live under its `commands:` wrapper) and every
+# parameter (help/type/default/env/possible values).
+# Generated by the binary's gen-specs-cli verb from the live clap tree —
+# the Rust source stays the single definition. Regenerate after any CLI
+# surface change (like gen-man).
+";
+    let yaml = spec.to_spec_yaml().map_err(|e| e.to_string())?;
+    let yaml = command_spec::stamp_kind_markers(&yaml, &[], &[]);
+    if let Some(parent) = out.parent().filter(|d| !d.as_os_str().is_empty()) {
+        std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
+    }
+    std::fs::write(out, format!("{head}{yaml}")).map_err(|e| e.to_string())?;
+    println!("wrote {}", out.display());
+    Ok(())
+}
+
+fn gen_man(out: &Path) -> Result<(), String> {
+    use clap::CommandFactory;
+    std::fs::create_dir_all(out).map_err(|e| e.to_string())?;
+    fn write(cmd: &clap::Command, name: &str, out: &Path) -> Result<(), String> {
+        let mut buf = Vec::new();
+        clap_mangen::Man::new(cmd.clone().name(name.to_string()))
+            .render(&mut buf)
+            .map_err(|e| e.to_string())?;
+        std::fs::write(out.join(format!("{name}.1")), buf).map_err(|e| e.to_string())?;
+        for sub in cmd.get_subcommands().filter(|s| !s.is_hide_set()) {
+            write(sub, &format!("{name}-{}", sub.get_name()), out)?;
+        }
+        Ok(())
+    }
+    write(
+        &command_spec::clap_bridge::with_policy(Cli::command(), "invt"),
+        "aoex-invt",
+        out,
+    )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use invt_lib::model::Platform;
+
+    // tests: check classes
+    #[test]
+    fn the_catalog_has_every_message_the_command_emits() {
+        for n in [
+            1001, 1002, 1003, 1004, 1005, 1006, 1007, 1008, 1009, 1010, 1011, 1012, 1013, 1014,
+            8120, 8121, 8122,
+        ] {
+            assert!(!msg(n, &[]).contains("(no text)"), "INVT{n}");
+        }
+        assert!(msg(1014, &[("value", "prod")]).starts_with("INVT1014E --class prod"));
+    }
+
+    // tests: list platforms
+    #[test]
+    fn a_platform_says_how_it_is_connected_or_what_it_needs() {
+        let p = |source: &str, kind: &str, state: &str| Platform {
+            uri: "x://h".into(),
+            kind: kind.into(),
+            source: source.into(),
+            state: state.into(),
+            reason: "why".into(),
+            ..Platform::default()
+        };
+        let only = Some(vec!["ao".to_string(), "invt".to_string()]);
+        assert_eq!(
+            connection(&p("collect:ao01", "vm", "connected"), &only),
+            (true, "connected — the collector of ao01".to_string())
+        );
+        assert_eq!(
+            connection(&p("vvft", "vm", ""), &only),
+            (false, "not connected — needs disc or vvft".to_string())
+        );
+        assert_eq!(
+            connection(&p("vvft", "vm", ""), &None),
+            (true, "connected — through vvft".to_string())
+        );
+        assert_eq!(
+            connection(&p("import:d", "container", "not-connected"), &only),
+            (false, "not connected — needs disc or vcft".to_string())
+        );
+        assert_eq!(
+            connection(&p("collect:ao01", "vm", "unreached"), &only).1,
+            "unreached — why"
+        );
+    }
+
+    // tests: list vms
+    #[test]
+    fn filters_take_empty_for_every_row_and_none_for_the_rows_without() {
+        assert!(
+            owner_hit("", "anna")
+                && owner_hit("none", "")
+                && !owner_hit("none", "anna")
+                && owner_hit("anna", "anna")
+        );
+        assert!(
+            class_hit("", Some("lab"))
+                && class_hit("none", None)
+                && !class_hit("service", Some("lab"))
+        );
+        assert!(
+            check_class("prod").is_err() && check_class("infra").is_ok() && check_class("").is_ok()
+        );
+    }
+
+    // tests: list vms
+    #[test]
+    fn the_actions_cell_lists_the_offers_then_the_needs() {
+        let a = vec![
+            json!({"family": "vvft", "command": "show vm"}),
+            json!({"family": "prot", "needs": true, "hint": "aoex install prot"}),
+        ];
+        assert_eq!(actions_text(&a), "vvft show vm, needs prot");
+    }
+}

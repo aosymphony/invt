@@ -1,0 +1,77 @@
+# AO workflow — scenario: import-findings
+#
+# OUTSIDE PLATFORMS COME IN BY IMPORT, NEVER SILENTLY MISSING: disc's
+# findings for a data centre (a vCenter with two VMs, a Docker host with one
+# container) and a vvft export of a Proxmox lab VM go into the store; the
+# platforms are listed NOT CONNECTED with what they need (disc or vvft, disc
+# or vcft) and what the families offer to connect them; the VMs carry their
+# classes and owners; the dry run writes nothing; a second import of the
+# same name replaces the first; a missing file, a bad name, a document that
+# is not the format and an unknown format are refused.
+name: import-findings
+description: |-
+  Scenario: invt import findings + list platforms|vms|containers — disc findings (vCenter, Docker host) and a vvft export imported; their platforms listed "not connected — needs disc or vvft|vcft" with vvft/vcft add platform and disc discover offered; a VM's class from its tag, a lab owner from the export; the dry run writes nothing; a re-import replaces; refusals INVT1007E, INVT1013E, INVT1008E and an unknown --format (exit 2).
+runner: shell
+variables:
+  WORK: ''      # the scratch for the captures. Required.
+  FIXTURES: ''  # the committed fixtures (disc-dc1.json, vvft-vms.json). Required.
+sandbox:
+  env:
+    WORK: $CASE_TMP/work
+    AO_HOME: $CASE_TMP/appl
+    AO_DATA: $CASE_TMP/data
+    AO_NODE: n1
+    AO_INVT_ESTATE_STORE: none
+    AO_INVT_COLLECT_LIBVIRT: 'false'
+    AO_INVT_COLLECT_PODMAN: 'false'
+    AO_INVT_COLLECT_SECURITY: 'false'
+tier: single
+audience: quick
+kinds: [cli, integration]
+tasks:
+- name: import-disc
+  command: >-
+    set -e; mkdir -p "${WORK}";
+    aoex invt import findings --file "${FIXTURES}/disc-dc1.json" --dry-run 2> "${WORK}/dry.err";
+    grep -q '^INVT8120I DRY RUN: nothing changed — aoex invt import findings: 2 platform(s), 2 VM(s), 1 container(s) (disc) from ' "${WORK}/dry.err";
+    test ! -e "$AO_DATA/invt/imports/disc-dc1.yaml";
+    aoex invt import findings --file "${FIXTURES}/disc-dc1.json" --json > "${WORK}/i.json" 2> "${WORK}/i.err";
+    grep -q '^INVT1009I imported disc-dc1: 2 platform(s), 2 VM(s), 1 container(s) (disc) → ' "${WORK}/i.err";
+    test -s "$AO_DATA/invt/imports/disc-dc1.yaml";
+    aoex invt list platforms --json > "${WORK}/pl.json";
+    python3 -c 'import json,sys; p={r["uri"]: r for r in json.load(open(sys.argv[1]))["platforms"]};
+    v=p["vsphere://vc1/dc1"]; d=p["docker://dock1"];
+    assert (v["connected"], v["connection"], v["kind"], v["vms"]) == (False, "not connected — needs disc or vvft", "vm", 2), v;
+    assert (d["connection"], d["containers"]) == ("not connected — needs disc or vcft", 1), d;
+    a={x["family"] + " " + x.get("command", ""): x for x in v["actions"]};
+    assert a["vvft add platform"]["params"] == {"TARGET": "vsphere://vc1/dc1"}, a;
+    assert a["disc discover"]["params"] == {"KIND": "virt", "PRODUCT": "vsphere"} and a["disc discover"]["ask"] == ["CONFIG"], a' "${WORK}/pl.json";
+    aoex invt list vms --json > "${WORK}/vms.json";
+    python3 -c 'import json,sys; v={r["name"]: r for r in json.load(open(sys.argv[1]))["vms"]};
+    e=v["erp01"]; assert (e["uri"], e["class"], e["cpus"], e["memory_mib"], e["source"]) == ("vsphere://vc1/dc1/erp01", "service", 4, 8192, "import:disc-dc1"), e' "${WORK}/vms.json"
+- name: import-vvft-and-replace
+  depends_on: [import-disc]
+  command: >-
+    set -e;
+    aoex invt import findings --file "${FIXTURES}/vvft-vms.json" --format vvft --name vvft-pve9 2> "${WORK}/v.err";
+    out=$(aoex invt list vms --owner bert); grep -q '^lab-bert  *running ' <<<"$out"; ! grep -q 'erp01' <<<"$out" || exit 1;
+    python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); d["assets"]=[a for a in d["assets"] if a["id"] != "v2"]; json.dump(d, open(sys.argv[2], "w"))' "${FIXTURES}/disc-dc1.json" "${WORK}/disc-dc1.json";
+    aoex invt import findings --file "${WORK}/disc-dc1.json" 2> "${WORK}/r.err";
+    grep -q '^INVT1009I imported disc-dc1: 2 platform(s), 1 VM(s), 1 container(s) (disc)' "${WORK}/r.err";
+    aoex invt list vms --json > "${WORK}/vms2.json";
+    python3 -c 'import json,sys; n=sorted(r["name"] for r in json.load(open(sys.argv[1]))["vms"]); assert n == ["erp01", "lab-bert"], n' "${WORK}/vms2.json"
+- name: refusals
+  depends_on: [import-vvft-and-replace]
+  command: >-
+    set -e;
+    rc=0; aoex invt import findings --file "${WORK}/nosuch.json" 2> "${WORK}/e1" || rc=$?; test "$rc" -eq 3; grep -q '^INVT1007E --file .*nosuch.json: ' "${WORK}/e1";
+    rc=0; aoex invt import findings --file "${FIXTURES}/disc-dc1.json" --name 'a b' 2> "${WORK}/e2" || rc=$?; test "$rc" -eq 3; grep -q '^INVT1013E --name a b: ' "${WORK}/e2";
+    echo 'vms: 7' > "${WORK}/bad.yaml";
+    rc=0; aoex invt import findings --file "${WORK}/bad.yaml" --format invt 2> "${WORK}/e3" || rc=$?; test "$rc" -eq 3; grep -q '^INVT1008E --format invt: not an inventory' "${WORK}/e3";
+    rc=0; aoex invt import findings --file "${WORK}/bad.yaml" --format csv 2> "${WORK}/e4" || rc=$?; test "$rc" -eq 2;
+    test ! -e "$AO_DATA/invt/imports/bad.yaml"
+edges:
+- from: import-disc
+  to: import-vvft-and-replace
+- from: import-vvft-and-replace
+  to: refusals

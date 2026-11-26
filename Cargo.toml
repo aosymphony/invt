@@ -1,0 +1,27 @@
+# Workspace of the family `invt` — THE ESTATE INVENTORY: the one table of
+# what runs where — platforms, nodes, VMs, containers, their classes (lab,
+# test, service, infra), owners and placement — and the security state of
+# each row. Always installed: the tables work without vvft or vcft; the
+# action families (vvft, vcft, prot, cert, safe, idnt, iris) add their
+# commands to its rows.
+#
+# lib  (invt-lib)   the model, the estate store, the read-only collectors
+#                   (libvirt, Podman, the node's security), the imports
+#                   (disc findings, family exports), the classes and their
+#                   checks, the actions of the installed families
+# cli  (aoex-invt)  `aoex invt list vms | containers | platforms | security`,
+#                   `check classes`, `collect`, `import findings`
+#
+# Cross-repo deps resolve via git tags; local co-dev overrides live in the
+# gitignored .cargo/config.toml [patch] blocks.
+[workspace]
+resolver = "2"
+members = ["lib", "cli"]
+
+[workspace.package]
+version      = "1.0.0"
+edition      = "2021"
+rust-version = "1.94.1"
+license      = "MPL-2.0"
+authors      = ["AOmation GmbH <info@aomation.de>"]
+readme       = "README.md"

@@ -1,0 +1,87 @@
+//! THE ESTATE INVENTORY (family invt): the one table of what runs where.
+//!
+//! - [`model`]: the rows — platforms, nodes, VMs, containers — and the
+//!   inventory they make together.
+//! - [`store`]: the estate store's `invt/` directory: one file per node's
+//!   collection, one per import, the registered platforms; read merged.
+//! - [`collect`]: the read-only collectors of a node — libvirt (virsh),
+//!   Podman (rootless and rootful), the node's security state.
+//! - [`import`]: disc findings and the families' exports into the store.
+//! - [`classes`]: a row's class (lab, test, service, infra) and the checks.
+//! - [`actions`]: what the installed families offer on a row.
+//! - [`security`]: the security table — certificates, secrets, sudo,
+//!   ports against the firewall zone, four eyes and break-glass.
+//! - [`settings`]: the family's settings (catalogue defaults, invt.env,
+//!   the environment).
+
+pub mod actions;
+pub mod classes;
+pub mod collect;
+pub mod import;
+pub mod model;
+pub mod security;
+pub mod settings;
+pub mod store;
+pub mod table;
+pub mod xml;
+
+use std::path::PathBuf;
+
+/// The family's name.
+pub const FAMILY: &str = "invt";
+
+/// This node's name in the estate: AO_NODE, else the short host name.
+pub fn this_node() -> String {
+    if let Some(n) = std::env::var("AO_NODE")
+        .ok()
+        .map(|n| n.trim().to_string())
+        .filter(|n| !n.is_empty())
+    {
+        return n;
+    }
+    let h = std::fs::read_to_string("/proc/sys/kernel/hostname").unwrap_or_default();
+    let h = h.trim().split('.').next().unwrap_or("").to_string();
+    if h.is_empty() {
+        "localhost".into()
+    } else {
+        h
+    }
+}
+
+/// Where the estate is: AO_HOME (the installation, its configuration),
+/// AO_DATA (the data) and this node's name. The CLI resolves them the
+/// fleet's way (command-spec); a test names its own.
+#[derive(Debug, Clone, Default)]
+pub struct Roots {
+    pub home: PathBuf,
+    pub data: PathBuf,
+    pub node: String,
+}
+
+impl Roots {
+    pub fn new(home: impl Into<PathBuf>, data: impl Into<PathBuf>, node: &str) -> Self {
+        Roots {
+            home: home.into(),
+            data: data.into(),
+            node: node.to_string(),
+        }
+    }
+    /// `$AO_HOME/config/<rest>`.
+    pub fn config(&self, rest: &str) -> PathBuf {
+        self.home.join("config").join(rest)
+    }
+}
+
+/// Now, RFC 3339 in UTC to the second.
+pub fn now() -> String {
+    chrono::Utc::now().format("%Y-%m-%dT%H:%M:%SZ").to_string()
+}
+
+/// The account this process runs as.
+pub fn account() -> String {
+    std::env::var("USER")
+        .ok()
+        .filter(|u| !u.is_empty())
+        .or_else(|| std::env::var("LOGNAME").ok())
+        .unwrap_or_else(|| "unknown".into())
+}

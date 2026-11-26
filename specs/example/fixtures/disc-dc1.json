@@ -1,0 +1,14 @@
+{
+  "assets": [
+    {"id": "h1", "kind": {"category": "other", "kind": {"category": "virtualization", "kind": "hypervisor"}}, "name": "vc1", "tags": ["vsphere"], "meta": {"uri": "vsphere://vc1/dc1"}},
+    {"id": "v1", "kind": {"category": "compute", "kind": "virtual_machine"}, "name": "erp01", "tags": ["env=prod", "class=service"], "meta": {"cpu_count": 4, "memory_bytes": 8589934592, "state": "poweredOn"}},
+    {"id": "v2", "kind": {"category": "compute", "kind": "virtual_machine"}, "name": "erp02", "tags": ["class=service"], "meta": {"cpu_count": 4, "state": "poweredOn"}},
+    {"id": "k1", "kind": {"category": "other", "kind": {"category": "container", "kind": "engine"}}, "name": "dock1", "tags": ["docker"], "meta": {"uri": "docker://dock1"}},
+    {"id": "c1", "kind": {"category": "compute", "kind": "container"}, "name": "shop", "meta": {"image": "nginx:1.27", "state": "running"}}
+  ],
+  "relationships": [
+    {"from": "v1", "to": "h1", "kind": "hosted_on"},
+    {"from": "v2", "to": "h1", "kind": "hosted_on"},
+    {"from": "c1", "to": "k1", "kind": "hosted_on"}
+  ]
+}

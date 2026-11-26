@@ -1,0 +1,81 @@
+# INVT message catalog — the family's numbered messages (ao-msgh
+# doctrine: the catalog IS the implementation). Message id:
+# INVT<NNNN><severity>.
+#   1000-1099  the inventory commands (list, check, collect, import)
+#   8000-8099  the shared policy command (ao-clap policy-lib, every family)
+#   8120-8129  the dry run (ao-clap command-spec, every family)
+family: invt
+
+# EVERY MESSAGE IS PREFIXED BY ITS COMMAND AND SUB-COMMAND (msgh renders
+# `<command> <sub>: ` in front of the text).
+messages:
+  # ── the inventory commands ─────────────────────────────────────────
+  1001:
+    severity: E
+    text: "the inventory's store does not hold — {reason}"
+  1002:
+    severity: W
+    text: "{count} file(s) of the store not read — {files}"
+  1003:
+    severity: W
+    text: "{node}: never collected — its own libvirt and Podman are not in the table (`aoex invt collect node` on {node})"
+  1004:
+    severity: I
+    text: "{node}: not collected yet — read now, not stored (`aoex invt collect node` stores it)"
+  1005:
+    severity: I
+    text: "collected {node}: {summary} → {file}"
+  1006:
+    severity: W
+    text: "{platform}: not reached — {reason}"
+  1007:
+    severity: E
+    text: "--file {file}: {reason}"
+  1008:
+    severity: E
+    text: "--format {format}: {reason}"
+  1009:
+    severity: I
+    text: "imported {name}: {summary} → {file}"
+  1010:
+    severity: W
+    text: "{count} class finding(s)"
+  1011:
+    severity: W
+    text: "{target} [{class}] {finding}"
+  1012:
+    severity: I
+    text: "no class finding: {vms} VM(s), {containers} container(s) checked"
+  1013:
+    severity: E
+    text: "--name {name}: an import's name is letters, digits, - and _ (at most 63)"
+  1014:
+    severity: E
+    text: "--class {value}: a class is lab, test, service, infra or none"
+
+  # ── the shared policy command (ao-clap policy-lib; block 8000-8099 in
+  # every family) ─────────────────────────────────────────────────
+  8001:
+    severity: E
+    text: "no policy stored for {family} (in {dir}) — `aoex {family} set policy --name <policy> --command <command> …` stores one"
+  8002:
+    severity: E
+    text: "missing needed parameter(s): {flags} — {hint}"
+  8003:
+    severity: W
+    text: "--{flag}: the value {policy_value} of policy {policy} is overridden by {value} (given on the call)"
+  8004:
+    severity: E
+    text: "`policy define` is gone — `set policy` defines a policy: {usage}"
+
+  # ── the dry run (ao-clap command-spec dry_run; block 8120-8129 in
+  # every family) ──────────────────────────────────────────────────
+  8120:
+    severity: I
+    text: "DRY RUN: nothing changed — {command}: {summary}"
+  8121:
+    severity: I
+    text: "DRY RUN: would run {what}"
+  8122:
+    severity: E
+    text: "DRY RUN: the run would be refused — {reason}"

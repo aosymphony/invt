@@ -1,0 +1,39 @@
+.ie \n(.g .ds Aq \(aq
+.el .ds Aq '
+.TH aoex-invt-list-vms 1  "aoex-invt-list-vms " 
+.SH NAME
+aoex\-invt\-list\-vms \- The estate\*(Aqs VMs: node, platform, state, vCPU, memory, disks, class, lab owner, and the actions of the installed families
+.SH SYNOPSIS
+\fBaoex\-invt\-list\-vms\fR [\fB\-\-node\fR] [\fB\-\-class\fR] [\fB\-\-owner\fR] [\fB\-\-platform\fR] [\fB\-\-state\fR] [\fB\-\-json\fR] [\fB\-h\fR|\fB\-\-help\fR] 
+.SH DESCRIPTION
+The estate\*(Aqs VMs: node, platform, state, vCPU, memory, disks, class, lab owner, and the actions of the installed families.
+.PP
+Every VM the store knows — each node\*(Aqs collection (libvirt), the imports (disc, family exports), the families\*(Aq registries — one row per VM, the best source first. A node not collected yet is read now (not stored; said on stderr). Each row\*(Aqs `actions`: the commands of the installed families (vvft, prot) for it; a family not installed is `{family, needs: true, hint}`. Exit 0; 3 the store does not hold.
+.SH OPTIONS
+.TP
+\fB\-\-node\fR \fI<NODE>\fR [default: ]
+Only the VMs on this node; empty = every node
+.TP
+\fB\-\-class\fR \fI<CLASS>\fR [default: ]
+Only this class: lab, test, service, infra, none (the VMs without one); empty = every class
+.TP
+\fB\-\-owner\fR \fI<OWNER>\fR [default: ]
+Only the VMs of this owner (a lab\*(Aqs owner, the label owner); none = without one; empty = every owner
+.TP
+\fB\-\-platform\fR \fI<PLATFORM>\fR [default: ]
+Only the VMs of this platform (its URI or name); empty = every platform
+.TP
+\fB\-\-state\fR \fI<STATE>\fR [default: ]
+Only the VMs in this state (running, shut off, …); empty = every state
+.TP
+\fB\-\-json\fR
+JSON instead of the table
+.TP
+\fB\-h\fR, \fB\-\-help\fR
+Print help (see a summary with \*(Aq\-h\*(Aq)
+.SH EXTRA
+Examples:
+  aoex invt list vms
+  aoex invt list vms \-\-class service
+  aoex invt list vms \-\-node ao02 \-\-json
+  aoex invt list vms \-\-owner anna

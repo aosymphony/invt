@@ -1,0 +1,12 @@
+<domain type='kvm'>
+  <name>lab-anna</name>
+  <uuid>8c4b0c5e-0000-4000-8000-000000000002</uuid>
+  <metadata>
+    <ao:labels xmlns:ao="https://aomation.de/ns/vvft/1"><ao:label key="lab" value="anna"/></ao:labels>
+  </metadata>
+  <memory unit='MiB'>8192</memory>
+  <vcpu placement='static' current='4'>8</vcpu>
+  <devices>
+    <disk type='network' device='disk'><driver name='qemu' type='raw'/><source protocol='rbd' name='aolab/lab-anna'/><target dev='vda' bus='virtio'/></disk>
+  </devices>
+</domain>

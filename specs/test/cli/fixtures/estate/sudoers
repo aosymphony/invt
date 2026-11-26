@@ -1,0 +1,5 @@
+# a node's sudoers (fixture)
+Defaults env_reset
+root ALL=(ALL) ALL
+%wheel ALL=(ALL) ALL
+#includedir sudoers.d

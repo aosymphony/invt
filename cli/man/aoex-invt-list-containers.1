@@ -1,0 +1,35 @@
+.ie \n(.g .ds Aq \(aq
+.el .ds Aq '
+.TH aoex-invt-list-containers 1  "aoex-invt-list-containers " 
+.SH NAME
+aoex\-invt\-list\-containers \- The estate\*(Aqs containers: node, engine, image, state, ports, class, owner, and the actions of the installed families
+.SH SYNOPSIS
+\fBaoex\-invt\-list\-containers\fR [\fB\-\-node\fR] [\fB\-\-class\fR] [\fB\-\-owner\fR] [\fB\-\-state\fR] [\fB\-\-json\fR] [\fB\-h\fR|\fB\-\-help\fR] 
+.SH DESCRIPTION
+The estate\*(Aqs containers: node, engine, image, state, ports, class, owner, and the actions of the installed families.
+.PP
+Every container the store knows — each node\*(Aqs collection (Podman, rootless and rootful), the imports, the families\*(Aq registries. An infra container is read only: its row offers show and logs only (invt.class.infra.acts). Exit 0; 3 the store does not hold.
+.SH OPTIONS
+.TP
+\fB\-\-node\fR \fI<NODE>\fR [default: ]
+Only the containers on this node; empty = every node
+.TP
+\fB\-\-class\fR \fI<CLASS>\fR [default: ]
+Only this class: lab, test, service, infra, none; empty = every class
+.TP
+\fB\-\-owner\fR \fI<OWNER>\fR [default: ]
+Only the containers of this owner; none = without one; empty = every owner
+.TP
+\fB\-\-state\fR \fI<STATE>\fR [default: ]
+Only the containers in this state (running, exited, …); empty = every state
+.TP
+\fB\-\-json\fR
+JSON instead of the table
+.TP
+\fB\-h\fR, \fB\-\-help\fR
+Print help (see a summary with \*(Aq\-h\*(Aq)
+.SH EXTRA
+Examples:
+  aoex invt list containers
+  aoex invt list containers \-\-class infra
+  aoex invt list containers \-\-node ao02 \-\-json
