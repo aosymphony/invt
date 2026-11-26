@@ -27,6 +27,11 @@ pub struct Platform {
     /// libvirt, podman, proxmox, vsphere, kubernetes, … (the URI's scheme family)
     #[serde(default, rename = "type")]
     pub ptype: String,
+    /// a container platform's engine type: oci · orchestrator · system ·
+    /// hpc · sandboxed · wasm · non-linux (vcft says it when it writes the
+    /// row); empty = not said
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub engine: String,
     /// the node it runs on (a node's own libvirt or Podman), else empty
     #[serde(default)]
     pub node: String,
@@ -351,6 +356,15 @@ pub fn type_of(uri: &str) -> String {
         "qemu" | "libvirt" | "xen" | "lxc" | "test" => "libvirt".into(),
         "" => "unknown".into(),
         b => b.to_string(),
+    }
+}
+
+/// The node of a node-owned URI (`libvirt+node://ao02/system` → ao02,
+/// `podman+node://ao01/user?account=aoadm` → ao01), else empty.
+pub fn node_of(uri: &str) -> String {
+    match uri.split_once("+node://") {
+        Some((_, rest)) => rest.split(['/', '?']).next().unwrap_or("").to_string(),
+        None => String::new(),
     }
 }
 

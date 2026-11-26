@@ -6,6 +6,8 @@
 //! - `aoex invt collect node` — this node's collectors into the store.
 //! - `aoex invt import findings --file F` — disc findings or a family's
 //!   export into the store.
+//! - `aoex invt import registry --from vvft|vcft` — a family's old platform
+//!   registry into the estate's registry, once.
 //!
 //! Exit: 0 · 1 class findings (check classes) · 2 usage · 3 the store, a
 //! file or a value does not hold.
@@ -61,7 +63,7 @@ enum Top {
         #[command(subcommand)]
         cmd: CollectCmd,
     },
-    /// Import: findings — disc's findings or a family's export into the store.
+    /// Import: findings — disc's findings or a family's export into the store; registry — a family's old platform registry into the estate's.
     Import {
         #[command(subcommand)]
         cmd: ImportCmd,
@@ -256,6 +258,12 @@ enum CollectCmd {
     },
 }
 
+#[derive(Clone, Copy, ValueEnum, PartialEq, Eq)]
+enum RegistryFamily {
+    Vvft,
+    Vcft,
+}
+
 #[derive(Subcommand)]
 enum ImportCmd {
     /// Disc's findings or a family's export into the store: platforms, VMs, containers — an imported platform is not connected.
@@ -280,6 +288,35 @@ enum ImportCmd {
         #[arg(long, value_name = "NAME", default_value = "")]
         name: String,
         /// true = read the file, say what would be written, write nothing.
+        #[arg(long = "dry-run", value_name = "DRY_RUN", num_args = 0..=1, default_missing_value = "true", action = clap::ArgAction::Set, default_value_t = false)]
+        dry_run: bool,
+        /// JSON instead of lines.
+        #[arg(long)]
+        json: bool,
+    },
+    /// A family's old platform registry (vvft, vcft) into the estate's registry `invt/platforms.yaml` — once; a second run adds nothing.
+    ///
+    /// vvft and vcft keep no registry of their own: their platforms are the
+    /// estate's registry's rows (kind vm, kind container). This takes over
+    /// the registry a family kept before — the estate store's
+    /// `<family>/platforms.yaml`, a single node's under $AO_HOME
+    /// (vvft.platforms.file, vcft.engines.file) — every platform not in the
+    /// registry yet is added, one there already stays as the registry has
+    /// it (said when its values differ); the import is noted in the
+    /// registry, the old file is left as it is. Credentials stay where they
+    /// are, named by reference. `--dry-run`: what it would add. Exit 0; 3
+    /// the store or the old registry does not hold.
+    #[command(
+        after_long_help = "Examples:\n  aoex invt import registry --from vvft --dry-run\n  aoex invt import registry --from vvft\n  aoex invt import registry --from vcft --file /app/aoadm/config/vcft/engines.yaml"
+    )]
+    Registry {
+        /// The family whose registry is taken over: vvft, vcft.
+        #[arg(long, value_enum, value_name = "FROM", required = true)]
+        from: RegistryFamily,
+        /// The old registry's file; empty = where the family kept it (the estate store's `<family>/platforms.yaml`, else under $AO_HOME).
+        #[arg(long, value_name = "FILE", default_value = "")]
+        file: String,
+        /// true = read the old registry, say what would be added, write nothing.
         #[arg(long = "dry-run", value_name = "DRY_RUN", num_args = 0..=1, default_missing_value = "true", action = clap::ArgAction::Set, default_value_t = false)]
         dry_run: bool,
         /// JSON instead of lines.
@@ -317,6 +354,16 @@ fn main() -> ExitCode {
             ExitCode::from(code)
         }
     }
+}
+
+/// The settings in force; an old name of a setting still read is said
+/// (INVT1018W, one release).
+fn load_settings(home: &Path) -> Settings {
+    let s = Settings::load(home);
+    for l in s.deprecation_lines() {
+        say(1018, &[("line", &l)]);
+    }
+    s
 }
 
 /// Where the estate is, the fleet's way.
@@ -358,7 +405,7 @@ impl Ctx {
 
 fn ctx(read_here: bool) -> Result<Ctx, Fail> {
     let roots = roots();
-    let settings = Settings::load(&roots.home);
+    let settings = load_settings(&roots.home);
     let store =
         Store::resolve(&roots, &settings).map_err(|e| Fail(3, msg(1001, &[("reason", &e)])))?;
     let (mut parts, unread) = store.parts();
@@ -642,7 +689,7 @@ fn run(cli: Cli) -> Result<ExitCode, Fail> {
             cmd: CollectCmd::Node { dry_run, json: j },
         } => {
             let roots = roots();
-            let settings = Settings::load(&roots.home);
+            let settings = load_settings(&roots.home);
             let store = Store::resolve(&roots, &settings)
                 .map_err(|e| Fail(3, msg(1001, &[("reason", &e)])))?;
             let part = collect::collect(&Sys::default(), &roots, &settings);
@@ -719,7 +766,7 @@ fn run(cli: Cli) -> Result<ExitCode, Fail> {
                 },
         } => {
             let roots = roots();
-            let settings = Settings::load(&roots.home);
+            let settings = load_settings(&roots.home);
             let store = Store::resolve(&roots, &settings)
                 .map_err(|e| Fail(3, msg(1001, &[("reason", &e)])))?;
             let text = std::fs::read_to_string(&file)
@@ -788,6 +835,77 @@ fn run(cli: Cli) -> Result<ExitCode, Fail> {
             print(
                 j,
                 &json!({ "name": name, "format": detected, "file": out, "dry_run": dry_run, "platforms": part.platforms.len(), "vms": part.vms.len(), "containers": part.containers.len() }),
+                "",
+            );
+            Ok(ExitCode::SUCCESS)
+        }
+        Top::Import {
+            cmd:
+                ImportCmd::Registry {
+                    from,
+                    file,
+                    dry_run,
+                    json: j,
+                },
+        } => {
+            let family = match from {
+                RegistryFamily::Vvft => "vvft",
+                RegistryFamily::Vcft => "vcft",
+            };
+            let roots = roots();
+            let settings = load_settings(&roots.home);
+            let store = Store::resolve(&roots, &settings)
+                .map_err(|e| Fail(3, msg(1001, &[("reason", &e)])))?;
+            let fail = |e: String| Fail(3, msg(1020, &[("family", family), ("reason", &e)]));
+            let file = file.trim().to_string();
+            let given = (!file.is_empty()).then(|| PathBuf::from(&file));
+            let _held = if dry_run {
+                None
+            } else {
+                Some(store.hold().map_err(fail)?)
+            };
+            let o = store
+                .import_registry(family, given.as_deref(), &invt_lib::account(), dry_run)
+                .map_err(fail)?;
+            for u in &o.differ {
+                say(1021, &[("uri", u), ("family", family)]);
+            }
+            let reg = store.platforms_file().display().to_string();
+            let counts = [
+                ("added", o.added.len().to_string()),
+                ("kept", o.kept.len().to_string()),
+                ("differ", o.differ.len().to_string()),
+            ];
+            if dry_run {
+                say(
+                    8120,
+                    &[
+                        ("command", "aoex invt import registry"),
+                        (
+                            "summary",
+                            &format!(
+                                "{} of {} platform(s) of {family}'s registry {} would be added to {reg} ({} there already, {} with other values)",
+                                counts[0].1, o.found, o.file, counts[1].1, counts[2].1
+                            ),
+                        ),
+                    ],
+                );
+            } else {
+                say(
+                    1019,
+                    &[
+                        ("family", family),
+                        ("file", &o.file),
+                        ("added", &counts[0].1),
+                        ("kept", &counts[1].1),
+                        ("differ", &counts[2].1),
+                        ("registry", &reg),
+                    ],
+                );
+            }
+            print(
+                j,
+                &json!({ "family": family, "file": o.file, "registry": reg, "dry_run": dry_run, "found": o.found, "added": o.added, "kept": o.kept, "differ": o.differ, "imported_before": o.before }),
                 "",
             );
             Ok(ExitCode::SUCCESS)
@@ -1152,7 +1270,7 @@ mod tests {
     fn the_catalog_has_every_message_the_command_emits() {
         for n in [
             1001, 1002, 1003, 1004, 1005, 1006, 1007, 1008, 1009, 1010, 1011, 1012, 1013, 1014,
-            8120, 8121, 8122,
+            1015, 1016, 1017, 1018, 1019, 1020, 1021, 8120, 8121, 8122,
         ] {
             assert!(!msg(n, &[]).contains("(no text)"), "INVT{n}");
         }

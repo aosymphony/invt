@@ -16,7 +16,7 @@
 | Crate | What it holds |
 |---|---|
 | `invt-lib` | the model (platforms, nodes, VMs, containers), the store, the collectors, the imports, the classes and their checks, the actions of the installed families, the security table, the settings |
-| `aoex-invt` | `aoex invt list vms \| containers \| platforms \| security`, `check classes`, `collect node`, `import findings` |
+| `aoex-invt` | `aoex invt list vms \| containers \| platforms \| security`, `check classes`, `collect node`, `import findings`, `import registry` |
 
 > **substrate · platform** · kind model · surfaces: CLI (`aoex invt`), GUI (Estate › Inventory)
 
@@ -30,6 +30,7 @@ aoex invt list platforms
 aoex invt list security --kind node
 aoex invt check classes
 aoex invt import findings --file disc-dc1.json
+aoex invt import registry --from vvft --dry-run
 ```
 
 ## Documentation

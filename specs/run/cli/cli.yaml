@@ -130,7 +130,8 @@ commands:
   import:
     about: |-
       Import: findings — disc's findings or a family's export into
-      the store
+      the store; registry — a family's old platform registry into
+      the estate's
     compiled: true
     commands:
       findings:
@@ -178,6 +179,62 @@ commands:
             help: |-
               true = read the file, say what would be written, write
               nothing
+            type: enum
+            value: DRY_RUN
+            default: 'false'
+            possible_values:
+            - 'true'
+            - 'false'
+          json:
+            help: |-
+              JSON instead of lines
+            value: JSON
+            possible_values:
+            - 'true'
+            - 'false'
+      registry:
+        about: |-
+          A family's old platform registry (vvft, vcft) into the estate's
+          registry `invt/platforms.yaml` — once; a second run adds
+          nothing
+        about_long: |-
+          A family's old platform registry (vvft, vcft) into the estate's
+          registry `invt/platforms.yaml` — once; a second run adds
+          nothing.
+
+          vvft and vcft keep no registry of their own: their platforms are
+          the estate's registry's rows (kind vm, kind container). This
+          takes over the registry a family kept before — the estate
+          store's `<family>/platforms.yaml`, a single node's under
+          $AO_HOME (vvft.platforms.file, vcft.engines.file) — every
+          platform not in the registry yet is added, one there already
+          stays as the registry has it (said when its values differ); the
+          import is noted in the registry, the old file is left as it is.
+          Credentials stay where they are, named by reference.
+          `--dry-run`: what it would add. Exit 0; 3 the store or the old
+          registry does not hold.
+        parameters:
+          from:
+            help: |-
+              The family whose registry is taken over: vvft, vcft
+            type: enum
+            value: FROM
+            required: true
+            possible_values:
+            - vvft
+            - vcft
+          file:
+            help: |-
+              The old registry's file; empty = where the family kept
+              it (the estate store's `<family>/platforms.yaml`, else
+              under $AO_HOME)
+            type: string
+            value: FILE
+            default: ''
+          dry-run:
+            help: |-
+              true = read the old registry, say what would be added,
+              write nothing
             type: enum
             value: DRY_RUN
             default: 'false'
@@ -407,6 +464,7 @@ commands:
             - check classes
             - collect node
             - import findings
+            - import registry
           name:
             help: |-
               The policy's name (the next version is written; a set
@@ -459,6 +517,15 @@ commands:
             parameters:
             - file
             - format
+            - json
+          import registry:
+            about: |-
+              A family's old platform registry (vvft, vcft) into the estate's
+              registry `invt/platforms.yaml` — once; a second run adds
+              nothing
+            parameters:
+            - from
+            - file
             - json
           list containers:
             about: |-

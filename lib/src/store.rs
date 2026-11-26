@@ -6,15 +6,16 @@
 //! |---|---|---|
 //! | `invt/collected/<node>.yaml` | one node's collection: its platforms, VMs, containers, security state | `collect` on that node — each node writes its own file only |
 //! | `invt/imports/<name>.yaml` | one import: disc findings or a family's export | `import findings` |
-//! | `invt/platforms.yaml` | the registered platforms (the families' registries move here) | the families |
+//! | `invt/platforms.yaml` | THE ESTATE'S PLATFORM REGISTRY (registry.rs): the VM platforms and the container engines | vvft and vcft through invt's library, `import registry` |
+//! | `nodes/<node>.yaml` | the estate's nodes (estate.rs) — every node's own libvirt is a platform | `aoex vvft add node` through invt's library |
 //!
 //! Every write is a whole file, renamed into place: a reader never sees half
 //! a file, and two nodes never write the same one.
 //!
-//! READ BESIDE IT, as they stand (never written by invt): vvft's platform
-//! registry and node records, vcft's platform registry — so a platform a
-//! family registered is a row even before its node is collected.
+//! READ BESIDE IT until imported (never written by invt): the families' old
+//! registries — vvft's and vcft's `platforms.yaml` — as they stand.
 
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 use crate::model::{Inventory, Part, Platform};
@@ -28,29 +29,96 @@ pub struct Store {
     pub estate: Option<PathBuf>,
     /// the `invt/` directory
     pub dir: PathBuf,
+    /// the families' old registries, where they were kept (family → file)
+    pub legacy: BTreeMap<String, PathBuf>,
+}
+
+/// The estate store the settings and this node name — the setting
+/// invt.estate.store set by its own name; else `AO_ESTATE_STORE`; else
+/// an old name of the setting (vvft.estate.store in vvft.env,
+/// vcft.estate.store); else the store this node was written into (its
+/// note); else `$AO_DATA/cephfs/estate` where that directory is there;
+/// else none — this node alone. `none` anywhere says none.
+pub fn estate_store(roots: &Roots, s: &Settings) -> Option<PathBuf> {
+    let word = |v: String| {
+        let v = v.trim().to_string();
+        (!v.is_empty()).then_some(v)
+    };
+    let set = (s.explicit("invt.estate.store"))
+        .then(|| word(s.get("invt.estate.store")))
+        .flatten()
+        .or_else(|| std::env::var("AO_ESTATE_STORE").ok().and_then(word))
+        .or_else(|| {
+            s.aliased("invt.estate.store")
+                .and_then(|a| word(a.value.clone()))
+        });
+    match set.as_deref() {
+        Some("none") => None,
+        Some(p) => Some(PathBuf::from(p)),
+        None => crate::estate::noted_store(&roots.data).or_else(|| {
+            let d = roots.data.join("cephfs").join("estate");
+            d.is_dir().then_some(d)
+        }),
+    }
+}
+
+/// Where a family kept its registry: the estate's `<family>/platforms.yaml`,
+/// else under $AO_HOME (vvft.platforms.file, vcft.engines.file — read from
+/// the environment or the family's env file — else their defaults).
+pub fn legacy_files(roots: &Roots, estate: Option<&Path>) -> BTreeMap<String, PathBuf> {
+    let mut out = BTreeMap::new();
+    for (fam, env, file, dflt) in [
+        (
+            "vvft",
+            "AO_VVFT_PLATFORMS",
+            "config/vvft/vvft.env",
+            "config/vvft/platforms.yaml",
+        ),
+        (
+            "vcft",
+            "AO_VCFT_ENGINES",
+            "config/vcft/vcft.env",
+            "config/vcft/engines.yaml",
+        ),
+    ] {
+        let p = match estate {
+            Some(e) => e.join(fam).join("platforms.yaml"),
+            None => {
+                let set = std::env::var(env)
+                    .ok()
+                    .or_else(|| {
+                        std::fs::read_to_string(roots.home.join(file))
+                            .ok()?
+                            .lines()
+                            .find_map(|l| {
+                                l.trim()
+                                    .strip_prefix(&format!("{env}="))
+                                    .map(|v| v.trim().trim_matches('"').to_string())
+                            })
+                    })
+                    .map(|v| v.trim().to_string())
+                    .filter(|v| !v.is_empty())
+                    .unwrap_or_else(|| dflt.to_string());
+                let p = PathBuf::from(set);
+                if p.is_absolute() {
+                    p
+                } else {
+                    roots.home.join(p)
+                }
+            }
+        };
+        out.insert(fam.to_string(), p);
+    }
+    out
 }
 
 impl Store {
-    /// The store the settings name (see the setting invt.estate.store).
+    /// The store the settings name (see [`estate_store`]).
     pub fn resolve(roots: &Roots, s: &Settings) -> Result<Store, String> {
-        let set = s.get("invt.estate.store");
-        let estate = match set.as_str() {
-            "none" => None,
-            "" => std::env::var("AO_ESTATE_STORE")
-                .ok()
-                .map(|v| v.trim().to_string())
-                .filter(|v| !v.is_empty() && v != "none")
-                .map(PathBuf::from)
-                .or_else(|| {
-                    let d = roots.data.join("cephfs").join("estate");
-                    d.is_dir().then_some(d)
-                }),
-            p => Some(PathBuf::from(p)),
-        };
-        match estate {
+        match estate_store(roots, s) {
             Some(e) if !e.is_dir() => Err(format!("the estate store {} is not there — is the estate's shared filesystem mounted on this node? (an operator makes the directory once; invt never does)", e.display())),
-            Some(e) => Ok(Store { dir: e.join("invt"), estate: Some(e) }),
-            None => Ok(Store { estate: None, dir: roots.data.join("invt") }),
+            Some(e) => Ok(Store { dir: e.join("invt"), legacy: legacy_files(roots, Some(&e)), estate: Some(e) }),
+            None => Ok(Store { estate: None, dir: roots.data.join("invt"), legacy: legacy_files(roots, None) }),
         }
     }
 
@@ -59,6 +127,7 @@ impl Store {
         Store {
             estate: None,
             dir: dir.to_path_buf(),
+            legacy: BTreeMap::new(),
         }
     }
 
@@ -99,30 +168,51 @@ impl Store {
                 }
             }
         }
-        if let Ok(t) = std::fs::read_to_string(self.platforms_file()) {
-            #[derive(serde::Deserialize)]
-            struct Reg {
-                #[serde(default)]
-                platforms: Vec<Platform>,
+        let imported = match self.registry() {
+            Ok(r) => {
+                if !r.platforms.is_empty() {
+                    parts.push(Part {
+                        source: "registry".into(),
+                        platforms: r
+                            .platforms
+                            .into_iter()
+                            .map(|mut p| {
+                                if p.source.is_empty() {
+                                    p.source = "registry".into();
+                                }
+                                p
+                            })
+                            .collect(),
+                        ..Part::default()
+                    });
+                }
+                r.imported
             }
-            match serde_yaml::from_str::<Reg>(&t) {
-                Ok(r) => parts.push(Part {
-                    source: "registry".into(),
-                    platforms: r
-                        .platforms
-                        .into_iter()
-                        .map(|mut p| {
-                            p.source = "registry".into();
-                            p
-                        })
-                        .collect(),
+            Err(e) => {
+                unread.push(e);
+                BTreeMap::new()
+            }
+        };
+        // a family's old registry, until it is imported
+        for (fam, _) in crate::registry::FAMILIES {
+            if imported.contains_key(*fam) {
+                continue;
+            }
+            let Some(f) = self.legacy_file(fam).filter(|f| f.is_file()) else {
+                continue;
+            };
+            match crate::registry::read_legacy(fam, f) {
+                Ok(platforms) if !platforms.is_empty() => parts.push(Part {
+                    source: fam.to_string(),
+                    platforms,
                     ..Part::default()
                 }),
-                Err(e) => unread.push(format!("{}: {e}", self.platforms_file().display())),
+                Ok(_) => {}
+                Err(e) => unread.push(e),
             }
         }
         if let Some(e) = &self.estate {
-            parts.extend(family_registries(e));
+            parts.extend(node_platforms(e));
         }
         (parts, unread)
     }
@@ -153,120 +243,30 @@ pub fn write_atomic(file: &Path, text: &str) -> Result<(), String> {
     std::fs::rename(&tmp, file).map_err(|e| format!("{}: {e}", file.display()))
 }
 
-/// THE FAMILIES' REGISTRIES in the estate store, read as they stand:
-/// vvft's `vvft/platforms.yaml` and `nodes/<node>.yaml` (every node's own
-/// libvirt is a platform), vcft's `vcft/platforms.yaml`.
-pub fn family_registries(estate: &Path) -> Vec<Part> {
-    let mut out = Vec::new();
-    let read = |p: PathBuf| {
-        std::fs::read_to_string(p)
-            .ok()
-            .and_then(|t| serde_yaml::from_str::<serde_yaml::Value>(&t).ok())
-    };
-    let entries =
-        |v: &serde_yaml::Value, key: &str| v[key].as_sequence().cloned().unwrap_or_default();
-    let s = |v: &serde_yaml::Value, k: &str| v[k].as_str().unwrap_or("").to_string();
-    let labels = |v: &serde_yaml::Value| {
-        v["labels"]
-            .as_mapping()
-            .map(|m| {
-                m.iter()
-                    .filter_map(|(k, x)| {
-                        Some((
-                            k.as_str()?.to_string(),
-                            x.as_str().unwrap_or("").to_string(),
-                        ))
-                    })
-                    .collect()
-            })
-            .unwrap_or_default()
-    };
-    // vvft: its platforms, and every node of the estate with its own libvirt
-    let mut vv = Part {
-        source: "vvft".into(),
-        ..Part::default()
-    };
-    if let Some(v) = read(estate.join("vvft").join("platforms.yaml")) {
-        for e in entries(&v, "platforms") {
-            let uri = s(&e, "uri");
-            if uri.is_empty() {
-                continue;
-            }
-            vv.platforms.push(Platform {
-                ptype: crate::model::type_of(&uri),
-                kind: "vm".into(),
-                name: s(&e, "name"),
-                cluster: s(&e, "cluster"),
-                labels: labels(&e),
-                reach: s(&e, "reach"),
-                credentials: s(&e, "credentials"),
-                added: s(&e, "added"),
-                by: s(&e, "by"),
-                source: "vvft".into(),
-                uri,
-                ..Platform::default()
-            });
-        }
-    }
-    let mut nodes: Vec<PathBuf> = std::fs::read_dir(estate.join("nodes"))
+/// Every node of the estate with its own libvirt (`libvirt: system` in its
+/// node record) is a VM platform by itself: `libvirt+node://<node>/system`.
+pub fn node_platforms(estate: &Path) -> Vec<Part> {
+    let platforms: Vec<Platform> = crate::estate::nodes(estate)
         .into_iter()
-        .flatten()
-        .flatten()
-        .map(|e| e.path())
-        .filter(|p| p.extension().is_some_and(|x| x == "yaml"))
+        .filter(|n| n.libvirt == "system")
+        .map(|n| Platform {
+            uri: format!("libvirt+node://{}/system", n.node),
+            name: n.node.clone(),
+            kind: "vm".into(),
+            ptype: "libvirt".into(),
+            node: n.node,
+            source: "vvft".into(),
+            ..Platform::default()
+        })
         .collect();
-    nodes.sort();
-    for f in nodes {
-        if let Some(n) = read(f) {
-            let node = s(&n, "node");
-            if node.is_empty() || s(&n, "libvirt") != "system" {
-                continue;
-            }
-            vv.platforms.push(Platform {
-                uri: format!("libvirt+node://{node}/system"),
-                name: node.clone(),
-                kind: "vm".into(),
-                ptype: "libvirt".into(),
-                node,
-                source: "vvft".into(),
-                ..Platform::default()
-            });
-        }
+    if platforms.is_empty() {
+        return Vec::new();
     }
-    if !vv.platforms.is_empty() {
-        out.push(vv);
-    }
-    let mut vc = Part {
-        source: "vcft".into(),
+    vec![Part {
+        source: "vvft".into(),
+        platforms,
         ..Part::default()
-    };
-    if let Some(v) = read(estate.join("vcft").join("platforms.yaml")) {
-        for e in entries(&v, "engines")
-            .into_iter()
-            .chain(entries(&v, "platforms"))
-        {
-            let uri = s(&e, "uri");
-            if uri.is_empty() {
-                continue;
-            }
-            vc.platforms.push(Platform {
-                ptype: crate::model::type_of(&uri),
-                kind: "container".into(),
-                name: s(&e, "name"),
-                labels: labels(&e),
-                reach: s(&e, "reach"),
-                added: s(&e, "added"),
-                by: s(&e, "by"),
-                source: "vcft".into(),
-                uri,
-                ..Platform::default()
-            });
-        }
-    }
-    if !vc.platforms.is_empty() {
-        out.push(vc);
-    }
-    out
+    }]
 }
 
 #[cfg(test)]
@@ -329,9 +329,9 @@ mod tests {
 
     // tests: list platforms
     #[test]
-    fn the_families_registries_are_read_as_they_stand() {
+    fn the_families_old_registries_are_read_as_they_stand_until_imported() {
         let d = tempfile::tempdir().unwrap();
-        let e = d.path();
+        let e = d.path().join("est");
         std::fs::create_dir_all(e.join("vvft")).unwrap();
         std::fs::create_dir_all(e.join("vcft")).unwrap();
         std::fs::create_dir_all(e.join("nodes")).unwrap();
@@ -346,26 +346,92 @@ mod tests {
             "engines:\n- uri: kubernetes://kind-lab:16443\n  name: kind-lab\n",
         )
         .unwrap();
-        let parts = family_registries(e);
-        assert_eq!(parts.len(), 2);
-        let pve = &parts[0].platforms[0];
+        let roots = Roots::new(d.path().join("home"), d.path().join("data"), "ao01");
+        let mut s = Settings::load_with(&roots.home, &|_| None);
+        s.set("invt.estate.store", &e.display().to_string());
+        let st = Store::resolve(&roots, &s).unwrap();
+        let (parts, unread) = st.parts();
+        assert!(unread.is_empty(), "{unread:?}");
+        let by = |src: &str| {
+            parts
+                .iter()
+                .filter(|p| p.source == src)
+                .flat_map(|p| p.platforms.clone())
+                .collect::<Vec<_>>()
+        };
+        let vv = by("vvft");
+        let pve = vv.iter().find(|p| p.ptype == "proxmox").unwrap();
         assert_eq!(
-            (
-                pve.kind.as_str(),
-                pve.ptype.as_str(),
-                pve.cluster.as_str(),
-                pve.reach.as_str()
-            ),
-            ("vm", "proxmox", "lab", "ao01")
+            (pve.kind.as_str(), pve.cluster.as_str(), pve.reach.as_str()),
+            ("vm", "lab", "ao01")
         );
         assert_eq!(pve.labels.get("class").map(String::as_str), Some("test"));
-        assert_eq!(parts[0].platforms[1].uri, "libvirt+node://ao01/system");
+        assert!(vv.iter().any(|p| p.uri == "libvirt+node://ao01/system"));
+        let vc = by("vcft");
         assert_eq!(
-            (
-                parts[1].platforms[0].kind.as_str(),
-                parts[1].platforms[0].ptype.as_str()
-            ),
+            (vc[0].kind.as_str(), vc[0].ptype.as_str()),
             ("container", "kubernetes")
+        );
+        // imported: the registry's rows, the old file no longer read
+        st.import_registry("vcft", None, "t", false).unwrap();
+        std::fs::write(
+            e.join("vcft/platforms.yaml"),
+            "engines:\n- uri: docker://gone:2376\n",
+        )
+        .unwrap();
+        let (parts, _) = st.parts();
+        let reg: Vec<_> = parts
+            .iter()
+            .filter(|p| p.source == "registry")
+            .flat_map(|p| p.platforms.clone())
+            .collect();
+        assert_eq!(reg.len(), 1);
+        assert_eq!(
+            reg[0].source, "vcft",
+            "a registry row says the family that wrote it"
+        );
+        assert!(!parts
+            .iter()
+            .flat_map(|p| p.platforms.iter())
+            .any(|p| p.uri.starts_with("docker://")));
+    }
+
+    // tests: list platforms
+    #[test]
+    fn the_store_follows_the_old_names_and_the_nodes_note() {
+        let d = tempfile::tempdir().unwrap();
+        let roots = Roots::new(d.path().join("home"), d.path().join("data"), "n1");
+        let est = d.path().join("est");
+        std::fs::create_dir_all(&est).unwrap();
+        // vvft's old setting in vvft.env
+        std::fs::create_dir_all(roots.home.join("config/vvft")).unwrap();
+        std::fs::write(
+            roots.home.join("config/vvft/vvft.env"),
+            format!("AO_ESTATE_STORE={}\n", est.display()),
+        )
+        .unwrap();
+        let s = Settings::load_with(&roots.home, &|_| None);
+        assert_eq!(estate_store(&roots, &s), Some(est.clone()));
+        std::fs::remove_file(roots.home.join("config/vvft/vvft.env")).unwrap();
+        // the node's note
+        let s = Settings::load_with(&roots.home, &|_| None);
+        if std::env::var("AO_ESTATE_STORE").is_err() {
+            assert_eq!(estate_store(&roots, &s), None);
+            std::fs::create_dir_all(roots.data.join("vvft")).unwrap();
+            std::fs::write(
+                roots.data.join("vvft/estate-store"),
+                format!("{}\n", est.display()),
+            )
+            .unwrap();
+            assert_eq!(estate_store(&roots, &s), Some(est.clone()));
+        }
+        // a single node: the families' old registries under $AO_HOME
+        let l = legacy_files(&roots, None);
+        assert_eq!(l["vvft"], roots.home.join("config/vvft/platforms.yaml"));
+        assert_eq!(l["vcft"], roots.home.join("config/vcft/engines.yaml"));
+        assert_eq!(
+            legacy_files(&roots, Some(&est))["vcft"],
+            est.join("vcft/platforms.yaml")
         );
     }
 }

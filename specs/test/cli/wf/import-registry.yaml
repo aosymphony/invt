@@ -1,0 +1,92 @@
+# AO workflow — scenario: import-registry
+#
+# THE FAMILIES' OLD REGISTRIES TAKEN OVER, ONCE: an estate store holding the
+# registry vvft kept (`vvft/platforms.yaml`, the live format: proxmox,
+# kubevirt and a node's own libvirt with their labels, credentials by
+# reference) and vcft's (`vcft/platforms.yaml`: engines); until the import
+# the inventory reads them as they stand; the dry run writes nothing; the
+# import adds every platform to the estate's registry (`invt/platforms.yaml`,
+# kind vm / container) and notes it; a second run adds nothing; a row the
+# registry changed meanwhile stays as the registry has it (said, INVT1021W);
+# an old setting name (vcft.class.lab.nodes in vcft.env) is read as
+# invt.class.lab.nodes and said (INVT1018W); a missing file is refused.
+name: import-registry
+description: |-
+  Scenario: invt import registry --from vvft|vcft + list platforms — the old registries read as they stand until imported; dry run writes nothing; the import adds every platform (kind vm / container, credentials by reference) and notes it in the registry; a second run adds nothing (idempotent); a row the registry changed stays (INVT1021W); an old setting name read and said (INVT1018W); a missing file refused (INVT1020E, exit 3), an unknown family (exit 2).
+runner: shell
+variables:
+  WORK: ''      # the scratch for the captures. Required.
+  FIXTURES: ''  # the committed fixtures (registry/vvft-platforms.yaml, registry/vcft-platforms.yaml, registry/node-nodea.yaml). Required.
+sandbox:
+  env:
+    WORK: $CASE_TMP/work
+    AO_HOME: $CASE_TMP/appl
+    AO_DATA: $CASE_TMP/data
+    AO_NODE: nodea
+    AO_INVT_ESTATE_STORE: $CASE_TMP/estate
+    AO_INVT_COLLECT_LIBVIRT: 'false'
+    AO_INVT_COLLECT_PODMAN: 'false'
+    AO_INVT_COLLECT_SECURITY: 'false'
+tier: single
+audience: quick
+kinds: [cli, integration]
+tasks:
+- name: read-as-they-stand
+  command: >-
+    set -e; mkdir -p "${WORK}" "$AO_INVT_ESTATE_STORE/vvft" "$AO_INVT_ESTATE_STORE/vcft" "$AO_INVT_ESTATE_STORE/nodes" "$AO_HOME/config/vcft";
+    cp "${FIXTURES}/registry/vvft-platforms.yaml" "$AO_INVT_ESTATE_STORE/vvft/platforms.yaml";
+    cp "${FIXTURES}/registry/vcft-platforms.yaml" "$AO_INVT_ESTATE_STORE/vcft/platforms.yaml";
+    cp "${FIXTURES}/registry/node-nodea.yaml" "$AO_INVT_ESTATE_STORE/nodes/nodea.yaml";
+    printf 'AO_VCFT_CLASS_LAB_NODES=nodea\n' > "$AO_HOME/config/vcft/vcft.env";
+    aoex invt list platforms --json > "${WORK}/before.json" 2> "${WORK}/before.err";
+    grep -q '^INVT1018W the setting vcft.class.lab.nodes .* is deprecated — it is read as invt.class.lab.nodes = nodea this release only' "${WORK}/before.err";
+    python3 -c 'import json,sys; p={r["uri"]: r for r in json.load(open(sys.argv[1]))["platforms"]};
+    x=p["proxmox://pve8.lab.example.internal:18006"]; assert (x["kind"], x["type"], x["source"], x["credentials"]) == ("vm", "proxmox", "vvft", "estate:vvft/credentials/pve8.lab.example.internal_18006.env"), x;
+    assert p["libvirt+node://nodeb/system"]["node"] == "nodeb", p;
+    assert p["libvirt+node://nodea/system"]["source"] == "vvft", p;
+    k=p["kubernetes://kind-lab:16443"]; assert (k["kind"], k["source"]) == ("container", "vcft"), k' "${WORK}/before.json";
+    test ! -e "$AO_INVT_ESTATE_STORE/invt/platforms.yaml"
+- name: import-once
+  depends_on: [read-as-they-stand]
+  command: >-
+    set -e;
+    aoex invt import registry --from vvft --dry-run 2> "${WORK}/dry.err";
+    grep -q "^INVT8120I DRY RUN: nothing changed — aoex invt import registry: 3 of 3 platform(s) of vvft's registry .*/vvft/platforms.yaml would be added to .*/invt/platforms.yaml (0 there already, 0 with other values)" "${WORK}/dry.err";
+    test ! -e "$AO_INVT_ESTATE_STORE/invt/platforms.yaml";
+    aoex invt import registry --from vvft --json > "${WORK}/vv.json" 2> "${WORK}/vv.err";
+    grep -q "^INVT1019I imported vvft's registry .*/vvft/platforms.yaml: 3 added, 0 there already, 0 there with other values" "${WORK}/vv.err";
+    aoex invt import registry --from vcft > /dev/null 2> "${WORK}/vc.err";
+    grep -q "^INVT1019I imported vcft's registry .*/vcft/platforms.yaml: 2 added" "${WORK}/vc.err";
+    python3 -c 'import sys, yaml; r=yaml.safe_load(open(sys.argv[1])); p={x["uri"]: x for x in r["platforms"]};
+    assert sorted(r["imported"]) == ["vcft", "vvft"] and r["imported"]["vvft"]["platforms"] == 3 and r["imported"]["vvft"]["how"] == "import registry", r["imported"];
+    assert p["kubevirt://kubevirt-lab:16443"]["labels"] == {"class": "test", "env": "lab", "lab": "anna"}, p;
+    assert p["incus://incus-lab.example.internal:19110"]["reach"] == "nodea" and p["incus://incus-lab.example.internal:19110"]["kind"] == "container", p;
+    assert len(p) == 5, p' "$AO_INVT_ESTATE_STORE/invt/platforms.yaml";
+    aoex invt import registry --from vvft --json > "${WORK}/again.json" 2> "${WORK}/again.err";
+    grep -q "^INVT1019I imported vvft's registry .*: 0 added, 3 there already, 0 there with other values" "${WORK}/again.err";
+    python3 -c 'import json,sys; v=json.load(open(sys.argv[1])); assert v["added"] == [] and len(v["kept"]) == 3 and v["imported_before"]["platforms"] == 3, v' "${WORK}/again.json";
+    out=$(aoex invt list platforms --kind vm 2> /dev/null); grep -q 'pve8-lab' <<<"$out"
+- name: the-registry-row-stays
+  depends_on: [import-once]
+  command: >-
+    set -e;
+    sed -i 's/lab: anna/lab: carl/' "$AO_INVT_ESTATE_STORE/vvft/platforms.yaml";
+    aoex invt import registry --from vvft 2> "${WORK}/differ.err";
+    grep -q '^INVT1021W proxmox://pve8.lab.example.internal:18006: in vvft.s old registry with other values' "${WORK}/differ.err";
+    grep -q "2 there with other values" "${WORK}/differ.err";
+    ! grep -q 'lab: carl' "$AO_INVT_ESTATE_STORE/invt/platforms.yaml" || exit 1
+- name: refusals
+  depends_on: [the-registry-row-stays]
+  command: >-
+    set -e;
+    rc=0; aoex invt import registry --from vvft --file "${WORK}/nosuch.yaml" 2> "${WORK}/e1" || rc=$?; test "$rc" -eq 3; grep -q '^INVT1020E import registry --from vvft: .*nosuch.yaml: no such file' "${WORK}/e1";
+    rc=0; aoex invt import registry --from prot 2> "${WORK}/e2" || rc=$?; test "$rc" -eq 2;
+    echo 'platforms: [1, 2' > "${WORK}/bad.yaml";
+    rc=0; aoex invt import registry --from vcft --file "${WORK}/bad.yaml" 2> "${WORK}/e3" || rc=$?; test "$rc" -eq 3; grep -q '^INVT1020E ' "${WORK}/e3"
+edges:
+- from: read-as-they-stand
+  to: import-once
+- from: import-once
+  to: the-registry-row-stays
+- from: the-registry-row-stays
+  to: refusals
