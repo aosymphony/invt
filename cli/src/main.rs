@@ -311,7 +311,7 @@ enum ImportCmd {
     )]
     Registry {
         /// The family whose registry is taken over: vvft, vcft.
-        #[arg(long, value_enum, value_name = "FAMILY", required = true)]
+        #[arg(long, value_enum, value_name = "FROM", required = true)]
         from: RegistryFamily,
         /// The old registry's file; empty = where the family kept it (the estate store's `<family>/platforms.yaml`, else under $AO_HOME).
         #[arg(long, value_name = "FILE", default_value = "")]

@@ -1,0 +1,31 @@
+# THE VM PLATFORMS vvft manages — written by `aoex vvft add platform`,
+# `update platform` and `remove platform`; `aoex vvft list platforms` reads it.
+platforms:
+- uri: proxmox://pve8.lab.example.internal:18006
+  name: pve8-lab
+  cluster: ''
+  labels:
+    class: test
+    env: lab
+    lab: anna
+  added: 2026-11-01T10:00:00Z
+  by: aoadm
+  credentials: estate:vvft/credentials/pve8.lab.example.internal_18006.env
+- uri: kubevirt://kubevirt-lab:16443
+  name: kubevirt-lab
+  cluster: ''
+  labels:
+    class: test
+    env: lab
+    lab: anna
+  added: 2026-11-01T10:00:00Z
+  by: aoadm
+  credentials: estate:vvft/credentials/kubevirt-lab_16443.env
+- uri: libvirt+node://nodeb/system
+  name: nodeb-libvirt
+  cluster: ''
+  labels:
+    class: lab
+    env: lab
+  added: 2026-11-01T10:00:01Z
+  by: aoadm

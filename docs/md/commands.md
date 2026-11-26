@@ -23,7 +23,7 @@ topic: commands
 
 - Every command is **atomic**: one compiled command, one card — the generated cards in `specs/run/wf/atomic/` (8), and `collect` in `specs/run/wf/base/collect.yaml`, hand-written because it carries its own schedule (`SUBCOMMAND` `node`; the verb stays compiled).
 - `list` and `check` are reads: they change nothing.
-- `collect node` and `import findings` write one file of the store each and have their own dry run (`--dry-run`).
+- `collect node` and `import findings` write one file of the store each, `import registry` the estate's platform registry; each has its own dry run (`--dry-run`).
 - Every listing takes `--json`.
 - Exit: 0; 1 class findings (`check classes`); 2 usage; 3 the store, a file or a value does not hold.
 
@@ -109,6 +109,22 @@ aoex invt import findings --file FILE [--format auto|invt|disc|vvft|vcft] [--nam
 - `--name`: letters, digits, `-`, `_`; empty = the file's name without its extension; another name is refused (INVT1013E).
 - A file that does not read (INVT1007E) or is not the format (INVT1008E): exit 3.
 - `--dry-run`: what would be written; nothing written.
+
+## import registry
+
+```sh
+aoex invt import registry --from vvft|vcft [--file FILE] [--dry-run] [--json]
+```
+
+- `--from` (must): the family whose old platform registry is taken over into the estate's registry (`invt/platforms.yaml`).
+- `--file`: the old registry; empty = where the family kept it — the estate store's `vvft/platforms.yaml` or `vcft/platforms.yaml`, a single node's `$AO_HOME/config/vvft/platforms.yaml` (`vvft.platforms.file`) or `$AO_HOME/config/vcft/engines.yaml` (`vcft.engines.file`).
+- Every platform not in the registry yet is added (kind `vm` from vvft, `container` from vcft, credentials by reference); one there already stays as the registry has it, INVT1021W when its values differ; INVT1019I says how many were added, kept and different.
+- The import is noted in the registry (`imported.<family>`); a second run adds nothing.
+- The old file is left as it is.
+- A file that is not there or does not read: INVT1020E, exit 3.
+- `--dry-run`: what would be added; nothing written, no lock taken (INVT8120I).
+- `--json`: `{family, file, registry, dry_run, found, added, kept, differ, imported_before}`.
+- The node migration: [`inventory.md`](inventory.md#the-families-old-registries).
 
 ## set policy · get policy
 
