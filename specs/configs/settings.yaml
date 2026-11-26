@@ -8,13 +8,13 @@
 family: invt
 settings:
   - key: invt.estate.store
-    group: store
+    group: storage
     scope: estate
     store: env-file
     file: config/invt/invt.env
     env: AO_INVT_ESTATE_STORE
     label: estate store
-    type: string
+    type: path
     default: ""
     help: >-
       The directory of the estate store on the shared filesystem every node
@@ -27,7 +27,7 @@ settings:
       - { value: /dat/ao/cephfs/estate, gives: "that directory" }
     applies: [next-command]
   - key: invt.collect.libvirt
-    group: collectors
+    group: connections
     scope: estate
     store: env-file
     file: config/invt/invt.env
@@ -41,7 +41,7 @@ settings:
       imports and the families only.
     applies: [next-command]
   - key: invt.collect.libvirt-uri
-    group: collectors
+    group: connections
     scope: estate
     store: env-file
     file: config/invt/invt.env
@@ -55,7 +55,7 @@ settings:
       (test:///default).
     applies: [next-command]
   - key: invt.collect.podman
-    group: collectors
+    group: connections
     scope: estate
     store: env-file
     file: config/invt/invt.env
@@ -70,7 +70,7 @@ settings:
       the families only.
     applies: [next-command]
   - key: invt.collect.system-podman
-    group: collectors
+    group: connections
     scope: estate
     store: env-file
     file: config/invt/invt.env
@@ -89,7 +89,7 @@ settings:
       connected with podman's reason.
     applies: [next-command]
   - key: invt.collect.security
-    group: collectors
+    group: connections
     scope: estate
     store: env-file
     file: config/invt/invt.env
@@ -104,7 +104,7 @@ settings:
       "not collected" for the node.
     applies: [next-command]
   - key: invt.class.service.nodes
-    group: classes
+    group: resources
     scope: estate
     store: env-file
     file: config/invt/invt.env
@@ -120,7 +120,7 @@ settings:
       - { value: "!ao02", gives: "every node but ao02" }
     applies: [next-command]
   - key: invt.class.service.spread
-    group: classes
+    group: resources
     scope: estate
     store: env-file
     file: config/invt/invt.env
@@ -136,7 +136,7 @@ settings:
       node's maintenance or loss must not take them all.
     applies: [next-command]
   - key: invt.class.infra.acts
-    group: classes
+    group: resources
     scope: estate
     store: env-file
     file: config/invt/invt.env
@@ -154,7 +154,7 @@ settings:
       read only).
     applies: [next-command]
   - key: invt.class.infra.match
-    group: classes
+    group: resources
     scope: estate
     store: env-file
     file: config/invt/invt.env
@@ -168,7 +168,7 @@ settings:
       the class; `*` = any run of characters.
     applies: [next-command]
   - key: invt.class.service.match
-    group: classes
+    group: resources
     scope: estate
     store: env-file
     file: config/invt/invt.env
@@ -181,7 +181,7 @@ settings:
       delivers where no label says the class.
     applies: [next-command]
   - key: invt.class.test.match
-    group: classes
+    group: resources
     scope: estate
     store: env-file
     file: config/invt/invt.env
