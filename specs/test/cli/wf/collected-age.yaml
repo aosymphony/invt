@@ -1,0 +1,52 @@
+# AO workflow — scenario: collected-age
+#
+# EVERY NODE'S COLLECTION HAS AN AGE: n1 collects now, n2's collection in
+# the estate store is 20 minutes old. With invt.collect.interval 5m a
+# collection older than 3 × 5 = 15 minutes is stale: the tables carry each
+# node's age (`collected`, `interval_s`, `stale_after_s`), n2's rows are
+# marked stale and INVT1015W says it; with the interval 10m (stale after
+# 30) nothing is stale. The schedule that keeps collections fresh is the
+# card's own (`scheduled:` in specs/run/wf/base/collect.yaml, invt-collect).
+name: collected-age
+description: |-
+  Scenario: invt list vms|security — each node's collection age against invt.collect.interval (default 5m): a collection 20 minutes old is stale after 15 (rows stale, INVT1015W), fresh with the interval 10m; the collect card carries its own schedule invt-collect (every 5m).
+runner: shell
+variables:
+  WORK: ''      # the scratch for the captures. Required.
+  FIXTURES: ''  # the committed fixtures (standins/, estate/). Required.
+sandbox:
+  env:
+    WORK: $CASE_TMP/work
+    AO_HOME: $CASE_TMP/appl
+    AO_DATA: $CASE_TMP/data
+    AO_NODE: n1
+    AO_INVT_ESTATE_STORE: $CASE_TMP/estate-store
+    INVT_FIX: $CASE_TMP/estate
+    AO_INVT_SUDOERS: $CASE_TMP/estate/sudoers
+tier: single-fake
+audience: quick
+tasks:
+- name: stale-after-three-intervals
+  command: >-
+    set -e; mkdir -p "${WORK}" "$INVT_FIX" "$AO_HOME/invt" "$AO_INVT_ESTATE_STORE"; cp -r "${FIXTURES}/estate/." "$INVT_FIX/"; export PATH="${FIXTURES}/standins:$PATH";
+    aoex invt collect node 2> /dev/null; AO_NODE=n2 aoex invt collect node 2> /dev/null;
+    old=$(date -u -d '-20 minutes' +%Y-%m-%dT%H:%M:%SZ); sed -i "s/^at: .*/at: '$old'/" "$AO_INVT_ESTATE_STORE/invt/collected/n2.yaml"; grep -q "^at: '$old'" "$AO_INVT_ESTATE_STORE/invt/collected/n2.yaml";
+    aoex invt list vms --json > "${WORK}/v.json" 2> "${WORK}/v.err";
+    grep -q '^INVT1015W n2: collected 20m ago — stale (older than 15m, 3 × invt.collect.interval)' "${WORK}/v.err";
+    ! grep -q '^INVT1015W n1' "${WORK}/v.err" || exit 1;
+    python3 -c 'import json,sys; d=json.load(open(sys.argv[1]));
+    assert (d["interval_s"], d["stale_after_s"]) == (300, 900), d;
+    a={x["node"]: x for x in d["collected"]}; assert a["n2"]["stale"] is True and a["n2"]["age"] == "20m" and a["n1"]["stale"] is False, a;
+    s={(r["node"], r["name"]): r["stale"] for r in d["vms"]}; assert s[("n2", "web01")] is True and s[("n1", "web01")] is False, s' "${WORK}/v.json";
+    aoex invt list security --kind node --json > "${WORK}/s.json" 2> /dev/null;
+    python3 -c 'import json,sys; r={x["name"]: x["stale"] for x in json.load(open(sys.argv[1]))["rows"]}; assert r == {"n1": False, "n2": True}, r' "${WORK}/s.json"
+- name: a-longer-interval
+  depends_on: [stale-after-three-intervals]
+  command: >-
+    set -e; export PATH="${FIXTURES}/standins:$PATH";
+    AO_INVT_COLLECT_INTERVAL=10m aoex invt list vms --json > "${WORK}/l.json" 2> "${WORK}/l.err";
+    ! grep -q '^INVT1015W' "${WORK}/l.err" || exit 1;
+    python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); assert d["stale_after_s"] == 1800 and not any(r["stale"] for r in d["vms"]), d["collected"]' "${WORK}/l.json"
+edges:
+- from: stale-after-three-intervals
+  to: a-longer-interval

@@ -18,13 +18,13 @@ scripts/aoex.sh invt example estate-tables
 
 ## The shell forms of the cards
 
-- `scripts/wf/atomic/<command>.sh` — one standalone shell form per card of `specs/run/wf/atomic/` (9 of them): the compiled command as plain shell, for a host without the workflow engine.
+- `scripts/wf/atomic/<command>.sh` — one standalone shell form per card of `specs/run/wf/atomic/` (8 of them), and `scripts/wf/base/collect.sh` for the card `specs/run/wf/base/collect.yaml`: the compiled command as plain shell, for a host without the workflow engine.
 - How the shell forms are made and run: [the shell forms of the cards](../../../ao/docs/md/scripts.md#the-shell-forms-of-the-cards-in-every-family).
 
 | Script | Card |
 |---|---|
 | `check.classes.sh` | `check classes` |
-| `collect.node.sh` | `collect node` |
+| `base/collect.sh` | `collect` (`SUBCOMMAND` `node`: `collect node`) |
 | `get.policy.sh` | `get policy` |
 | `import.findings.sh` | `import findings` |
 | `list.containers.sh` | `list containers` |
@@ -32,6 +32,11 @@ scripts/aoex.sh invt example estate-tables
 | `list.security.sh` | `list security` |
 | `list.vms.sh` | `list vms` |
 | `set.policy.sh` | `set policy` |
+
+## The node's read helper
+
+- `specs/deploy/host/ao-invt-sudoers-read` — the root-owned read-only sudoers helper the node kit installs as `/usr/local/libexec/ao-invt-sudoers-read` (op/ao `fleet/nodes/install/invt-sudoers-ro.sh`); what it prints: [`security.md`](security.md#sudo-through-the-read-helper).
+- Run by an account other than root it reads `AO_INVT_SUDOERS_READ_MAIN` instead of `/etc/sudoers` (the scenario `sudoers-helper`); root ignores the variable.
 
 ## The stand-ins of the scenarios
 

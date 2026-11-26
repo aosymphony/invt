@@ -1,0 +1,14 @@
+# AO schedule — invt-collect
+#
+# A SCHEDULE SAYS WHEN, NOTHING ELSE. Shipped read-only beside invt's cards;
+# a schedule of the same name defined with `aoex wfen schedule define`
+# ($AO_DATA/wfen/schedules) takes its place. What runs is invt's `collect`
+# card, which carries it as its own schedule (`scheduled:` in
+# specs/run/wf/base/collect.yaml): `aoex invt collect node` on the node whose
+# workflow engine fires it — every node collects itself, as the engine's
+# service account. Keep the setting invt.collect.interval at the same
+# interval: the tables call a collection stale after 3 × it.
+name: invt-collect
+description: |-
+  Every 5 minutes
+calendar: 'every 5m'

@@ -9,6 +9,8 @@
 actions-needs    single       wf/actions-needs.yaml
 check-classes    single       wf/check-classes.yaml
 collect-node     single-fake  wf/collect-node.yaml
+collected-age    single-fake  wf/collected-age.yaml
 estate-store     single-fake  wf/estate-store.yaml
 import-findings  single       wf/import-findings.yaml
 security-table   single-fake  wf/security-table.yaml
+sudoers-helper   single-fake  wf/sudoers-helper.yaml

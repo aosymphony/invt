@@ -5,7 +5,7 @@ topic: commands
 
 # INVT commands
 
-*Every command of the inventory family, `aoex invt` (binary `aoex-invt`). Sources: the clap tree in `cli/src/main.rs`, the generated surface spec `specs/run/cli/cli.yaml`, the cards in `specs/run/wf/atomic/`.*
+*Every command of the inventory family, `aoex invt` (binary `aoex-invt`). Sources: the clap tree in `cli/src/main.rs`, the generated surface spec `specs/run/cli/cli.yaml`, the cards in `specs/run/wf/atomic/` and `specs/run/wf/base/`.*
 
 ## How the commands are classified
 
@@ -21,7 +21,7 @@ topic: commands
 | `set` | `policy` | govern | a parameter policy of a command |
 | `get` | `policy` | govern | the stored policies |
 
-- Every command is **atomic**: one compiled command, one generated card in `specs/run/wf/atomic/` (9 cards).
+- Every command is **atomic**: one compiled command, one card — the generated cards in `specs/run/wf/atomic/` (8), and `collect` in `specs/run/wf/base/collect.yaml`, hand-written because it carries its own schedule (`SUBCOMMAND` `node`; the verb stays compiled).
 - `list` and `check` are reads: they change nothing.
 - `collect node` and `import findings` write one file of the store each and have their own dry run (`--dry-run`).
 - Every listing takes `--json`.
@@ -38,7 +38,8 @@ aoex invt list vms [--node N] [--class C] [--owner O] [--platform P] [--state S]
 - A node not collected yet is read now and not stored (INVT1004I); a node a platform names that was never collected is said (INVT1003W).
 - `--class` takes lab, test, service, infra or none; another value is refused (INVT1014E).
 - `--owner none`: the VMs without an owner; empty filters = every row.
-- `--json`: `{vms: [...], unreached: [...], not_collected: [...]}`; a row carries `uri`, `name`, `platform`, `platform_name`, `node`, `state`, `uuid`, `cpus`, `memory_mib`, `disks`, `labels`, `class`, `lab`, `lab_owner`, `owner`, `acts`, `source`, `seen`, `actions`.
+- `--json`: `{vms: [...], unreached: [...], not_collected: [...], collected: [...], interval_s, stale_after_s}`; a row carries `uri`, `name`, `platform`, `platform_name`, `node`, `state`, `uuid`, `cpus`, `memory_mib`, `disks`, `labels`, `class`, `lab`, `lab_owner`, `owner`, `acts`, `source`, `seen`, `stale`, `actions`.
+- `collected`: per collected node `{node, collected, age_s, age, stale}` — its collection's age against invt.collect.interval; older than 3 × the interval is stale, said once per node (INVT1015W), and every row of that node carries `stale: true`. Every listing (`list vms`, `containers`, `platforms`, `security`) carries the same three fields.
 
 ## list containers
 
@@ -78,8 +79,11 @@ aoex invt check classes [--json]
 ```
 
 - The rules: [`inventory.md`](inventory.md#the-classes).
-- Each finding is said (INVT1011W) and is a row of the table: target, class, node, rule (`owner`, `nodes`, `spread`, `read-only`), finding.
-- Exit 0 without a finding (INVT1012I), 1 with findings (INVT1010W).
+- Each finding has a severity, WARN or FAIL, is said (a WARN INVT1011W, a FAIL INVT1016E) and is a row of the table: severity, target, class, node, rule (`owner`, `nodes`, `spread`, `single-node`, `read-only`), finding.
+- `single-node`: a service with no placement on another node — its VMs (the same label `service=<name>`; a VM without one is a service of its own) all on one node; a WARN, a FAIL on a node of invt.class.service.single-node-fail (default `ao02`).
+- Every other rule is a WARN.
+- Exit 0 without a finding (INVT1012I), 1 with findings (INVT1010W; with a FAIL among them also INVT1017E).
+- `--json`: `{findings: [{kind, target, class, node, rule, severity, finding}], warn, fail, checked: {vms, containers}}`.
 
 ## collect node
 
@@ -91,6 +95,8 @@ aoex invt collect node [--dry-run] [--json]
 - A collector that cannot read makes its platform `unreached` with the tool's reason (INVT1006W).
 - `--dry-run`: what the collectors read and the file that would be written; nothing written (INVT8120I).
 - `--json`: `{node, file, dry_run, platforms, vms, containers, security, unreached}`.
+- The sudoers: the files when the account may read them, else the node's read helper through its narrow sudo rule (`sudo -n /usr/local/libexec/ao-invt-sudoers-read`, no arguments; [`security.md`](security.md#sudo-through-the-read-helper)).
+- **Every 5 minutes on every node:** the card `collect` carries its own schedule `invt-collect` (`every 5m`); each node's workflow engine fires it as its service account ([`schedules.md`](schedules.md)).
 
 ## import findings
 

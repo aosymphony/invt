@@ -2,15 +2,18 @@
 #
 # THE CLASSES' RULES OVER THE ESTATE'S ROWS: an inventory whose two service
 # VMs both run on ao02, a lab VM without an owner and an infra container.
-# `check classes` names the owner and the spread findings (exit 1); with
-# invt.class.service.nodes `!ao02` both service VMs are on a node they may
-# not run on; once a service VM runs on ao01 and the lab VM has its owner
-# the estate is clean (exit 0). Infra containers are read only: with
-# invt.class.infra.acts restart the container offers a restart and the
-# check names it.
+# `check classes` names the owner and the spread findings and, for each
+# service VM with no placement on another node, a single-node finding — a
+# FAIL on ao02 (invt.class.service.single-node-fail), a WARN with the fail
+# nodes emptied (exit 1 either way); with invt.class.service.nodes `!ao02`
+# both service VMs are on a node they may not run on; once the two VMs are
+# placements of one service (service=svc) on ao01 and ao02 and the lab VM
+# has its owner the estate is clean (exit 0). Infra containers are read
+# only: with invt.class.infra.acts restart the container offers a restart
+# and the check names it.
 name: check-classes
 description: |-
-  Scenario: invt check classes — two service VMs on ao02 alone and a lab VM without an owner are findings (exit 1, INVT1011W per finding); !ao02 makes both service VMs a nodes finding; spread over ao01/ao02 with the owner set is clean (exit 0, INVT1012I); invt.class.infra.acts restart makes the infra container offer a restart and a read-only finding.
+  Scenario: invt check classes — two service VMs on ao02 alone and a lab VM without an owner are findings (exit 1, INVT1011W per warning); each service VM with no second placement is single-node, FAIL on ao02 (INVT1016E, INVT1017E), WARN with invt.class.service.single-node-fail emptied; !ao02 makes both service VMs a nodes finding; one service (service=svc) placed on ao01 and ao02 with the owner set is clean (exit 0, INVT1012I); invt.class.infra.acts restart makes the infra container offer a restart and a read-only finding.
 runner: shell
 variables:
   WORK: ''      # the scratch for the captures. Required.
@@ -37,10 +40,14 @@ tasks:
     'containers:' '- {uri: "podman+node://ao02/system/ceph-mon-ao02", name: ceph-mon-ao02, platform: "podman+node://ao02/system", node: ao02, image: "quay.io/ceph/ceph:v19", state: running}' > "${WORK}/inv.yaml";
     aoex invt import findings --file "${WORK}/inv.yaml" --name estate 2> /dev/null;
     rc=0; aoex invt check classes --json > "${WORK}/f.json" 2> "${WORK}/f.err" || rc=$?; test "$rc" -eq 1;
-    python3 -c 'import json,sys; f=json.load(open(sys.argv[1])); r=sorted((x["rule"], x["target"]) for x in f["findings"]);
-    assert r == [("owner", "libvirt+node://ao03/system/lab-x"), ("spread", "")], r;
-    assert f["checked"] == {"vms": 3, "containers": 1}, f' "${WORK}/f.json";
-    grep -q '^INVT1011W (the class) \[service\] every service VM runs on ao02 alone' "${WORK}/f.err"; grep -q '^INVT1010W 2 class finding(s)' "${WORK}/f.err";
+    python3 -c 'import json,sys; f=json.load(open(sys.argv[1])); r=sorted((x["rule"], x["target"], x["severity"]) for x in f["findings"]);
+    assert r == [("owner", "libvirt+node://ao03/system/lab-x", "warn"), ("single-node", "libvirt+node://ao02/system/svc-a", "fail"), ("single-node", "libvirt+node://ao02/system/svc-b", "fail"), ("spread", "", "warn")], r;
+    assert (f["warn"], f["fail"]) == (2, 2) and f["checked"] == {"vms": 3, "containers": 1}, f' "${WORK}/f.json";
+    grep -q '^INVT1011W (the class) \[service\] every service VM runs on ao02 alone' "${WORK}/f.err"; grep -q '^INVT1010W 4 class finding(s)' "${WORK}/f.err";
+    grep -q '^INVT1016E libvirt+node://ao02/system/svc-a \[service\] FAIL service VM svc-a runs on ao02 only' "${WORK}/f.err"; grep -q '^INVT1017E 2 class finding(s) FAIL, 2 warn' "${WORK}/f.err";
+    out=$(aoex invt check classes 2> /dev/null || true); grep -q '^FAIL .*svc-a' <<<"$out";
+    rc=0; AO_INVT_CLASS_SERVICE_SINGLE_NODE_FAIL='' aoex invt check classes --json > "${WORK}/w.json" 2> "${WORK}/w.err" || rc=$?; test "$rc" -eq 1;
+    python3 -c 'import json,sys; f=json.load(open(sys.argv[1])); assert (f["warn"], f["fail"]) == (4, 0), f' "${WORK}/w.json"; ! grep -q '^INVT1017E' "${WORK}/w.err" || exit 1;
     rc=0; AO_INVT_CLASS_SERVICE_NODES='!ao02' aoex invt check classes --json > "${WORK}/n.json" 2> /dev/null || rc=$?; test "$rc" -eq 1;
     python3 -c 'import json,sys; f=json.load(open(sys.argv[1])); n=sorted(x["target"] for x in f["findings"] if x["rule"] == "nodes");
     assert n == ["libvirt+node://ao02/system/svc-a", "libvirt+node://ao02/system/svc-b"], f' "${WORK}/n.json"
@@ -48,7 +55,7 @@ tasks:
   depends_on: [findings]
   command: >-
     set -e;
-    sed -i -e '/name: svc-b/ s#ao02#ao01#g' -e 's#labels: {class: lab}#labels: {class: lab, lab: anna}#' "${WORK}/inv.yaml";
+    sed -i -e '/name: svc-b/ s#ao02#ao01#g' -e 's#labels: {class: service}#labels: {class: service, service: svc}#' -e 's#labels: {class: lab}#labels: {class: lab, lab: anna}#' "${WORK}/inv.yaml";
     aoex invt import findings --file "${WORK}/inv.yaml" --name estate 2> /dev/null;
     aoex invt check classes 2> "${WORK}/c.err";
     grep -q '^INVT1012I no class finding: 3 VM(s), 1 container(s) checked' "${WORK}/c.err"

@@ -50,12 +50,14 @@ topic: inventory
 | libvirt | `virsh -c <uri> list --all --name`, `domstate`, `dumpxml` | `invt.collect.libvirt`, `invt.collect.libvirt-uri` |
 | Podman, rootless | `podman ps --all --format json` as the account | `invt.collect.podman` |
 | Podman, rootful | `sudo -n <podman> ps --all --format json` (the node's read-only sudoers rule `/etc/sudoers.d/ao-vcft-podman-ro`) or the rootful socket | `invt.collect.system-podman` |
-| security | the sudoers, `ss -Htlnu`, `firewall-cmd` queries | `invt.collect.security` |
+| security | the sudoers (the files, else `sudo -n` the node's read helper), `ss -Htlnu`, `firewall-cmd` queries | `invt.collect.security`, `invt.collect.sudoers-helper` |
 
 - Every collector is on by default and can be switched off.
 - A VM's labels are vvft's labels in the domain's `<metadata>` (namespace `https://aomation.de/ns/vvft/1`): they stay with the VM.
 - A collector that cannot read makes its platform `unreached` with the tool's reason.
 - A listing on a node not collected yet reads that node now, without storing it.
+- Every node collects itself every 5 minutes: the card `collect` carries the schedule `invt-collect`, fired by each node's workflow engine as its service account ([`schedules.md`](schedules.md)).
+- Every listing says each node's collection age (`collected`); a collection older than 3 × invt.collect.interval is stale: its node's rows carry `stale: true` and the listing says it (INVT1015W).
 
 ## The imports
 
@@ -76,13 +78,25 @@ topic: inventory
 |---|---|---|
 | `lab` | a user's lab VM or container | an owner (`lab=<owner>`) |
 | `test` | a provider test lab | an owner |
-| `service` | what AO delivers or runs for the estate | only on the nodes `invt.class.service.nodes` allows (`!ao02`: never on the public front door); the service VMs spread over the nodes (`invt.class.service.spread`) |
+| `service` | what AO delivers or runs for the estate | only on the nodes `invt.class.service.nodes` allows (`!ao02`: never on the public front door); the service VMs spread over the nodes (`invt.class.service.spread`); each service placed on a second node (rule `single-node`) |
 | `infra` | AO's own infrastructure: Ceph, the login cluster, Pomerium, RustFS | read only: its rows offer no act (`invt.class.infra.acts`) |
 
 - A row's class: its label `class=`, else its platform's, else `lab` for a lab row, else (a container) the class its name or image is recognised as (`invt.class.<class>.match`), else none.
 - `class=none` on a row says it has none.
 - A lab row: `lab=<owner>` on the row or its platform, `env=lab` with `owner=`, a user's own rootless Podman.
-- `check classes` names every row that breaks its class's rules.
+- `check classes` names every row that breaks its class's rules, each finding a WARN or a FAIL.
+
+| Rule | Finding | Severity |
+|---|---|---|
+| `owner` | a lab or test row without an owner | WARN |
+| `nodes` | a service row on a node `invt.class.service.nodes` does not allow | WARN |
+| `spread` | every service VM of the estate on one node | WARN |
+| `single-node` | a service with no placement on another node | WARN; FAIL on a node of `invt.class.service.single-node-fail` (`ao02`) |
+| `read-only` | an infra container that offers acts | WARN |
+
+- A service's placements are its VMs labelled with the same `service=<name>` (vvft's labels, a disc tag, an import); a VM without the label is a service of its own, so a lone service VM is a `single-node` finding until a second placement on another node carries the same label.
+- A VM whose node is not known (an import without it) is no placement finding.
+- `invt.class.service.spread any` switches off `spread` and `single-node`.
 
 ## The actions
 

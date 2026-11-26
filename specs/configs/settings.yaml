@@ -103,6 +103,46 @@ settings:
       firewall zone (firewall-cmd). false = the security table says
       "not collected" for the node.
     applies: [next-command]
+  - key: invt.collect.interval
+    group: connections
+    scope: estate
+    store: env-file
+    file: config/invt/invt.env
+    env: AO_INVT_COLLECT_INTERVAL
+    label: collect interval
+    type: string
+    default: 5m
+    help: >-
+      How often every node collects itself (`aoex invt collect node`, fired by
+      the workflow engine on each node through the shipped schedule
+      invt-collect): a duration — 300 (seconds), 90s, 5m, 1h, 1h30m. The
+      tables say each node's collection age; a node whose collection is older
+      than 3 × the interval is stale (its rows marked, INVT1015W). A value
+      that does not hold counts as 5m. The engine's schedule says when it
+      fires: set both (`aoex wfen schedule define invt-collect --calendar
+      'every 10m'` with 10m here).
+    examples:
+      - { value: 5m, gives: "collected every 5 minutes, stale after 15" }
+      - { value: 15m, gives: "stale after 45 minutes (with the schedule every 15m)" }
+    applies: [next-command]
+  - key: invt.collect.sudoers-helper
+    group: security
+    scope: estate
+    store: env-file
+    file: config/invt/invt.env
+    env: AO_INVT_SUDOERS_HELPER
+    label: sudoers read helper
+    type: path
+    default: /usr/local/libexec/ao-invt-sudoers-read
+    help: >-
+      The node's root-owned read-only helper `collect` runs as `sudo -n
+      <helper>` when the sudoers (/etc/sudoers, /etc/sudoers.d) are not
+      readable by the account it runs as. The node kit installs it with its
+      sudoers drop-in /etc/sudoers.d/ao-invt-sudoers-ro (op/ao
+      fleet/nodes/install/invt-sudoers-ro.sh); the drop-in allows exactly this
+      helper, without arguments. Missing or refused: the sudo cell is
+      unknown with the hint. Empty = no helper.
+    applies: [next-command]
   - key: invt.class.service.nodes
     group: resources
     scope: estate
@@ -128,12 +168,31 @@ settings:
     label: service spread
     type: enum
     values:
-      - { value: nodes, meaning: "the service VMs run on more than one node: all on one node is a finding" }
-      - { value: any, meaning: "no spread rule" }
+      - { value: nodes, meaning: "the service VMs run on more than one node: all on one node is a finding, and so is each service with no placement on another node (single-node)" }
+      - { value: any, meaning: "no spread rule, no single-node rule" }
     default: nodes
     help: >-
       Whether the service VMs of the estate must spread over the nodes — a
       node's maintenance or loss must not take them all.
+    applies: [next-command]
+  - key: invt.class.service.single-node-fail
+    group: resources
+    scope: estate
+    store: env-file
+    file: config/invt/invt.env
+    env: AO_INVT_CLASS_SERVICE_SINGLE_NODE_FAIL
+    label: service on one node — fail on
+    type: string
+    default: ao02
+    help: >-
+      The nodes, comma-separated, on which a service VM with no placement on
+      another node is a FAIL finding of `check classes` (rule single-node);
+      on every other node it is a WARN. A service's placements are the VMs
+      labelled with the same `service=<name>` (a VM without the label is a
+      service of its own). Empty = WARN on every node.
+    examples:
+      - { value: ao02, gives: "a service VM on ao02 alone fails, elsewhere it warns" }
+      - { value: "", gives: "a warning on every node" }
     applies: [next-command]
   - key: invt.class.infra.acts
     group: resources

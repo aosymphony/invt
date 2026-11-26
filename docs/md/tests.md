@@ -13,10 +13,10 @@ The gate `check-command-tests` reads the same model; the rules are in [`command-
 
 | suite | where | tests |
 |---|---|---|
-| CLI scenarios | `specs/test/cli/scenarios.tab` | 6 cases in 6 scenario files |
+| CLI scenarios | `specs/test/cli/scenarios.tab` | 8 cases in 8 scenario files |
 | CLI scenarios, tier single | `specs/test/cli/scenarios.tab` | 3 |
-| CLI scenarios, tier single-fake | `specs/test/cli/scenarios.tab` | 3 |
-| unit tests | `#[test]` in the crates' `src/` | 39 |
+| CLI scenarios, tier single-fake | `specs/test/cli/scenarios.tab` | 5 |
+| unit tests | `#[test]` in the crates' `src/` | 45 |
 | integration tests | `#[test]` in the crates' `tests/` | 0 |
 
 ### Rust tests per crate
@@ -24,11 +24,11 @@ The gate `check-command-tests` reads the same model; the rules are in [`command-
 | crate | unit | integration | ignored |
 |---|---|---|---|
 | `aoex-invt` | 4 | 0 | 0 |
-| `invt-lib` | 35 | 0 | 0 |
+| `invt-lib` | 41 | 0 | 0 |
 
 ## 2. The commands and their tests
 
-9 commands; 7 have every test kind their class requires.
+10 commands; 8 have every test kind their class requires.
 One row per command and test: the kind, the test, what it proves.
 A scenario with cases names them; `exit` in the check column means only the exit code is checked, `asserted` that the outcome is.
 `<family>:<scenario>` is a scenario of another family that calls the command.
@@ -36,31 +36,36 @@ A scenario with cases names them; `exit` in the check column means only the exit
 
 | command | kind | test | check | what it proves |
 |---|---|---|---|---|
-| `check classes` | cli | `check-classes` | asserted | invt check classes — two service VMs on ao02 alone and a lab VM without an owner are findings (exit 1, INVT1011W per finding) |
+| `check classes` | cli | `check-classes` | asserted | invt check classes — two service VMs on ao02 alone and a lab VM without an owner are findings (exit 1, INVT1011W per warning) |
 | `check classes` | unit | `aoex-invt` `the_catalog_has_every_message_the_command_emits` | test | the catalog has every message the command emits |
 | `check classes` | unit | `invt-lib` `a_service_vm_never_only_on_one_node_nor_on_a_node_it_may_not_run_on` | test | a service vm never only on one node nor on a node it may not run on |
+| `check classes` | unit | `invt-lib` `a_service_without_a_second_placement_warns_and_fails_on_the_fail_nodes` | test | a service without a second placement warns and fails on the fail nodes |
 | `check classes` | unit | `invt-lib` `infra_containers_are_read_only` | test | infra containers are read only |
+| `collect` | cli | `collect-node` | asserted | invt collect node + list vms/containers/platforms — the node's libvirt and Podman (rootful through the read-only sudo rule) read by stand-ins, only reads called |
+| `collect` | unit | `invt-lib` `the_collect_card_fires_by_its_schedule_at_the_default_interval` | test | the collect card fires by its schedule at the default interval |
 | `collect node` | cli | `collect-node` | asserted | invt collect node + list vms/containers/platforms — the node's libvirt and Podman (rootful through the read-only sudo rule) read by stand-ins, only reads called |
+| `collect node` | cli | `collected-age` | exit | invt list vms/security — each node's collection age against invt.collect.interval (default 5m): a collection 20 minutes old is stale after 15 (rows stale, INVT1015W), fresh with the interval 10m |
 | `collect node` | cli | `estate-store` | exit | invt collect node on n1 and n2 into one estate store, list vms from either shows both |
 | `collect node` | cli | `security-table` | exit | invt list security — sudo NOPASSWD ALL flagged, ports against the public zone (open and listening, behind the firewall, opened with nothing listening) |
+| `collect node` | cli | `sudoers-helper` | exit | invt collect node + list security — sudoers not readable, read through the node's helper (sudo -n <helper>, no arguments): NOPASSWD ALL flagged, via said, visudo verdict kept |
 | `collect node` | unit | `invt-lib` `libvirt_reads_every_domain_read_only` | test | libvirt reads every domain read only |
 | `collect node` | unit | `invt-lib` `libvirt_not_there_is_an_unreached_platform` | test | libvirt not there is an unreached platform |
 | `collect node` | unit | `invt-lib` `podman_rootless_and_rootful_through_the_sudoers_rule` | test | podman rootless and rootful through the sudoers rule |
 | `collect node` | unit | `invt-lib` `podman_refused_is_said_and_off_is_not_read` | test | podman refused is said and off is not read |
 | `collect node` | unit | `invt-lib` `a_collection_with_every_collector_off_reads_nothing` | test | a collection with every collector off reads nothing |
 | `collect node` | unit | `invt-lib` `unreadable_sudoers_are_unknown_with_the_reason` | test | unreadable sudoers are unknown with the reason |
-| `collect node` | unit | 2 more in `invt-lib` | test | |
+| `collect node` | unit | 5 more in `invt-lib` | test | |
 | `collect node` | integration | `estate-store` | exit | invt collect node on n1 and n2 into one estate store, list vms from either shows both |
 | `get policy` | — | — | — | excluded by the test plan |
 | `import findings` | cli | `actions-needs` | exit | invt list vms/containers — only invt installed: the tables are there, each row {family, needs: true, hint: aoex install <fam>} |
-| `import findings` | cli | `check-classes` | exit | invt check classes — two service VMs on ao02 alone and a lab VM without an owner are findings (exit 1, INVT1011W per finding) |
+| `import findings` | cli | `check-classes` | exit | invt check classes — two service VMs on ao02 alone and a lab VM without an owner are findings (exit 1, INVT1011W per warning) |
 | `import findings` | cli | `import-findings` | asserted | invt import findings + list platforms/vms/containers — disc findings (vCenter, Docker host) and a vvft export imported |
 | `import findings` | unit | `invt-lib` `disc_findings_become_platforms_vms_and_containers` | test | disc findings become platforms vms and containers |
 | `import findings` | unit | `invt-lib` `the_families_exports_are_read_as_they_list` | test | the families exports are read as they list |
 | `import findings` | unit | `invt-lib` `invt_shape_and_a_wrong_format` | test | invt shape and a wrong format |
 | `import findings` | integration | `import-findings` | asserted | invt import findings + list platforms/vms/containers — disc findings (vCenter, Docker host) and a vvft export imported |
 | `list containers` | cli | `actions-needs` | asserted | invt list vms/containers — only invt installed: the tables are there, each row {family, needs: true, hint: aoex install <fam>} |
-| `list containers` | cli | `check-classes` | asserted | invt check classes — two service VMs on ao02 alone and a lab VM without an owner are findings (exit 1, INVT1011W per finding) |
+| `list containers` | cli | `check-classes` | asserted | invt check classes — two service VMs on ao02 alone and a lab VM without an owner are findings (exit 1, INVT1011W per warning) |
 | `list containers` | cli | `collect-node` | asserted | invt collect node + list vms/containers/platforms — the node's libvirt and Podman (rootful through the read-only sudo rule) read by stand-ins, only reads called |
 | `list containers` | unit | `invt-lib` `a_read_only_row_offers_reads_only` | test | a read only row offers reads only |
 | `list containers` | unit | `invt-lib` `a_class_is_the_rows_then_the_platforms_then_lab_then_recognised` | test | a class is the rows then the platforms then lab then recognised |
@@ -73,7 +78,9 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `list platforms` | unit | `invt-lib` `the_families_registries_are_read_as_they_stand` | test | the families registries are read as they stand |
 | `list platforms` | integration | `estate-store` | asserted | invt collect node on n1 and n2 into one estate store, list vms from either shows both |
 | `list platforms` | integration | `import-findings` | asserted | invt import findings + list platforms/vms/containers — disc findings (vCenter, Docker host) and a vvft export imported |
+| `list security` | cli | `collected-age` | asserted | invt list vms/security — each node's collection age against invt.collect.interval (default 5m): a collection 20 minutes old is stale after 15 (rows stale, INVT1015W), fresh with the interval 10m |
 | `list security` | cli | `security-table` | asserted | invt list security — sudo NOPASSWD ALL flagged, ports against the public zone (open and listening, behind the firewall, opened with nothing listening) |
+| `list security` | cli | `sudoers-helper` | asserted | invt collect node + list security — sudoers not readable, read through the node's helper (sudo -n <helper>, no arguments): NOPASSWD ALL flagged, via said, visudo verdict kept |
 | `list security` | unit | `invt-lib` `sudoers_with_includes_flag_nopasswd_all` | test | sudoers with includes flag nopasswd all |
 | `list security` | unit | `invt-lib` `ports_against_the_zone` | test | ports against the zone |
 | `list security` | unit | `invt-lib` `no_firewall_means_every_outside_listener_is_reachable` | test | no firewall means every outside listener is reachable |
@@ -81,6 +88,7 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `list security` | unit | `invt-lib` `a_containers_published_ports_against_its_nodes_zone` | test | a containers published ports against its nodes zone |
 | `list vms` | cli | `actions-needs` | asserted | invt list vms/containers — only invt installed: the tables are there, each row {family, needs: true, hint: aoex install <fam>} |
 | `list vms` | cli | `collect-node` | asserted | invt collect node + list vms/containers/platforms — the node's libvirt and Podman (rootful through the read-only sudo rule) read by stand-ins, only reads called |
+| `list vms` | cli | `collected-age` | asserted | invt list vms/security — each node's collection age against invt.collect.interval (default 5m): a collection 20 minutes old is stale after 15 (rows stale, INVT1015W), fresh with the interval 10m |
 | `list vms` | cli | `estate-store` | asserted | invt collect node on n1 and n2 into one estate store, list vms from either shows both |
 | `list vms` | cli | `import-findings` | asserted | invt import findings + list platforms/vms/containers — disc findings (vCenter, Docker host) and a vvft export imported |
 | `list vms` | unit | `aoex-invt` `filters_take_empty_for_every_row_and_none_for_the_rows_without` | test | filters take empty for every row and none for the rows without |
@@ -89,7 +97,7 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `list vms` | unit | `invt-lib` `a_missing_family_is_one_needs_entry_with_its_install_hint` | test | a missing family is one needs entry with its install hint |
 | `list vms` | unit | `invt-lib` `the_lab_and_its_owner` | test | the lab and its owner |
 | `list vms` | unit | `invt-lib` `the_merge_keeps_the_best_source_of_a_row` | test | the merge keeps the best source of a row |
-| `list vms` | unit | 2 more in `invt-lib` | test | |
+| `list vms` | unit | 3 more in `invt-lib` | test | |
 | `list vms` | integration | `estate-store` | asserted | invt collect node on n1 and n2 into one estate store, list vms from either shows both |
 | `list vms` | integration | `import-findings` | asserted | invt import findings + list platforms/vms/containers — disc findings (vCenter, Docker host) and a vvft export imported |
 | `set policy` | — | — | — | excluded by the test plan |

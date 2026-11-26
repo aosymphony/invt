@@ -143,6 +143,41 @@ pub struct Node {
     pub source: String,
 }
 
+/// HOW OLD EACH NODE'S COLLECTION IS, against the collect interval: per
+/// collected node `{node, collected, age_s, age, stale}` — stale when older
+/// than 3 × the interval (`interval_s`), or when its time does not read.
+pub fn collected_ages(
+    nodes: &[Node],
+    now: chrono::DateTime<chrono::Utc>,
+    interval_s: u64,
+) -> Vec<serde_json::Value> {
+    let stale_after = interval_s.saturating_mul(STALE_FACTOR);
+    nodes
+        .iter()
+        .filter(|n| !n.collected.is_empty())
+        .map(|n| {
+            let age = chrono::DateTime::parse_from_rfc3339(&n.collected)
+                .ok()
+                .map(|t| (now - t.with_timezone(&chrono::Utc)).num_seconds().max(0) as u64);
+            serde_json::json!({
+                "node": n.node,
+                "collected": n.collected,
+                "age_s": age,
+                "age": age.map(crate::settings::say_secs).unwrap_or_else(|| "unknown".into()),
+                "stale": age.is_none_or(|a| a > stale_after),
+            })
+        })
+        .collect()
+}
+
+/// [`collected_ages`] now.
+pub fn collected_ages_now(nodes: &[Node], interval_s: u64) -> Vec<serde_json::Value> {
+    collected_ages(nodes, chrono::Utc::now(), interval_s)
+}
+
+/// A collection older than this many intervals is stale.
+pub const STALE_FACTOR: u64 = 3;
+
 /// What one source contributes: a node's collection, an import, a
 /// family's registry read as it stands.
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
@@ -420,5 +455,45 @@ mod tests {
                 && !running("shut off")
                 && !running("exited")
         );
+    }
+
+    // tests: list vms
+    #[test]
+    fn a_collection_older_than_three_intervals_is_stale() {
+        let now = chrono::DateTime::parse_from_rfc3339("2026-11-26T21:00:00Z")
+            .unwrap()
+            .with_timezone(&chrono::Utc);
+        let n = |node: &str, at: &str| Node {
+            node: node.into(),
+            collected: at.into(),
+            ..Node::default()
+        };
+        let a = collected_ages(
+            &[
+                n("ao01", "2026-11-26T20:58:00Z"),
+                n("ao02", "2026-11-26T20:44:00Z"),
+                n("ao03", "2026-11-26T20:45:00Z"),
+                n("ao04", "t1"),
+                n("ao05", ""),
+            ],
+            now,
+            300,
+        );
+        let got: Vec<(&str, &str, bool)> = a
+            .iter()
+            .map(|x| {
+                (
+                    x["node"].as_str().unwrap(),
+                    x["age"].as_str().unwrap(),
+                    x["stale"].as_bool().unwrap(),
+                )
+            })
+            .collect();
+        assert_eq!(
+            got,
+            vec![("ao01", "2m", false), ("ao02", "16m", true), ("ao03", "15m", false), ("ao04", "unknown", true)],
+            "15 min is 3 × 5 min, still fresh; a time that does not read is stale; never collected is no row"
+        );
+        assert_eq!(a[1]["age_s"], 960);
     }
 }

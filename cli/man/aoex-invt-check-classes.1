@@ -8,7 +8,7 @@ aoex\-invt\-check\-classes \- Every VM and container held to its class\*(Aqs rul
 .SH DESCRIPTION
 Every VM and container held to its class\*(Aqs rules: owners, the nodes a service may run on, service VMs never on one node alone, infra containers read only.
 .PP
-The rules: a lab or test row has an owner (lab=<owner>); a service row runs only where invt.class.service.nodes allows (`!ao02`); the service VMs spread over the nodes (invt.class.service.spread); an infra container offers no act (invt.class.infra.acts none). Each finding is said; exit 0 none, 1 findings, 3 the store does not hold.
+The rules: a lab or test row has an owner (lab=<owner>); a service row runs only where invt.class.service.nodes allows (`!ao02`); the service VMs spread over the nodes (invt.class.service.spread); each service has a placement on a second node (single\-node — its VMs are those labelled service=<name>, a VM without it a service of its own: WARN, FAIL on a node of invt.class.service.single\-node\-fail, ao02); an infra container offers no act (invt.class.infra.acts none). Each finding is said with its severity (WARN, FAIL); exit 0 none, 1 findings, 3 the store does not hold.
 .SH OPTIONS
 .TP
 \fB\-\-json\fR

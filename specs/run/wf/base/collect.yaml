@@ -1,0 +1,44 @@
+# AO workflow template — invt/collect
+#
+# THE COLLECTOR OF THIS NODE (USER 11-26: "every 5 minutes on every node"):
+# one pass of `aoex invt collect node` — the node's libvirt, its Podman
+# (rootless and rootful) and its security state into the inventory's store
+# (invt/collected/<node>.yaml, written whole), read only on the node.
+# SUBCOMMAND is the first field: `node` is the one thing collect collects.
+name: collect
+# hand-written and atomic: one step, the compiled command itself — the verb
+# stays compiled (a card of kind atomic makes no verb composable)
+kind: atomic
+# it observes and keeps what it sees
+group: survey
+description: |-
+  This node's collectors into the store: libvirt, Podman (rootless and rootful), the node's security state — read only on the node; every 5 minutes on every node by its own schedule
+runner: shell
+# WHEN IT RUNS ON ITS OWN: the card carries its own schedule. Each node's
+# workflow engine fires `aoex invt collect node` by the schedule invt-collect
+# (specs/run/schedules/invt-collect.yaml, every 5 minutes) as its service
+# account, never stacking on a run of it still queued or running.
+# `activate: true`: shipped activated — the engine switches it on in the live
+# schedule map once after the install (`aoex wfen schedule map disable
+# invt.collect@invt-collect --space live` switches it off for good);
+# `enabled: false` here switches it off.
+scheduled:
+  schedule: invt-collect
+  parameters:
+    subcommand: node
+  enabled: true
+  activate: true
+variables:
+  SUBCOMMAND: 'node'           # node — what collect collects
+  WORKFLOW: 'wfen'             # wfen | queue — the workflow engine that runs this card
+  WORKLOAD: 'wlen'             # wlen | slurm — the workload engine that places its work
+  DRY_RUN: 'false'             # true = read, say what would be written, write nothing — true | false
+  JSON: 'false'                # JSON instead of lines — true | false
+  TIME_LIMIT: ''               # the step's time limit (90s, 30m, 2h); empty = none — wlen ends the step at it
+  MEMORY_LIMIT: ''             # the step's memory limit (512MiB, 8GiB); empty = none
+tasks:
+- name: collect
+  # ONE PLAIN COMMAND (user-ruled 2026-10-21); an empty value is "not given".
+  command: >-
+    aoex invt collect "${SUBCOMMAND}" --dry-run "${DRY_RUN}" --json "${JSON}"
+  constraints: {time: '${TIME_LIMIT}', memory: '${MEMORY_LIMIT}'}

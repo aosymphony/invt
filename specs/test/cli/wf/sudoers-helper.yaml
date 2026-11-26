@@ -1,0 +1,65 @@
+# AO workflow — scenario: sudoers-helper
+#
+# THE SUDOERS THROUGH THE NODE'S READ HELPER: the account that collects may
+# not read the sudoers (here: a sudoers file that is not there), so the
+# collector runs the node's root-owned helper through its narrow sudo rule
+# (`sudo -n <helper>`, no arguments). The shipped helper
+# (specs/deploy/host/ao-invt-sudoers-read) runs under the sudo stand-in as
+# the test's own account against the fixture sudoers (its test mode); the
+# sudo cell reads them — NOPASSWD ALL flagged, how they were read said. A
+# helper that is not installed and a sudo that refuses it leave the cell
+# unknown with the reason and the install hint; the helper refuses an
+# argument.
+name: sudoers-helper
+description: |-
+  Scenario: invt collect node + list security — sudoers not readable, read through the node's helper (sudo -n <helper>, no arguments): NOPASSWD ALL flagged, via said, visudo verdict kept; no helper installed or sudo refusing = unknown with the reason and the hint (invt-sudoers-ro.sh); the helper takes no arguments (exit 2).
+runner: shell
+variables:
+  WORK: ''      # the scratch for the captures. Required.
+  FIXTURES: ''  # the committed fixtures (standins/, estate/). Required.
+sandbox:
+  env:
+    WORK: $CASE_TMP/work
+    AO_HOME: $CASE_TMP/appl
+    AO_DATA: $CASE_TMP/data
+    AO_NODE: n1
+    AO_INVT_ESTATE_STORE: none
+    AO_INVT_COLLECT_LIBVIRT: 'false'
+    AO_INVT_COLLECT_PODMAN: 'false'
+    INVT_FIX: $CASE_TMP/estate
+    INVT_FIX_LOG: $CASE_TMP/work/calls.log
+    AO_INVT_SUDOERS: $CASE_TMP/estate/not-readable/sudoers
+    AO_INVT_SUDOERS_HELPER: $CASE_TMP/libexec/ao-invt-sudoers-read
+    AO_INVT_SUDOERS_READ_MAIN: $CASE_TMP/estate/sudoers
+tier: single-fake
+audience: quick
+tasks:
+- name: through-the-helper
+  command: >-
+    set -e; mkdir -p "${WORK}" "$INVT_FIX" "$AO_HOME/invt" "$(dirname "$AO_INVT_SUDOERS_HELPER")"; cp -r "${FIXTURES}/estate/." "$INVT_FIX/"; export PATH="${FIXTURES}/standins:$PATH";
+    cp "${FIXTURES}/../../../deploy/host/ao-invt-sudoers-read" "$AO_INVT_SUDOERS_HELPER"; chmod 0755 "$AO_INVT_SUDOERS_HELPER";
+    aoex invt collect node 2> /dev/null;
+    grep -qx "sudo -n $AO_INVT_SUDOERS_HELPER" "$INVT_FIX_LOG";
+    aoex invt list security --kind node --json > "${WORK}/h.json";
+    python3 -c 'import json,sys,os; s=json.load(open(sys.argv[1]))["rows"][0]["sudo"];
+    assert s["state"] == "flagged" and s["nopasswd_all"] == ["aoadm"], s;
+    assert s["via"] == "sudo -n " + os.environ["AO_INVT_SUDOERS_HELPER"], s;
+    assert s["visudo"] != "", s;
+    assert "NOPASSWD ALL: aoadm" in s["text"], s' "${WORK}/h.json";
+    rc=0; "$AO_INVT_SUDOERS_HELPER" --all > /dev/null 2> "${WORK}/arg.err" || rc=$?; test "$rc" -eq 2; grep -q 'takes no arguments' "${WORK}/arg.err"
+- name: no-helper-or-refused
+  depends_on: [through-the-helper]
+  command: >-
+    set -e; export PATH="${FIXTURES}/standins:$PATH";
+    AO_INVT_SUDOERS_HELPER="${WORK}/nowhere/ao-invt-sudoers-read" aoex invt collect node 2> /dev/null;
+    aoex invt list security --kind node --json > "${WORK}/n.json";
+    python3 -c 'import json,sys; s=json.load(open(sys.argv[1]))["rows"][0]["sudo"];
+    assert s["state"] == "unknown", s;
+    assert "no read helper" in s["text"] and "invt-sudoers-ro.sh --apply" in s["text"], s' "${WORK}/n.json";
+    touch "$INVT_FIX/sudo-refuse"; aoex invt collect node 2> /dev/null;
+    aoex invt list security --kind node --json > "${WORK}/r.json";
+    python3 -c 'import json,sys; s=json.load(open(sys.argv[1]))["rows"][0]["sudo"];
+    assert s["state"] == "unknown" and "a password is required" in s["text"] and "/etc/sudoers.d/ao-invt-sudoers-ro" in s["text"], s' "${WORK}/r.json"
+edges:
+- from: through-the-helper
+  to: no-helper-or-refused

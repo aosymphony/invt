@@ -214,9 +214,13 @@ enum CheckCmd {
     ///
     /// The rules: a lab or test row has an owner (lab=<owner>); a service
     /// row runs only where invt.class.service.nodes allows (`!ao02`); the
-    /// service VMs spread over the nodes (invt.class.service.spread); an
-    /// infra container offers no act (invt.class.infra.acts none). Each
-    /// finding is said; exit 0 none, 1 findings, 3 the store does not hold.
+    /// service VMs spread over the nodes (invt.class.service.spread); each
+    /// service has a placement on a second node (single-node — its VMs are
+    /// those labelled service=<name>, a VM without it a service of its own:
+    /// WARN, FAIL on a node of invt.class.service.single-node-fail, ao02);
+    /// an infra container offers no act (invt.class.infra.acts none). Each
+    /// finding is said with its severity (WARN, FAIL); exit 0 none, 1
+    /// findings, 3 the store does not hold.
     #[command(
         after_long_help = "Examples:\n  aoex invt check classes\n  aoex invt check classes --json"
     )]
@@ -334,6 +338,22 @@ struct Ctx {
     installed: Option<Vec<String>>,
     inv: Inventory,
     not_collected: Vec<String>,
+    /// each collected node's age against the interval (`collected_ages`)
+    ages: Vec<Value>,
+    interval_s: u64,
+}
+
+impl Ctx {
+    /// Is this node's collection stale?
+    fn stale(&self, node: &str) -> bool {
+        self.ages
+            .iter()
+            .any(|a| a["node"] == node && a["stale"] == true)
+    }
+    /// What every list answer carries about the collections' ages.
+    fn freshness(&self) -> Value {
+        json!({ "collected": self.ages, "interval_s": self.interval_s, "stale_after_s": self.interval_s * invt_lib::model::STALE_FACTOR })
+    }
 }
 
 fn ctx(read_here: bool) -> Result<Ctx, Fail> {
@@ -379,12 +399,29 @@ fn ctx(read_here: bool) -> Result<Ctx, Fail> {
         .filter(|n| !inv.nodes.iter().any(|x| &x.node == n))
         .collect();
     let installed = installed_families(&roots.home);
+    let interval_s = settings.duration_secs("invt.collect.interval", 300);
+    let ages = invt_lib::model::collected_ages_now(&inv.nodes, interval_s);
+    for a in ages.iter().filter(|a| a["stale"] == true) {
+        say(
+            1015,
+            &[
+                ("node", &cell(a, "node")),
+                ("age", &cell(a, "age")),
+                (
+                    "stale",
+                    &invt_lib::settings::say_secs(interval_s * invt_lib::model::STALE_FACTOR),
+                ),
+            ],
+        );
+    }
     Ok(Ctx {
         roots,
         settings,
         installed,
         inv,
         not_collected,
+        ages,
+        interval_s,
     })
 }
 
@@ -430,6 +467,14 @@ fn actions_text(a: &[Value]) -> String {
     have.join(", ")
 }
 
+/// `a` with the fields of `b` added.
+fn with(mut a: Value, b: Value) -> Value {
+    if let (Some(m), Value::Object(add)) = (a.as_object_mut(), b) {
+        m.extend(add);
+    }
+    a
+}
+
 fn print(json_out: bool, v: &Value, text: &str) {
     if json_out {
         println!("{}", serde_json::to_string_pretty(v).unwrap_or_default());
@@ -451,6 +496,7 @@ fn vm_rows(c: &Ctx) -> Vec<Value> {
                 r[f] = k[f].clone();
             }
             r["kind"] = json!("vm");
+            r["stale"] = json!(c.stale(&v.node));
             r["owner"] = json!(k["lab_owner"]
                 .as_str()
                 .map(str::to_string)
@@ -485,6 +531,7 @@ fn container_rows(c: &Ctx) -> Vec<Value> {
                 r[f] = k[f].clone();
             }
             r["kind"] = json!("container");
+            r["stale"] = json!(c.stale(&x.node));
             r["read_only"] = json!(k["acts"] == "none");
             r["owner"] = json!(k["lab_owner"]
                 .as_str()
@@ -539,7 +586,7 @@ fn run(cli: Cli) -> Result<ExitCode, Fail> {
             let f = classes::findings(&rows, &c.settings);
             for x in &f {
                 say(
-                    1011,
+                    if x["severity"] == "fail" { 1016 } else { 1011 },
                     &[
                         (
                             "target",
@@ -557,16 +604,24 @@ fn run(cli: Cli) -> Result<ExitCode, Fail> {
                 c.inv.vms.len().to_string(),
                 c.inv.containers.len().to_string(),
             );
+            let (warn, fail) = classes::counts(&f);
             if f.is_empty() {
                 say(1012, &[("vms", &nv), ("containers", &nc)]);
             } else {
                 say(1010, &[("count", &f.len().to_string())]);
             }
+            if fail > 0 {
+                say(
+                    1017,
+                    &[("fail", &fail.to_string()), ("warn", &warn.to_string())],
+                );
+            }
             let text = table::table(
-                &["TARGET", "CLASS", "NODE", "RULE", "FINDING"],
+                &["SEVERITY", "TARGET", "CLASS", "NODE", "RULE", "FINDING"],
                 &f.iter()
                     .map(|x| {
                         vec![
+                            cell(x, "severity").to_uppercase(),
                             cell(x, "target"),
                             cell(x, "class"),
                             cell(x, "node"),
@@ -578,7 +633,7 @@ fn run(cli: Cli) -> Result<ExitCode, Fail> {
             );
             print(
                 j,
-                &json!({ "findings": f, "checked": { "vms": c.inv.vms.len(), "containers": c.inv.containers.len() } }),
+                &json!({ "findings": f, "warn": warn, "fail": fail, "checked": { "vms": c.inv.vms.len(), "containers": c.inv.containers.len() } }),
                 if f.is_empty() { "" } else { &text },
             );
             Ok(ExitCode::from(if f.is_empty() { 0 } else { 1 }))
@@ -816,7 +871,10 @@ fn list(cmd: ListCmd) -> Result<ExitCode, Fail> {
             );
             print(
                 j,
-                &json!({ "vms": rows, "unreached": unreached, "not_collected": c.not_collected }),
+                &with(
+                    json!({ "vms": rows, "unreached": unreached, "not_collected": c.not_collected }),
+                    c.freshness(),
+                ),
                 &text,
             );
             Ok(ExitCode::SUCCESS)
@@ -890,7 +948,10 @@ fn list(cmd: ListCmd) -> Result<ExitCode, Fail> {
             );
             print(
                 j,
-                &json!({ "containers": rows, "unreached": unreached, "not_collected": c.not_collected }),
+                &with(
+                    json!({ "containers": rows, "unreached": unreached, "not_collected": c.not_collected }),
+                    c.freshness(),
+                ),
                 &text,
             );
             Ok(ExitCode::SUCCESS)
@@ -964,7 +1025,10 @@ fn list(cmd: ListCmd) -> Result<ExitCode, Fail> {
             );
             print(
                 j,
-                &json!({ "platforms": rows, "not_collected": c.not_collected }),
+                &with(
+                    json!({ "platforms": rows, "not_collected": c.not_collected }),
+                    c.freshness(),
+                ),
                 &text,
             );
             Ok(ExitCode::SUCCESS)
@@ -990,6 +1054,7 @@ fn list(cmd: ListCmd) -> Result<ExitCode, Fail> {
             for r in rows.iter_mut() {
                 let k = cell(r, "kind");
                 r["actions"] = json!(actions::for_security(&c.installed, &k, r));
+                r["stale"] = json!(c.stale(&cell(r, "node")));
             }
             let t = |r: &Value, k: &str| r[k]["text"].as_str().unwrap_or("").to_string();
             let text = table::table(
@@ -1023,7 +1088,10 @@ fn list(cmd: ListCmd) -> Result<ExitCode, Fail> {
             );
             print(
                 j,
-                &json!({ "rows": rows, "not_collected": c.not_collected }),
+                &with(
+                    json!({ "rows": rows, "not_collected": c.not_collected }),
+                    c.freshness(),
+                ),
                 &text,
             );
             Ok(ExitCode::SUCCESS)

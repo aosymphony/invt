@@ -1,14 +1,17 @@
 #!/usr/bin/env bash
-# collect node.sh — standalone shell form of ../../../specs/run/wf/atomic/collect.node.yaml.
+# collect.sh — standalone shell form of ../../../specs/run/wf/base/collect.yaml.
 # This node's collectors into the store: libvirt, Podman (rootless and
-# rootful), the node's security state — read only on the node
+# rootful), the node's security state — read only on the node; every 5
+# minutes on every node by its own schedule
 # 1 step(s).
-# Optional (--flag, or environment variable): --workflow, --workload,
-# --dry-run, --json, --time-limit, --memory-limit
+# Optional (--flag, or environment variable): --subcommand,
+# --workflow, --workload, --dry-run, --json, --time-limit, --memory-
+# limit
 # Generated from the wfen workflow by ao/gen-wf-scripts.py — edit the yaml.
 
 set -euo pipefail
 
+SUBCOMMAND="${SUBCOMMAND:-node}"
 WORKFLOW="${WORKFLOW:-wfen}"
 WORKLOAD="${WORKLOAD:-wlen}"
 DRY_RUN="${DRY_RUN:-false}"
@@ -18,6 +21,7 @@ MEMORY_LIMIT="${MEMORY_LIMIT:-}"
 
 while [ $# -gt 0 ]; do
   case "$1" in
+    --subcommand) SUBCOMMAND="$2"; shift 2 ;;
     --workflow) WORKFLOW="$2"; shift 2 ;;
     --workload) WORKLOAD="$2"; shift 2 ;;
     --dry-run) DRY_RUN="$2"; shift 2 ;;
@@ -31,7 +35,7 @@ done
 
 log() { printf '[%s] %s\n' "$(date -u +%FT%TZ)" "$*" >&2; }
 
-log "Step 1/1: node"
-${TIME_LIMIT:+timeout ${TIME_LIMIT}} aoex invt collect node --dry-run "${DRY_RUN}" --json "${JSON}"
+log "Step 1/1: collect"
+${TIME_LIMIT:+timeout ${TIME_LIMIT}} aoex invt collect "${SUBCOMMAND}" --dry-run "${DRY_RUN}" --json "${JSON}"
 
-log "collect node complete."
+log "collect complete."

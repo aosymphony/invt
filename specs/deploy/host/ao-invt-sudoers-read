@@ -1,0 +1,73 @@
+#!/bin/bash
+# ao-invt-sudoers-read — THE NODE'S SUDOERS, READ ONLY, FOR THE INVENTORY.
+#
+# Installed root-owned (0755) as /usr/local/libexec/ao-invt-sudoers-read by
+# the node kit (op/ao fleet/nodes/install/invt-sudoers-ro.sh), together with
+# the sudoers drop-in /etc/sudoers.d/ao-invt-sudoers-ro that allows the
+# application owner exactly this program, WITHOUT ARGUMENTS (`""` in the
+# rule), NOPASSWD. invt's collector runs it as `sudo -n <this>` when the
+# account it runs as cannot read /etc/sudoers (aoex invt collect node).
+#
+# It changes nothing and takes no arguments. It prints:
+#   ao-invt-sudoers-read 1           the format's version
+#   visudo: ok | failed <why> | not found   `visudo -c -q -f /etc/sudoers`
+#   === file <path>                  each file sudo reads, from /etc/sudoers
+#   | <line>                         through its include directives
+#                                    (@includedir/#includedir: the files with
+#                                    no `.` in the name and no trailing `~`;
+#                                    @include/#include), each line prefixed
+# Exit 0; 2 an argument given.
+#
+# TEST MODE: run by an account other than root, AO_INVT_SUDOERS_READ_MAIN
+# names another main file (a test's fixture). Root ignores it: under sudo
+# nothing of the caller's environment chooses what root reads.
+set -u
+PATH=/usr/sbin:/usr/bin:/sbin:/bin
+export PATH
+[ "$#" -eq 0 ] || { echo "ao-invt-sudoers-read takes no arguments" >&2; exit 2; }
+main=/etc/sudoers
+if [ "$(id -u)" != 0 ] && [ -n "${AO_INVT_SUDOERS_READ_MAIN:-}" ]; then
+    main="$AO_INVT_SUDOERS_READ_MAIN"
+fi
+
+echo "ao-invt-sudoers-read 1"
+if command -v visudo >/dev/null 2>&1; then
+    if why="$(visudo -c -q -f "$main" 2>&1)"; then
+        echo "visudo: ok"
+    else
+        echo "visudo: failed $(printf '%s' "$why" | tr '\n' ' ' | sed 's/ *$//')"
+    fi
+else
+    echo "visudo: not found"
+fi
+
+base="$(dirname "$main")"
+queue=("$main")
+declare -A seen=()
+while [ "${#queue[@]}" -gt 0 ]; do
+    f="${queue[0]}"
+    queue=("${queue[@]:1}")
+    [ -n "${seen[$f]:-}" ] && continue
+    seen[$f]=1
+    [ -f "$f" ] && [ -r "$f" ] || continue
+    echo "=== file $f"
+    while IFS= read -r line || [ -n "$line" ]; do
+        printf '| %s\n' "$line"
+    done < "$f"
+    # the include directives of this file (a relative path is the main file's directory's)
+    while read -r kw p _; do
+        case "$p" in /*) ;; "") continue ;; *) p="$base/$p" ;; esac
+        case "$kw" in
+            @includedir|'#includedir')
+                [ -d "$p" ] || continue
+                for g in "$p"/*; do
+                    n="${g##*/}"
+                    case "$n" in *.*|*~) continue ;; esac
+                    [ -f "$g" ] && queue+=("$g")
+                done ;;
+            @include|'#include')
+                queue+=("$p") ;;
+        esac
+    done < <(grep -E '^[[:space:]]*[@#]include(dir)?[[:space:]]' "$f" 2>/dev/null)
+done
+exit 0

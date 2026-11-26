@@ -52,6 +52,15 @@ messages:
   1014:
     severity: E
     text: "--class {value}: a class is lab, test, service, infra or none"
+  1015:
+    severity: W
+    text: "{node}: collected {age} ago — stale (older than {stale}, 3 × invt.collect.interval); is `aoex invt collect node` firing there (schedule invt-collect, `aoex wfen schedule list`)?"
+  1016:
+    severity: E
+    text: "{target} [{class}] FAIL {finding}"
+  1017:
+    severity: E
+    text: "{fail} class finding(s) FAIL, {warn} warn"
 
   # ── the shared policy command (ao-clap policy-lib; block 8000-8099 in
   # every family) ─────────────────────────────────────────────────

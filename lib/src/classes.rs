@@ -5,7 +5,7 @@
 //! |---|---|---|
 //! | `lab` | a user's lab VM or container | an owner (`lab=<owner>`) |
 //! | `test` | a provider test lab | an owner |
-//! | `service` | what AO delivers or runs for the estate | spread over the nodes, never only on one node, only on the nodes invt.class.service.nodes allows (`!ao02`: never on the public front door) |
+//! | `service` | what AO delivers or runs for the estate | spread over the nodes; each service placed on a second node (`service=<name>` names its placements; one node alone: WARN, FAIL on invt.class.service.single-node-fail, ao02); only on the nodes invt.class.service.nodes allows (`!ao02`: never on the public front door) |
 //! | `infra` | AO's own infrastructure (Ceph, the login cluster, Pomerium …) | read only: its rows offer no act (invt.class.infra.acts) |
 //!
 //! A row's class is its label `class=<class>`, else its platform's, else
@@ -166,15 +166,28 @@ pub fn acts(s: &Settings, class: Option<&str>) -> String {
     }
 }
 
-/// THE FINDINGS over the rows (`kind`, `uri`, `class`, `node`, `lab_owner`):
-/// a lab or test row without an owner; a service row on a node the class
-/// may not run on; every service VM on one node alone; infra containers
-/// that are not read only.
+/// One service's VMs (URI, name) and the nodes they run on.
+type Placements = (Vec<(String, String)>, BTreeSet<String>);
+
+/// THE FINDINGS over the rows (`kind`, `uri`, `name`, `class`, `node`,
+/// `lab_owner`, `labels`), each with its `severity` — `warn` or `fail`:
+///
+/// | rule | finding | severity |
+/// |---|---|---|
+/// | `owner` | a lab or test row without an owner | warn |
+/// | `nodes` | a service row on a node the class may not run on | warn |
+/// | `spread` | every service VM of the estate on one node | warn |
+/// | `single-node` | a service with no placement on another node: its VMs (the same `service=<name>` label; a VM without one is a service of its own) all on one node | warn; fail on a node of invt.class.service.single-node-fail (ao02) |
+/// | `read-only` | an infra container that offers acts | warn |
 pub fn findings(rows: &[Value], s: &Settings) -> Vec<Value> {
     let mut out = Vec::new();
     let (only, never) = nodes_rule(s, "service");
+    let spread = s.get("invt.class.service.spread") != "any";
+    let fail_on = s.list("invt.class.service.single-node-fail");
     let mut svc_nodes: BTreeSet<String> = BTreeSet::new();
     let mut svc_vms = 0;
+    // a service's placements: service name → (its VMs, their nodes)
+    let mut services: BTreeMap<String, Placements> = BTreeMap::new();
     for r in rows {
         let Some(c) = r["class"].as_str() else {
             continue;
@@ -183,7 +196,7 @@ pub fn findings(rows: &[Value], s: &Settings) -> Vec<Value> {
         let uri = r["uri"].as_str().unwrap_or("");
         let node = r["node"].as_str().unwrap_or("");
         let mut say = |rule: &str, what: String| {
-            out.push(json!({ "kind": kind, "target": uri, "class": c, "node": node, "rule": rule, "finding": what }))
+            out.push(json!({ "kind": kind, "target": uri, "class": c, "node": node, "rule": rule, "severity": "warn", "finding": what }))
         };
         if matches!(c, "lab" | "test") && r["lab_owner"].as_str().is_none_or(str::is_empty) {
             say(
@@ -203,20 +216,58 @@ pub fn findings(rows: &[Value], s: &Settings) -> Vec<Value> {
             if kind == "vm" {
                 svc_vms += 1;
                 svc_nodes.insert(node.to_string());
+                if !node.is_empty() {
+                    let name = r["labels"]["service"]
+                        .as_str()
+                        .map(str::trim)
+                        .filter(|x| !x.is_empty())
+                        .map(|x| format!("service:{x}"))
+                        .unwrap_or_else(|| format!("vm:{uri}"));
+                    let e = services.entry(name).or_default();
+                    e.0.push((
+                        uri.to_string(),
+                        r["name"].as_str().unwrap_or(uri).to_string(),
+                    ));
+                    e.1.insert(node.to_string());
+                }
             }
         }
         if c == "infra" && kind == "container" && acts(s, Some("infra")) != "none" {
             say("read-only", format!("an infra container offers acts ({}) — infra containers are read only (invt.class.infra.acts none)", acts(s, Some("infra"))));
         }
     }
-    if s.get("invt.class.service.spread") != "any" && svc_vms > 1 && svc_nodes.len() == 1 {
+    if spread && svc_vms > 1 && svc_nodes.len() == 1 {
         let n = svc_nodes.into_iter().next().unwrap_or_default();
-        out.push(json!({ "kind": "vm", "target": "", "class": "service", "node": n, "rule": "spread", "finding": format!("every service VM runs on {n} alone — spread them over the nodes (a node's maintenance or loss takes them all)") }));
-    } else if s.get("invt.class.service.spread") != "any" && svc_vms == 1 {
-        let n = svc_nodes.into_iter().next().unwrap_or_default();
-        out.push(json!({ "kind": "vm", "target": "", "class": "service", "node": n, "rule": "spread", "finding": format!("the estate's one service VM runs on {n} alone — a second on another node keeps the service through {n}'s maintenance or loss") }));
+        out.push(json!({ "kind": "vm", "target": "", "class": "service", "node": n, "rule": "spread", "severity": "warn", "finding": format!("every service VM runs on {n} alone — spread them over the nodes (a node's maintenance or loss takes them all)") }));
+    }
+    if spread {
+        for (key, (vms, nodes)) in services {
+            if nodes.len() != 1 {
+                continue;
+            }
+            let n = nodes.into_iter().next().unwrap_or_default();
+            let fail = fail_on.contains(&n);
+            let what = match key.strip_prefix("service:") {
+                Some(svc) => format!("service {svc} runs on {n} only ({} VM(s)) — no placement on another node", vms.len()),
+                None => format!("service VM {} runs on {n} only — no second placement on another node (label the placements service=<name>)", vms[0].1),
+            };
+            let tail = if fail {
+                format!("; FAIL on {n} (invt.class.service.single-node-fail)")
+            } else {
+                String::new()
+            };
+            for (uri, _) in &vms {
+                out.push(json!({ "kind": "vm", "target": uri, "class": "service", "node": n, "rule": "single-node", "severity": if fail { "fail" } else { "warn" }, "finding": format!("{what}{tail}") }));
+            }
+        }
     }
     out
+}
+
+/// The findings counted by severity: (warn, fail).
+pub fn counts(f: &[Value]) -> (usize, usize) {
+    let fail = f.iter().filter(|x| x["severity"] == "fail").count();
+    (f.len() - fail, fail)
 }
 
 /// The class-related fields of the inventory's rows, by URI: class, lab,
@@ -374,27 +425,101 @@ mod tests {
         ];
         let f = findings(&rows, &s);
         let rules: Vec<&str> = f.iter().map(|x| x["rule"].as_str().unwrap()).collect();
-        assert_eq!(rules, vec!["nodes", "nodes", "owner", "spread"], "{f:?}");
+        assert_eq!(
+            rules,
+            vec![
+                "nodes",
+                "nodes",
+                "owner",
+                "spread",
+                "single-node",
+                "single-node"
+            ],
+            "{f:?}"
+        );
         assert!(f[3]["finding"].as_str().unwrap().contains("ao02 alone"));
         let s = st(&[("invt.class.service.nodes", "ao01,ao03")]);
         let f = findings(
-            &[
-                row("vm", "a", "service", "ao01", None),
-                row("vm", "b", "service", "ao03", None),
-            ],
+            &[svc("a", "ao01", Some("web")), svc("b", "ao03", Some("web"))],
             &s,
         );
-        assert!(f.is_empty(), "{f:?}");
+        assert!(
+            f.is_empty(),
+            "two placements of one service on two nodes: {f:?}"
+        );
         let f = findings(&[row("vm", "a", "service", "ao02", None)], &st(&[]));
         assert_eq!(
-            f[0]["rule"], "spread",
-            "one service VM alone on one node is a finding too"
+            (f.len(), &f[0]["rule"]),
+            (1, &json!("single-node")),
+            "one service VM alone on one node is a finding too: {f:?}"
         );
         assert!(findings(
             &[row("vm", "a", "service", "ao02", None)],
             &st(&[("invt.class.service.spread", "any")])
         )
         .is_empty());
+    }
+
+    fn svc(uri: &str, node: &str, service: Option<&str>) -> Value {
+        let mut r = row("vm", uri, "service", node, None);
+        r["name"] = json!(uri);
+        if let Some(x) = service {
+            r["labels"] = json!({ "service": x });
+        }
+        r
+    }
+
+    // tests: check classes
+    #[test]
+    fn a_service_without_a_second_placement_warns_and_fails_on_the_fail_nodes() {
+        let rows = vec![
+            svc("web-1", "ao01", Some("web")),
+            svc("web-2", "ao03", Some("web")),
+            svc("db-1", "ao01", Some("db")),
+            svc("db-2", "ao01", Some("db")),
+            svc("solo", "ao03", None),
+            svc("front", "ao02", None),
+        ];
+        let f = findings(&rows, &st(&[]));
+        let got: Vec<(&str, &str, &str)> = f
+            .iter()
+            .map(|x| {
+                (
+                    x["rule"].as_str().unwrap(),
+                    x["target"].as_str().unwrap(),
+                    x["severity"].as_str().unwrap(),
+                )
+            })
+            .collect();
+        assert_eq!(
+            got,
+            vec![
+                ("single-node", "db-1", "warn"),
+                ("single-node", "db-2", "warn"),
+                ("single-node", "front", "fail"),
+                ("single-node", "solo", "warn"),
+            ],
+            "web is placed on two nodes; db twice but on ao01 alone; front on ao02 (the default fail node): {f:?}"
+        );
+        assert!(f[0]["finding"]
+            .as_str()
+            .unwrap()
+            .contains("service db runs on ao01 only (2 VM(s))"));
+        assert!(f[2]["finding"]
+            .as_str()
+            .unwrap()
+            .contains("FAIL on ao02 (invt.class.service.single-node-fail)"));
+        assert_eq!(counts(&f), (3, 1));
+        // the fail nodes are a setting: none = a warning everywhere, ao03 fails solo
+        let f = findings(&rows, &st(&[("invt.class.service.single-node-fail", "")]));
+        assert_eq!(counts(&f), (4, 0));
+        let f = findings(
+            &rows,
+            &st(&[("invt.class.service.single-node-fail", "ao03, ao02")]),
+        );
+        assert_eq!(counts(&f), (2, 2));
+        // a VM with no node said (an import) is no placement finding
+        assert!(findings(&[svc("x", "", None)], &st(&[])).is_empty());
     }
 
     // tests: check classes

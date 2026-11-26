@@ -36,7 +36,20 @@ topic: security
 
 - Every account and group with a rule; NOPASSWD ALL flagged (also through a command alias of ALL).
 - `#includedir` / `@includedir` are followed; a file with a `.` or ending in `~` is skipped, as sudo does.
-- The sudoers are root's to read: a collection by another account says `unknown` with the reason.
+- The sudoers are root's to read: a collection by another account reads them through the node's read helper (below); without it the cell says `unknown` with the reason and how to install the helper.
+
+### sudo through the read helper
+
+| Part | Where | What |
+|---|---|---|
+| the helper | `/usr/local/libexec/ao-invt-sudoers-read` (root:root 0755; source `specs/deploy/host/ao-invt-sudoers-read`) | takes no arguments, changes nothing; prints `ao-invt-sudoers-read 1`, `visudo: ok` (or what `visudo -c` refused), then every file sudo reads from `/etc/sudoers` through its include directives, each line prefixed `\| ` |
+| the rule | `/etc/sudoers.d/ao-invt-sudoers-ro` (root:root 0440) | `aoadm ALL=(root) NOPASSWD: /usr/local/libexec/ao-invt-sudoers-read ""` — exactly the helper, `""` = no arguments allowed |
+| the install | op/ao `fleet/nodes/install/invt-sudoers-ro.sh` | dry run by default, `--apply` as root; the rule is checked with `visudo -cf` before it is put in place, then the whole sudoers with `visudo -c` |
+
+- The collector runs `sudo -n <helper>` (invt.collect.sudoers-helper) only when the files are not readable by its account.
+- The cell says how the sudoers were read (`via`) and visudo's verdict when it is not `ok`.
+- No helper on the node: `unknown — … no read helper … — install the node kit's read-only helper …`; sudo refusing it (no drop-in): `unknown` with sudo's words and the same hint.
+- The helper never takes a path or a pattern: nothing the caller passes chooses what root reads (no `cat` with wildcards).
 
 ### ports
 
