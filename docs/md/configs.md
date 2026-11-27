@@ -23,7 +23,8 @@ topic: configs
 | `invt.collect.system-podman` | `AO_INVT_SYSTEM_PODMAN` | `sudo` | the rootful Podman, for `collect` and for vcft on the node: `sudo` (the read-only sudoers rule), `socket`, `off` |
 | `invt.collect.security` | `AO_INVT_COLLECT_SECURITY` | true | read the sudoers, the listening ports, the firewall zone |
 | `invt.collect.interval` | `AO_INVT_COLLECT_INTERVAL` | `5m` | how often every node collects itself (a duration: `300`, `90s`, `5m`, `1h`, `1h30m`); a collection older than 3 × it is stale; the schedule `invt-collect` fires at it ([`schedules.md`](schedules.md)) |
-| `invt.collect.sudoers-helper` | `AO_INVT_SUDOERS_HELPER` | `/usr/local/libexec/ao-invt-sudoers-read` | the node's read-only sudoers helper run as `sudo -n <helper>` when the sudoers are not readable; empty = none ([`security.md`](security.md#sudo-through-the-read-helper)) |
+| `invt.collect.sudoers-helper` | `AO_INVT_SUDOERS_HELPER` | `/usr/local/libexec/ao-invt-sudoers-read` | the node's read-only sudoers helper whose published answer is read when the sudoers are not readable (a login shell may still run `sudo -n <helper>`); empty = none ([`security.md`](security.md#sudo-through-the-read-helper)) |
+| `invt.collect.readings` | `AO_INVT_READINGS` | `/run/ao-read` | where the node publishes the helper's answer (`<helper's name>.out`, the kit's root unit + timer); one older than 20 minutes is not taken |
 
 ## The classes
 
@@ -38,7 +39,7 @@ topic: configs
 | `invt.class.service.spread` | `AO_INVT_CLASS_SERVICE_SPREAD` | `nodes` | the service VMs spread over the nodes, each service placed on a second node; `any` = neither rule |
 | `invt.class.service.single-node-fail` | `AO_INVT_CLASS_SERVICE_SINGLE_NODE_FAIL` | `ao02` | the nodes (comma-separated) where a service with no placement on another node is a FAIL; elsewhere a WARN; empty = WARN everywhere |
 | `invt.class.infra.acts` | `AO_INVT_CLASS_INFRA_ACTS` | `none` | what an infra row offers: none (read only), restart, all |
-| `invt.class.infra.match` | `AO_INVT_CLASS_INFRA_MATCH` | Ceph, DAOS, Keycloak, Pomerium, RustFS, pg_auto_failover names and images | containers recognised as AO's infrastructure |
+| `invt.class.infra.match` | `AO_INVT_CLASS_INFRA_MATCH` | Ceph, Keycloak, Pomerium, RustFS, pg_auto_failover names and images | containers recognised as AO's infrastructure |
 | `invt.class.service.match` | `AO_INVT_CLASS_SERVICE_MATCH` | `ao-*` | containers recognised as a service |
 | `invt.class.test.match` | `AO_INVT_CLASS_TEST_MATCH` | kind and k3s nodes, `aodb-*` | containers recognised as a test lab |
 

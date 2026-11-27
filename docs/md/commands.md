@@ -95,7 +95,7 @@ aoex invt collect node [--dry-run] [--json]
 - A collector that cannot read makes its platform `unreached` with the tool's reason (INVT1006W).
 - `--dry-run`: what the collectors read and the file that would be written; nothing written (INVT8120I).
 - `--json`: `{node, file, dry_run, platforms, vms, containers, security, unreached}`.
-- The sudoers: the files when the account may read them, else the node's read helper through its narrow sudo rule (`sudo -n /usr/local/libexec/ao-invt-sudoers-read`, no arguments; [`security.md`](security.md#sudo-through-the-read-helper)).
+- The sudoers: the files when the account may read them, else the answer of the node's read helper as the node publishes it (`/run/ao-read/ao-invt-sudoers-read.out`, written by a root timer; the collector gets no privilege; [`security.md`](security.md#sudo-through-the-read-helper)).
 - **Every 5 minutes on every node:** the card `collect` carries its own schedule `invt-collect` (`every 5m`); each node's workflow engine fires it as its service account ([`schedules.md`](schedules.md)).
 
 ## import findings

@@ -3,10 +3,12 @@
 #
 # Installed root-owned (0755) as /usr/local/libexec/ao-invt-sudoers-read by
 # the node kit (op/ao fleet/nodes/install/invt-sudoers-ro.sh), together with
-# the sudoers drop-in /etc/sudoers.d/ao-invt-sudoers-ro that allows the
-# application owner exactly this program, WITHOUT ARGUMENTS (`""` in the
-# rule), NOPASSWD. invt's collector runs it as `sudo -n <this>` when the
-# account it runs as cannot read /etc/sudoers (aoex invt collect node).
+# the root unit ao-invt-sudoers-read.service and its timer, which PUBLISH this
+# program's answer as /run/ao-read/ao-invt-sudoers-read.out (0640
+# root:<the owner's group>). invt's collector reads the published answer
+# when the account it runs as cannot read /etc/sudoers (aoex invt collect
+# node) and gets no privilege: it runs under the engine's units
+# (NoNewPrivileges), where sudo cannot work.
 #
 # It changes nothing and takes no arguments. It prints:
 #   ao-invt-sudoers-read 1           the format's version
@@ -19,8 +21,8 @@
 # Exit 0; 2 an argument given.
 #
 # TEST MODE: run by an account other than root, AO_INVT_SUDOERS_READ_MAIN
-# names another main file (a test's fixture). Root ignores it: under sudo
-# nothing of the caller's environment chooses what root reads.
+# names another main file (a test's fixture). Root ignores it: nothing
+# of a caller's environment chooses what root reads.
 set -u
 PATH=/usr/sbin:/usr/bin:/sbin:/bin
 export PATH

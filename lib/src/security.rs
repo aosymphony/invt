@@ -5,7 +5,7 @@
 //! |---|---|---|
 //! | certificates | the cert family's inventory (`$AO_DATA/cert/inventory/*.json`): the records naming the row, their earliest expiry | `unknown — needs cert` |
 //! | secrets not in safe | the env and yaml files under `$AO_HOME/config` holding a secret-named key with a literal value (names only, never a value) — safe's rule | `unknown — needs safe` |
-//! | sudo | `/etc/sudoers` and `/etc/sudoers.d` (a node's collection; the files, else the node's root-owned read helper through `sudo -n`): who has rules, NOPASSWD ALL flagged | `unknown — <why not read>` and how to install the helper |
+//! | sudo | `/etc/sudoers` and `/etc/sudoers.d` (a node's collection; the files, else the answer of the node's root-owned read helper as the node publishes it, `/run/ao-read`): who has rules, NOPASSWD ALL flagged | `unknown — <why not read>` and how to install the helper |
 //! | ports | `ss -Htlnu` against the active firewalld zones (`firewall-cmd`): what listens and is open, what listens behind the firewall, what is open with nothing listening | `unknown — <why>` |
 //! | four eyes | user's requirements (`$AO_HOME/config/requirements.yaml`): production, the rules asking four eyes | `unknown — needs user` |
 //! | break-glass | the account store's `[break_glass]` (sealed, open, none) | `unknown — needs user` |
@@ -352,13 +352,49 @@ fn first_file(out: &str) -> Option<String> {
 pub const HELPER_HEADER: &str = "ao-invt-sudoers-read 1";
 
 /// The words that say how to get the sudoers read on the node.
-pub const HELPER_HINT: &str = "install the node kit's read-only helper and its sudoers drop-in (op/ao fleet/nodes/install/invt-sudoers-ro.sh --apply: /usr/local/libexec/ao-invt-sudoers-read, /etc/sudoers.d/ao-invt-sudoers-ro)";
+pub const HELPER_HINT: &str = "install the node kit's read-only helper and the root timer that publishes its answer (op/ao fleet/nodes/install/invt-sudoers-ro.sh --apply: /usr/local/libexec/ao-invt-sudoers-read, ao-invt-sudoers-read.timer, /run/ao-read/ao-invt-sudoers-read.out)";
+
+/// A published reading older than this is not the node's sudoers now (the
+/// kit's timer writes it every 5 minutes).
+pub const PUBLISHED_MAX_AGE_S: u64 = 1200;
+
+/// The helper's answer as the node publishes it (`<readings>/<the helper's
+/// file name>.out`, written by the kit's root unit): Ok(Some) a young one,
+/// Ok(None) none there, Err an old or unreadable one — said.
+pub fn published_reading(readings: &Path, helper: &str) -> Result<Option<(String, String)>, String> {
+    let Some(name) = Path::new(helper).file_name().and_then(|n| n.to_str()) else {
+        return Ok(None);
+    };
+    let file = readings.join(format!("{name}.out"));
+    let Ok(meta) = std::fs::metadata(&file) else {
+        return Ok(None);
+    };
+    let age = meta
+        .modified()
+        .ok()
+        .and_then(|m| std::time::SystemTime::now().duration_since(m).ok())
+        .unwrap_or_default()
+        .as_secs();
+    if age > PUBLISHED_MAX_AGE_S {
+        return Err(format!(
+            "the published reading {} is {age} s old (limit {PUBLISHED_MAX_AGE_S} s) — is {name}.timer running?",
+            file.display()
+        ));
+    }
+    match std::fs::read_to_string(&file) {
+        Ok(t) => Ok(Some((t, file.display().to_string()))),
+        Err(e) => Err(format!("the published reading {} does not read: {e}", file.display())),
+    }
+}
 
 /// A NODE'S SUDOERS, AS THE COLLECTOR READS THEM: the files when this
-/// account may read them; else the root-owned read helper through its
-/// narrow sudoers rule (`sudo -n <helper>`, no arguments); else unknown
-/// with the reason and the hint.
-pub fn read_node_sudoers(r: &dyn Runner, main: &Path, helper: &str) -> Sudo {
+/// account may read them; else the root-owned read helper's answer as the
+/// node publishes it (`readings`: the collector runs as a step of the
+/// engine, whose units have NoNewPrivileges — sudo cannot work there and
+/// the collector gets no privilege); else, for a login shell on a host
+/// with an older kit's sudoers rule, `sudo -n <helper>`; else unknown with
+/// the reason and the hint.
+pub fn read_node_sudoers(r: &dyn Runner, main: &Path, helper: &str, readings: &Path) -> Sudo {
     let direct = read_sudoers(main);
     if direct.state == "read" && direct.reason.is_empty() {
         return direct;
@@ -377,21 +413,15 @@ pub fn read_node_sudoers(r: &dyn Runner, main: &Path, helper: &str) -> Sudo {
             unknown(format!("{why} — {HELPER_HINT}"))
         };
     }
-    if !Path::new(helper).is_file() {
-        let r = format!("{why}; no read helper {helper} — {HELPER_HINT}");
-        return if direct.state == "read" {
-            Sudo {
-                reason: r,
-                ..direct
-            }
-        } else {
-            unknown(r)
-        };
-    }
-    let out = match r.run("sudo", &["-n", helper]) {
-        Ok(o) => o,
-        Err(e) => {
-            let r = format!("{why}; {e} — {HELPER_HINT}");
+    let (published, stale) = match published_reading(readings, helper) {
+        Ok(p) => (p, String::new()),
+        Err(e) => (None, format!("; {e}")),
+    };
+    let (out, via) = if let Some((text, file)) = published {
+        (text, file)
+    } else {
+        if !Path::new(helper).is_file() {
+            let r = format!("{why}{stale}; no read helper {helper} — {HELPER_HINT}");
             return if direct.state == "read" {
                 Sudo {
                     reason: r,
@@ -401,18 +431,32 @@ pub fn read_node_sudoers(r: &dyn Runner, main: &Path, helper: &str) -> Sudo {
                 unknown(r)
             };
         }
+        match r.run("sudo", &["-n", helper]) {
+            Ok(o) => (o, format!("sudo -n {helper}")),
+            Err(e) => {
+                let r = format!("{why}{stale}; {e} — {HELPER_HINT}");
+                return if direct.state == "read" {
+                    Sudo {
+                        reason: r,
+                        ..direct
+                    }
+                } else {
+                    unknown(r)
+                };
+            }
+        }
     };
     let (files, verdict) = match parse_helper(&out) {
         Ok(x) => x,
-        Err(e) => return unknown(format!("sudo -n {helper}: {e}")),
+        Err(e) => return unknown(format!("{via}: {e}")),
     };
     // the helper's main file is the first it printed (/etc/sudoers on a node)
     let Some(first) = first_file(&out) else {
-        return unknown(format!("sudo -n {helper}: no file printed ({verdict})"));
+        return unknown(format!("{via}: no file printed ({verdict})"));
     };
     let text = files.get(&first).cloned().unwrap_or_default();
     let mut s = sudoers_from(Path::new(&first), text, &Source::Helper(&files));
-    s.via = format!("sudo -n {helper}");
+    s.via = via;
     s.visudo = verdict;
     s
 }
@@ -559,10 +603,11 @@ pub fn collect_node(
     _roots: &Roots,
     at: &str,
     sudoers_helper: &str,
+    readings: &str,
 ) -> NodeSecurity {
     NodeSecurity {
         at: at.into(),
-        sudo: read_node_sudoers(r, &sudoers_path(), sudoers_helper),
+        sudo: read_node_sudoers(r, &sudoers_path(), sudoers_helper, Path::new(readings)),
         ports: ports(r),
     }
 }
@@ -1100,7 +1145,7 @@ mod tests {
         // the sudoers are not readable by the test's account: the helper
         // answers, its first file is its main file
         let main = d.path().join("no/sudoers");
-        let s = read_node_sudoers(&r, &main, &h);
+        let s = read_node_sudoers(&r, &main, &h, &d.path().join("readings"));
         assert_eq!(s.state, "read", "{s:?}");
         assert_eq!(s.via, format!("sudo -n {h}"));
         assert_eq!(s.visudo, "ok");
@@ -1127,6 +1172,7 @@ mod tests {
             &Fake::default().on(&format!("sudo -n {h}"), &bad),
             &main,
             &h,
+            &d.path().join("readings"),
         );
         assert!(
             sudo_cell(&s)["text"]
@@ -1139,11 +1185,46 @@ mod tests {
 
     // tests: collect node
     #[test]
+    fn the_published_reading_is_taken_without_sudo_and_an_old_one_is_said() {
+        let d = tempfile::tempdir().unwrap();
+        let main = d.path().join("no/sudoers");
+        let readings = d.path().join("ao-read");
+        std::fs::create_dir_all(&readings).unwrap();
+        let h = "/usr/local/libexec/ao-invt-sudoers-read";
+        let file = readings.join("ao-invt-sudoers-read.out");
+        std::fs::write(
+            &file,
+            format!("{HELPER_HEADER}\nvisudo: ok\n=== file /etc/sudoers\n| root ALL=(ALL) ALL\n| aoadm ALL=(ALL) NOPASSWD: ALL\n"),
+        )
+        .unwrap();
+        // the runner answers nothing: sudo is never asked (the engine's
+        // units have NoNewPrivileges — it could not work)
+        let s = read_node_sudoers(&Fake::default(), &main, h, &readings);
+        assert_eq!(s.state, "read", "{s:?}");
+        assert_eq!(s.via, file.display().to_string());
+        assert_eq!(s.nopasswd_all, vec!["aoadm"]);
+        // older than the limit: not taken; the reason names its age and the timer
+        let then = std::time::SystemTime::now() - std::time::Duration::from_secs(2 * PUBLISHED_MAX_AGE_S);
+        std::fs::File::options().write(true).open(&file).unwrap().set_modified(then).unwrap();
+        let s = read_node_sudoers(&Fake::default(), &main, h, &readings);
+        assert_eq!(s.state, "unknown");
+        assert!(
+            s.reason.contains("s old (limit 1200 s)") && s.reason.contains("ao-invt-sudoers-read.timer") && s.reason.contains(HELPER_HINT),
+            "{s:?}"
+        );
+        // an answer of another shape is refused, not misread
+        std::fs::write(&file, "root ALL=(ALL) ALL\n").unwrap();
+        let s = read_node_sudoers(&Fake::default(), &main, h, &readings);
+        assert!(s.state == "unknown" && s.reason.contains("does not start with"), "{s:?}");
+    }
+
+    // tests: collect node
+    #[test]
     fn no_helper_or_a_refusal_is_unknown_with_the_hint() {
         let d = tempfile::tempdir().unwrap();
         let main = d.path().join("no/sudoers");
         // no helper installed
-        let s = read_node_sudoers(&Fake::default(), &main, "/nonexistent/ao-invt-sudoers-read");
+        let s = read_node_sudoers(&Fake::default(), &main, "/nonexistent/ao-invt-sudoers-read", &d.path().join("readings"));
         assert_eq!(s.state, "unknown");
         let t = sudo_cell(&s)["text"].as_str().unwrap().to_string();
         assert!(
@@ -1159,25 +1240,25 @@ mod tests {
             &format!("sudo -n {h}"),
             &format!("sudo -n {h}: sudo: a password is required"),
         );
-        let s = read_node_sudoers(&r, &main, &h);
+        let s = read_node_sudoers(&r, &main, &h, &d.path().join("readings"));
         assert_eq!(s.state, "unknown");
         assert!(
             s.reason.contains("a password is required") && s.reason.contains(HELPER_HINT),
             "{s:?}"
         );
         // no helper configured: the hint alone
-        let s = read_node_sudoers(&Fake::default(), &main, "");
+        let s = read_node_sudoers(&Fake::default(), &main, "", &d.path().join("readings"));
         assert!(s.reason.ends_with(HELPER_HINT), "{s:?}");
         // an answer of another shape is refused, not misread
         let r = Fake::default().on(&format!("sudo -n {h}"), "root ALL=(ALL) ALL\n");
-        let s = read_node_sudoers(&r, &main, &h);
+        let s = read_node_sudoers(&r, &main, &h, &d.path().join("readings"));
         assert!(
             s.state == "unknown" && s.reason.contains("does not start with"),
             "{s:?}"
         );
         // readable files need no helper (and the runner is not asked)
         std::fs::write(d.path().join("sudoers"), "root ALL=(ALL) ALL\n").unwrap();
-        let s = read_node_sudoers(&Fake::default(), &d.path().join("sudoers"), &h);
+        let s = read_node_sudoers(&Fake::default(), &d.path().join("sudoers"), &h, &d.path().join("readings"));
         assert_eq!((s.state.as_str(), s.via.as_str()), ("read", ""));
     }
 

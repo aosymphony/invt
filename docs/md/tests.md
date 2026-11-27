@@ -16,7 +16,7 @@ The gate `check-command-tests` reads the same model; the rules are in [`command-
 | CLI scenarios | `specs/test/cli/scenarios.tab` | 9 cases in 9 scenario files |
 | CLI scenarios, tier single | `specs/test/cli/scenarios.tab` | 4 |
 | CLI scenarios, tier single-fake | `specs/test/cli/scenarios.tab` | 5 |
-| unit tests | `#[test]` in the crates' `src/` | 52 |
+| unit tests | `#[test]` in the crates' `src/` | 53 |
 | integration tests | `#[test]` in the crates' `tests/` | 0 |
 
 ### Rust tests per crate
@@ -24,7 +24,7 @@ The gate `check-command-tests` reads the same model; the rules are in [`command-
 | crate | unit | integration | ignored |
 |---|---|---|---|
 | `aoex-invt` | 4 | 0 | 0 |
-| `invt-lib` | 48 | 0 | 0 |
+| `invt-lib` | 49 | 0 | 0 |
 
 ## 2. The commands and their tests
 
@@ -56,7 +56,7 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `collect node` | unit | `invt-lib` `podman_refused_is_said_and_off_is_not_read` | test | podman refused is said and off is not read |
 | `collect node` | unit | `invt-lib` `a_collection_with_every_collector_off_reads_nothing` | test | a collection with every collector off reads nothing |
 | `collect node` | unit | `invt-lib` `unreadable_sudoers_are_unknown_with_the_reason` | test | unreadable sudoers are unknown with the reason |
-| `collect node` | unit | 6 more in `invt-lib` | test | |
+| `collect node` | unit | 7 more in `invt-lib` | test | |
 | `collect node` | integration | `estate-store` | exit | invt collect node on n1 and n2 into one estate store, list vms from either shows both |
 | `get policy` | — | — | — | excluded by the test plan |
 | `import findings` | cli | `actions-needs` | exit | invt list vms/containers — only invt installed: the tables are there, each row {family, needs: true, hint: aoex install <fam>} |
