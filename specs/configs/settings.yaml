@@ -383,7 +383,7 @@ settings:
     env: AO_INVT_CLASS_INFRA_MATCH
     label: infra names and images
     type: string
-    default: "ceph-*,daos*,kc-*,keycloak*,pomerium*,rustfs*,pgaf*,*/ceph/ceph*,*/daos*,*/keycloak*,*/pomerium*,*/rustfs*"
+    default: "ceph-*,kc-*,keycloak*,pomerium*,rustfs*,pgaf*,*/ceph/ceph*,*/keycloak*,*/pomerium*,*/rustfs*"
     help: >-
       The container names (a pattern without `/`) and image repositories (a
       pattern with `/`) recognised as AO's infrastructure where no label says
