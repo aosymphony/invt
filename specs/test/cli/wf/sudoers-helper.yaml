@@ -9,10 +9,14 @@
 # sudo cell reads them — NOPASSWD ALL flagged, how they were read said. A
 # helper that is not installed and a sudo that refuses it leave the cell
 # unknown with the reason and the install hint; the helper refuses an
-# argument.
+# argument. THE ENGINE'S WAY (its units have NoNewPrivileges, sudo cannot
+# work there): the node publishes the helper's answer
+# (<readings>/ao-invt-sudoers-read.out, the kit's root unit + timer) — a
+# young one is read without sudo (sudo still refusing), an old one leaves
+# the cell unknown with its age and the timer.
 name: sudoers-helper
 description: |-
-  Scenario: invt collect node + list security — sudoers not readable, read through the node's helper (sudo -n <helper>, no arguments): NOPASSWD ALL flagged, via said, visudo verdict kept; no helper installed or sudo refusing = unknown with the reason and the hint (invt-sudoers-ro.sh); the helper takes no arguments (exit 2).
+  Scenario: invt collect node + list security — sudoers not readable, read through the node's helper (sudo -n <helper>, no arguments): NOPASSWD ALL flagged, via said, visudo verdict kept; no helper installed or sudo refusing = unknown with the reason and the hint (invt-sudoers-ro.sh); the helper takes no arguments (exit 2); the node's published answer is read without sudo, an old one is unknown with its age.
 runner: shell
 variables:
   WORK: ''      # the scratch for the captures. Required.
@@ -31,6 +35,7 @@ sandbox:
     AO_INVT_SUDOERS: $CASE_TMP/estate/not-readable/sudoers
     AO_INVT_SUDOERS_HELPER: $CASE_TMP/libexec/ao-invt-sudoers-read
     AO_INVT_SUDOERS_READ_MAIN: $CASE_TMP/estate/sudoers
+    AO_INVT_READINGS: $CASE_TMP/work/readings
 tier: single-fake
 audience: quick
 tasks:
@@ -59,7 +64,23 @@ tasks:
     touch "$INVT_FIX/sudo-refuse"; aoex invt collect node 2> /dev/null;
     aoex invt list security --kind node --json > "${WORK}/r.json";
     python3 -c 'import json,sys; s=json.load(open(sys.argv[1]))["rows"][0]["sudo"];
-    assert s["state"] == "unknown" and "a password is required" in s["text"] and "/etc/sudoers.d/ao-invt-sudoers-ro" in s["text"], s' "${WORK}/r.json"
+    assert s["state"] == "unknown" and "a password is required" in s["text"] and "ao-invt-sudoers-read.timer" in s["text"], s' "${WORK}/r.json"
+- name: published-reading
+  depends_on: [no-helper-or-refused]
+  command: >-
+    set -e; export PATH="${FIXTURES}/standins:$PATH"; mkdir -p "$AO_INVT_READINGS";
+    "$AO_INVT_SUDOERS_HELPER" > "$AO_INVT_READINGS/ao-invt-sudoers-read.out";
+    aoex invt collect node 2> /dev/null;
+    aoex invt list security --kind node --json > "${WORK}/p.json";
+    python3 -c 'import json,sys,os; s=json.load(open(sys.argv[1]))["rows"][0]["sudo"];
+    assert s["state"] == "flagged" and s["nopasswd_all"] == ["aoadm"], s;
+    assert s["via"] == os.environ["AO_INVT_READINGS"] + "/ao-invt-sudoers-read.out", s' "${WORK}/p.json";
+    touch -d "2 hours ago" "$AO_INVT_READINGS/ao-invt-sudoers-read.out"; aoex invt collect node 2> /dev/null;
+    aoex invt list security --kind node --json > "${WORK}/o.json";
+    python3 -c 'import json,sys; s=json.load(open(sys.argv[1]))["rows"][0]["sudo"];
+    assert s["state"] == "unknown" and "s old (limit 1200 s)" in s["text"] and "ao-invt-sudoers-read.timer" in s["text"], s' "${WORK}/o.json"
 edges:
 - from: through-the-helper
   to: no-helper-or-refused
+- from: no-helper-or-refused
+  to: published-reading

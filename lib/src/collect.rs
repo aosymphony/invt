@@ -6,7 +6,7 @@
 //! | libvirt | `virsh -c <uri> list --all --name`, `dumpxml`, `domstate` | invt.collect.libvirt, invt.collect.libvirt-uri |
 //! | Podman, rootless | `podman ps --all --format json` as this account | invt.collect.podman |
 //! | Podman, rootful | `sudo -n <podman> ps --all --format json` (the node's read-only sudoers rule), or the rootful socket | invt.collect.system-podman |
-//! | security | the sudoers (the files, else `sudo -n <helper>`: the node's root-owned read helper), `ss -Htlnu`, `firewall-cmd` | invt.collect.security, invt.collect.sudoers-helper |
+//! | security | the sudoers (the files, else the answer of the node's root-owned read helper as the node publishes it), `ss -Htlnu`, `firewall-cmd` | invt.collect.security, invt.collect.sudoers-helper, invt.collect.readings |
 //!
 //! A collector that cannot read says so: its platform is a row with state
 //! `unreached` and the tool's reason — never silently missing.
@@ -380,6 +380,7 @@ pub fn collect(r: &dyn Runner, roots: &Roots, s: &Settings) -> Part {
             roots,
             &at,
             &s.get("invt.collect.sudoers-helper"),
+            &s.get("invt.collect.readings"),
         ));
     }
     part
