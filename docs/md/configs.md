@@ -23,7 +23,8 @@ topic: configs
 | `invt.collect.system-podman` | `AO_INVT_SYSTEM_PODMAN` | `sudo` | the rootful Podman, for `collect` and for vcft on the node: `sudo` (the read-only sudoers rule), `socket`, `off` |
 | `invt.collect.security` | `AO_INVT_COLLECT_SECURITY` | true | read the sudoers, the listening ports, the firewall zone |
 | `invt.collect.interval` | `AO_INVT_COLLECT_INTERVAL` | `5m` | how often every node collects itself (a duration: `300`, `90s`, `5m`, `1h`, `1h30m`); a collection older than 3 × it is stale; the schedule `invt-collect` fires at it ([`schedules.md`](schedules.md)) |
-| `invt.collect.sudoers-helper` | `AO_INVT_SUDOERS_HELPER` | `/usr/local/libexec/ao-invt-sudoers-read` | the node's read-only sudoers helper run as `sudo -n <helper>` when the sudoers are not readable; empty = none ([`security.md`](security.md#sudo-through-the-read-helper)) |
+| `invt.collect.sudoers-helper` | `AO_INVT_SUDOERS_HELPER` | `/usr/local/libexec/ao-invt-sudoers-read` | the node's read-only sudoers helper whose published answer is read when the sudoers are not readable (a login shell may still run `sudo -n <helper>`); empty = none ([`security.md`](security.md#sudo-through-the-read-helper)) |
+| `invt.collect.readings` | `AO_INVT_READINGS` | `/run/ao-read` | where the node publishes the helper's answer (`<helper's name>.out`, the kit's root unit + timer); one older than 20 minutes is not taken |
 
 ## The classes
 

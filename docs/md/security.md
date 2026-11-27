@@ -43,12 +43,15 @@ topic: security
 | Part | Where | What |
 |---|---|---|
 | the helper | `/usr/local/libexec/ao-invt-sudoers-read` (root:root 0755; source `specs/deploy/host/ao-invt-sudoers-read`) | takes no arguments, changes nothing; prints `ao-invt-sudoers-read 1`, `visudo: ok` (or what `visudo -c` refused), then every file sudo reads from `/etc/sudoers` through its include directives, each line prefixed `\| ` |
-| the rule | `/etc/sudoers.d/ao-invt-sudoers-ro` (root:root 0440) | `aoadm ALL=(root) NOPASSWD: /usr/local/libexec/ao-invt-sudoers-read ""` — exactly the helper, `""` = no arguments allowed |
-| the install | op/ao `fleet/nodes/install/invt-sudoers-ro.sh` | dry run by default, `--apply` as root; the rule is checked with `visudo -cf` before it is put in place, then the whole sudoers with `visudo -c` |
+| the publishing | `ao-invt-sudoers-read.service` (root, oneshot) from `ao-invt-sudoers-read.timer` (every 5 minutes) | runs the helper and writes its answer to `/run/ao-read/ao-invt-sudoers-read.out` (directory 0750, file 0640, `root:<the owner's group>`), renamed into place |
+| the install | op/ao `fleet/nodes/install/invt-sudoers-ro.sh` | dry run by default, `--apply` as root; it starts the first reading, shows that the owner reads it and removes the sudoers rule an older kit wrote |
 
-- The collector runs `sudo -n <helper>` (invt.collect.sudoers-helper) only when the files are not readable by its account.
+- The collector reads the published answer (invt.collect.readings) only when the files are not readable by its account.
+- The collector gets no privilege: it runs as a step of the engine, whose units have `NoNewPrivileges` — `sudo` cannot work there, and no sudoers rule exists for it.
+- A published answer older than 20 minutes is not taken: the cell is `unknown` with its age and the timer to look at.
+- A login shell on a host that still has an older kit's rule falls back to `sudo -n <helper>`.
 - The cell says how the sudoers were read (`via`) and visudo's verdict when it is not `ok`.
-- No helper on the node: `unknown — … no read helper … — install the node kit's read-only helper …`; sudo refusing it (no drop-in): `unknown` with sudo's words and the same hint.
+- No helper on the node: `unknown — … no read helper … — install the node kit's read-only helper …`; nothing published and sudo refusing it: `unknown` with sudo's words and the same hint.
 - The helper never takes a path or a pattern: nothing the caller passes chooses what root reads (no `cat` with wildcards).
 
 ### ports

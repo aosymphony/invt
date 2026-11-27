@@ -139,13 +139,33 @@ settings:
     type: path
     default: /usr/local/libexec/ao-invt-sudoers-read
     help: >-
-      The node's root-owned read-only helper `collect` runs as `sudo -n
-      <helper>` when the sudoers (/etc/sudoers, /etc/sudoers.d) are not
-      readable by the account it runs as. The node kit installs it with its
-      sudoers drop-in /etc/sudoers.d/ao-invt-sudoers-ro (op/ao
-      fleet/nodes/install/invt-sudoers-ro.sh); the drop-in allows exactly this
-      helper, without arguments. Missing or refused: the sudo cell is
-      unknown with the hint. Empty = no helper.
+      The node's root-owned read-only helper whose answer `collect` takes
+      when the sudoers (/etc/sudoers, /etc/sudoers.d) are not readable by the
+      account it runs as. The node kit installs it with a root unit and timer
+      that publish its answer (op/ao fleet/nodes/install/invt-sudoers-ro.sh;
+      invt.collect.readings): the collector runs as a step of the engine,
+      whose units have NoNewPrivileges, and gets no privilege. A login shell
+      on a host that still has an older kit's sudoers rule runs `sudo -n
+      <helper>`. Nothing published and no helper, or sudo refusing: the sudo
+      cell is unknown with the hint. Empty = no helper.
+    applies: [next-command]
+  - key: invt.collect.readings
+    group: security
+    scope: estate
+    store: env-file
+    file: config/invt/invt.env
+    env: AO_INVT_READINGS
+    label: published readings
+    type: path
+    default: /run/ao-read
+    help: >-
+      Where the node publishes its root-only readings: the node kit's root
+      unit ao-invt-sudoers-read.service (every 5 minutes, its timer) writes
+      the sudoers helper's answer there as <helper's name>.out, 0640
+      root:<the owner's group>. `collect` reads it; one older than 20
+      minutes is not taken and the sudo cell says its age and the timer.
+    examples:
+      - { value: /run/ao-read, gives: "the kit's directory" }
     applies: [next-command]
   - key: invt.class.service.nodes
     group: resources

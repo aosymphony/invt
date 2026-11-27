@@ -53,7 +53,7 @@ topic: inventory
 | libvirt | `virsh -c <uri> list --all --name`, `domstate`, `dumpxml` | `invt.collect.libvirt`, `invt.collect.libvirt-uri` |
 | Podman, rootless | `podman ps --all --format json` as the account | `invt.collect.podman` |
 | Podman, rootful | `sudo -n <podman> ps --all --format json` (the node's read-only sudoers rule `/etc/sudoers.d/ao-vcft-podman-ro`) or the rootful socket | `invt.collect.system-podman` |
-| security | the sudoers (the files, else `sudo -n` the node's read helper), `ss -Htlnu`, `firewall-cmd` queries | `invt.collect.security`, `invt.collect.sudoers-helper` |
+| security | the sudoers (the files, else the node's read helper's published answer), `ss -Htlnu`, `firewall-cmd` queries | `invt.collect.security`, `invt.collect.sudoers-helper`, `invt.collect.readings` |
 
 - Every collector is on by default and can be switched off.
 - A VM's labels are vvft's labels in the domain's `<metadata>` (namespace `https://aomation.de/ns/vvft/1`): they stay with the VM.
