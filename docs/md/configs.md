@@ -39,7 +39,7 @@ topic: configs
 | `invt.class.service.spread` | `AO_INVT_CLASS_SERVICE_SPREAD` | `nodes` | the service VMs spread over the nodes, each service placed on a second node; `any` = neither rule |
 | `invt.class.service.single-node-fail` | `AO_INVT_CLASS_SERVICE_SINGLE_NODE_FAIL` | `ao02` | the nodes (comma-separated) where a service with no placement on another node is a FAIL; elsewhere a WARN; empty = WARN everywhere |
 | `invt.class.infra.acts` | `AO_INVT_CLASS_INFRA_ACTS` | `none` | what an infra row offers: none (read only), restart, all |
-| `invt.class.infra.match` | `AO_INVT_CLASS_INFRA_MATCH` | Ceph, DAOS, Keycloak, Pomerium, RustFS, pg_auto_failover names and images | containers recognised as AO's infrastructure |
+| `invt.class.infra.match` | `AO_INVT_CLASS_INFRA_MATCH` | Ceph, Keycloak, Pomerium, RustFS, pg_auto_failover names and images | containers recognised as AO's infrastructure |
 | `invt.class.service.match` | `AO_INVT_CLASS_SERVICE_MATCH` | `ao-*` | containers recognised as a service |
 | `invt.class.test.match` | `AO_INVT_CLASS_TEST_MATCH` | kind and k3s nodes, `aodb-*` | containers recognised as a test lab |
 
