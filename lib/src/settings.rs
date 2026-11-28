@@ -213,19 +213,9 @@ pub struct Deprecated {
 
 /// An env file's `NAME=value` lines.
 fn env_file(path: &Path) -> BTreeMap<String, String> {
-    std::fs::read_to_string(path)
-        .unwrap_or_default()
-        .lines()
-        .map(str::trim)
-        .filter(|l| !l.is_empty() && !l.starts_with('#'))
-        .filter_map(|l| l.split_once('='))
-        .map(|(k, v)| {
-            (
-                k.trim().trim_start_matches("export ").trim().to_string(),
-                v.trim().trim_matches('"').trim_matches('\'').to_string(),
-            )
-        })
-        .collect()
+    // the fleet's one env dialect (fndn_prim::read: the last assignment wins,
+    // matched quotes only, `export `, an inline ` #` comment)
+    fndn_prim::read::read_env(&fndn_prim::read::Source::path(path), &fndn_prim::read::Opts::default()).ok().flatten().map(|m| (*m).clone().into_map()).unwrap_or_default()
 }
 
 /// The settings in force: the catalogue's defaults, the env file, the
