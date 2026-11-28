@@ -279,7 +279,7 @@ enum ImportCmd {
     )]
     Findings {
         /// The file (JSON or YAML).
-        #[arg(long, value_name = "FILE", required = true)]
+        #[arg(value_hint = clap::ValueHint::AnyPath, long, value_name = "FILE", required = true)]
         file: String,
         /// The format: auto, invt, disc, vvft, vcft.
         #[arg(long, value_enum, value_name = "FORMAT", default_value = "auto")]
@@ -314,7 +314,7 @@ enum ImportCmd {
         #[arg(long, value_enum, value_name = "FROM", required = true)]
         from: RegistryFamily,
         /// The old registry's file; empty = where the family kept it (the estate store's `<family>/platforms.yaml`, else under $AO_HOME).
-        #[arg(long, value_name = "FILE", default_value = "")]
+        #[arg(value_hint = clap::ValueHint::AnyPath, long, value_name = "FILE", default_value = "")]
         file: String,
         /// true = read the old registry, say what would be added, write nothing.
         #[arg(long = "dry-run", value_name = "DRY_RUN", num_args = 0..=1, default_missing_value = "true", action = clap::ArgAction::Set, default_value_t = false)]

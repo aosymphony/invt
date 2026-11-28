@@ -153,7 +153,7 @@ commands:
           file:
             help: |-
               The file (JSON or YAML)
-            type: string
+            type: path
             value: FILE
             required: true
           format:
@@ -228,7 +228,7 @@ commands:
               The old registry's file; empty = where the family kept
               it (the estate store's `<family>/platforms.yaml`, else
               under $AO_HOME)
-            type: string
+            type: path
             value: FILE
             default: ''
           dry-run:
