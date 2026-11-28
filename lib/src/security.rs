@@ -7,8 +7,8 @@
 //! | secrets not in safe | the env and yaml files under `$AO_HOME/config` holding a secret-named key with a literal value (names only, never a value) — safe's rule | `unknown — needs safe` |
 //! | sudo | `/etc/sudoers` and `/etc/sudoers.d` (a node's collection; the files, else the answer of the node's root-owned read helper as the node publishes it, `/run/ao-read`): who has rules, NOPASSWD ALL flagged | `unknown — <why not read>` and how to install the helper |
 //! | ports | `ss -Htlnu` against the active firewalld zones (`firewall-cmd`): what listens and is open, what listens behind the firewall, what is open with nothing listening | `unknown — <why>` |
-//! | four eyes | user's requirements (`$AO_HOME/config/requirements.yaml`): production, the rules asking four eyes | `unknown — needs user` |
-//! | break-glass | the account store's `[break_glass]` (sealed, open, none) | `unknown — needs user` |
+//! | four eyes | user's requirements (`requirements.yaml` beside the roles file, `$AO_HOME/config`), read as the router reads it (`user_lib::requirements::four_eyes_summary`): production, the rules asking four eyes | `unknown — needs user` |
+//! | break-glass | user's account store (`$AO_DATA/ao/users.toml`, `AO_USERS_FILE`) as `aoex user show break-glass` sees it (`user_lib::break_glass::view`): sealed, open, disabled, missing, none | `unknown — needs user` |
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
@@ -824,25 +824,20 @@ pub fn secrets(roots: &Roots, installed: &dyn Fn(&str) -> bool) -> Value {
 }
 
 /// The four eyes in force: user's requirements file (production, the rules
-/// asking four eyes) — the built-in rule on a production estate.
+/// asking four eyes) — the built-in rule on a production estate. Read as the
+/// router reads it ([`user_lib::requirements::four_eyes_summary`]); a file
+/// the router refuses is `unknown` with the reason (the router fails closed
+/// on it).
 pub fn four_eyes(roots: &Roots, installed: &dyn Fn(&str) -> bool) -> Value {
     if !installed("user") && !installed("idnt") {
         return json!({ "state": "unknown", "text": "unknown — needs user" });
     }
-    let f = roots.config("requirements.yaml");
-    let v: serde_yaml::Value = std::fs::read_to_string(&f)
-        .ok()
-        .and_then(|t| serde_yaml::from_str(&t).ok())
-        .unwrap_or(serde_yaml::Value::Null);
-    let production = v["production"].as_bool().unwrap_or(true);
-    let extra = v["rules"]
-        .as_sequence()
-        .map(|r| {
-            r.iter()
-                .filter(|x| x["need"]["four_eyes"].as_bool() == Some(true))
-                .count()
-        })
-        .unwrap_or(0);
+    let f = user_lib::requirements::requirements_file_in(&roots.home);
+    let s = match user_lib::requirements::four_eyes_summary(&f) {
+        Ok(s) => s,
+        Err(e) => return json!({ "state": "unknown", "text": format!("unknown — {e}") }),
+    };
+    let (production, extra) = (s.production, s.rules);
     if !production && extra == 0 {
         return json!({ "state": "off", "production": false, "rules": 0, "text": "off — a laboratory estate (production: false), no rule asks four eyes" });
     }
@@ -856,51 +851,30 @@ pub fn four_eyes(roots: &Roots, installed: &dyn Fn(&str) -> bool) -> Value {
     json!({ "state": "on", "production": production, "rules": extra, "text": text })
 }
 
-/// The break-glass account: sealed, open (its seal broken), or none —
-/// the account store's `[break_glass]` (AO_USERS_FILE, else
-/// `$AO_HOME/config/users.toml`).
+/// The break-glass account as the user family sees it
+/// ([`user_lib::break_glass::view`] of the store `$AO_DATA/ao/users.toml`,
+/// `AO_USERS_FILE` overrides): sealed, open (its seal broken — when),
+/// disabled, missing (gone, or administers no more), none defined; a store
+/// that cannot be read here is `unknown` with the reason.
 pub fn break_glass(roots: &Roots, installed: &dyn Fn(&str) -> bool) -> Value {
     if !installed("user") {
         return json!({ "state": "unknown", "text": "unknown — needs user" });
     }
-    let f = std::env::var_os("AO_USERS_FILE")
-        .filter(|v| !v.is_empty())
-        .map(PathBuf::from)
-        .unwrap_or_else(|| roots.config("users.toml"));
-    let Ok(text) = std::fs::read_to_string(&f) else {
-        return json!({ "state": "unknown", "text": format!("unknown — the account store is not readable here ({})", f.display()) });
+    let v = match user_lib::break_glass::view_in(&roots.home, &roots.data) {
+        Ok(Some(v)) => v,
+        Ok(None) => return json!({ "state": "none", "text": "none defined (aoex user define break-glass)" }),
+        Err(e) => return json!({ "state": "unknown", "text": format!("unknown — the account store is not readable here ({e})") }),
     };
-    let mut inside = false;
-    let mut kv: BTreeMap<String, String> = BTreeMap::new();
-    for l in text.lines() {
-        let t = l.trim();
-        if t.starts_with('[') {
-            inside = t == "[break_glass]";
-            continue;
-        }
-        if inside {
-            if let Some((k, v)) = t.split_once('=') {
-                kv.insert(k.trim().to_string(), v.trim().trim_matches('"').to_string());
-            }
-        }
-    }
-    let Some(account) = kv.get("account").cloned() else {
-        return json!({ "state": "none", "text": "none defined (aoex user define break-glass)" });
+    let said = match v.state.as_str() {
+        "sealed" => "sealed".to_string(),
+        "open" => format!(
+            "the seal is broken (since {}) — check break-glass, then seal it again",
+            chrono::DateTime::from_timestamp(v.opened_at as i64, 0).map_or_else(|| v.opened_at.to_string(), |t| t.format("%Y-%m-%dT%H:%M:%SZ").to_string())
+        ),
+        "disabled" => "disabled — it would not open when it is needed".to_string(),
+        _ => "gone or administers no more — define one (aoex user define break-glass)".to_string(),
     };
-    let broken = kv
-        .get("broken_at")
-        .and_then(|v| v.parse::<u64>().ok())
-        .unwrap_or(0)
-        > 0;
-    let sealed = kv.get("sealed").is_some_and(|v| v == "true");
-    let state = if broken {
-        "open"
-    } else if sealed {
-        "sealed"
-    } else {
-        "unsealed"
-    };
-    json!({ "state": state, "account": account, "text": format!("{account}: {}", match state { "open" => "the seal is broken — check break-glass, then seal it again", "sealed" => "sealed", _ => "not sealed" }) })
+    json!({ "state": v.state, "account": v.account, "opened_at": v.opened_at, "text": format!("{}: {said}", v.account) })
 }
 
 /// A node's ports, said in one cell.
@@ -1355,12 +1329,109 @@ mod tests {
             .as_str()
             .unwrap()
             .contains("1 rule(s)"));
+        // invt never reads $AO_HOME/config/users.toml (the old, wrong file)
         std::fs::write(
             roots.config("users.toml"),
-            "[policy]\nx = 1\n[break_glass]\naccount = \"aoroot\"\nsealed = true\nbroken_at = 0\n",
+            "[break_glass]\naccount = \"aoroot\"\nsealed = true\nbroken_at = 0\n",
         )
         .unwrap();
-        assert_eq!(break_glass(&roots, &all)["state"], "sealed");
+        if std::env::var_os("AO_USERS_FILE").is_none() {
+            assert_eq!(break_glass(&roots, &all)["state"], "none", "the store is user's, under AO_DATA");
+        }
+    }
+
+    /// user's account store, written as user writes it (its own types).
+    fn write_store(roots: &Roots, bg: Option<user_lib::break_glass::BreakGlassRec>, disabled: bool) {
+        let st = user_lib::UserStore {
+            users: vec![user_lib::UserRec {
+                name: "aoroot".into(),
+                password: "$pbkdf2-sha256$x".into(),
+                totp: "JBSWY3DPEHPK3PXP".into(),
+                roles: vec!["admin".into()],
+                disabled,
+                ..Default::default()
+            }],
+            break_glass: bg,
+            ..Default::default()
+        };
+        let f = roots.data.join("ao/users.toml");
+        std::fs::create_dir_all(f.parent().unwrap()).unwrap();
+        std::fs::write(f, toml::to_string_pretty(&st).unwrap()).unwrap();
+    }
+
+    // tests: list security
+    #[test]
+    fn the_break_glass_column_is_users_view_of_its_own_store() {
+        if std::env::var_os("AO_USERS_FILE").is_some() || std::env::var_os("AO_ROLES_FILE").is_some() {
+            return; // the runner points at another store: this test is about the roots
+        }
+        let d = tempfile::tempdir().unwrap();
+        let roots = Roots::new(d.path().join("home"), d.path().join("data"), "ao01");
+        let all = installed(&["user"]);
+        // no store: none defined
+        assert_eq!(break_glass(&roots, &all)["state"], "none");
+        let rec = |sealed: bool, opened_at: u64| user_lib::break_glass::BreakGlassRec {
+            account: "aoroot".into(),
+            sealed,
+            sealed_at: 1_764_000_000,
+            sealed_by: "root".into(),
+            opened_at,
+            uses: u32::from(opened_at > 0),
+            last_use: opened_at,
+            last_via: if opened_at > 0 { "cli".into() } else { String::new() },
+        };
+        write_store(&roots, None, false);
+        assert_eq!(break_glass(&roots, &all)["state"], "none");
+        // sealed
+        write_store(&roots, Some(rec(true, 0)), false);
+        let c = break_glass(&roots, &all);
+        assert_eq!((c["state"].as_str(), c["text"].as_str()), (Some("sealed"), Some("aoroot: sealed")), "{c}");
+        // opened: user writes sealed = false and opened_at (never `broken_at`)
+        write_store(&roots, Some(rec(false, 1_764_300_000)), false);
+        let c = break_glass(&roots, &all);
+        assert_eq!(c["state"], "open", "{c}");
+        assert_eq!(c["opened_at"], 1_764_300_000u64);
+        assert!(c["text"].as_str().unwrap().contains("the seal is broken (since 2025-11-28T03:20:00Z)"), "{c}");
+        // disabled, and an account that administers no more
+        write_store(&roots, Some(rec(true, 0)), true);
+        assert_eq!(break_glass(&roots, &all)["state"], "disabled");
+        std::fs::create_dir_all(roots.config("")).unwrap();
+        std::fs::write(roots.config("roles.yaml"), "roles:\n  - name: admin\n    permissions: [read]\n").unwrap();
+        write_store(&roots, Some(rec(true, 0)), false);
+        assert_eq!(break_glass(&roots, &all)["state"], "missing");
+        std::fs::remove_file(roots.config("roles.yaml")).unwrap();
+        // unknown: the store is there and cannot be read or parsed here
+        std::fs::write(roots.data.join("ao/users.toml"), "[break_glass\n").unwrap();
+        let c = break_glass(&roots, &all);
+        assert_eq!(c["state"], "unknown", "{c}");
+        assert!(c["text"].as_str().unwrap().starts_with("unknown — the account store is not readable here"), "{c}");
+        std::fs::remove_file(roots.data.join("ao/users.toml")).unwrap();
+        std::fs::create_dir_all(roots.data.join("ao/users.toml")).unwrap();
+        assert_eq!(break_glass(&roots, &all)["state"], "unknown");
+    }
+
+    // tests: list security
+    #[test]
+    fn the_four_eyes_column_reads_requirements_as_the_router_does() {
+        if std::env::var_os("AO_ROLES_FILE").is_some() {
+            return;
+        }
+        let d = tempfile::tempdir().unwrap();
+        let roots = Roots::new(d.path().join("home"), d.path().join("data"), "ao01");
+        let all = installed(&["user"]);
+        assert_eq!(four_eyes(&roots, &all)["text"], "on — the built-in rule: a platform administrator's destructive command");
+        std::fs::create_dir_all(roots.config("")).unwrap();
+        std::fs::write(roots.config("requirements.yaml"), "production: false\n").unwrap();
+        assert_eq!(four_eyes(&roots, &all)["state"], "off");
+        // a nested `production: false` is a rule's, not the estate's
+        std::fs::write(roots.config("requirements.yaml"), "rules:\n- name: r\n  what: {production: false}\n  need: {four_eyes: true}\n").unwrap();
+        let c = four_eyes(&roots, &all);
+        assert_eq!((c["state"].as_str(), c["production"].as_bool(), c["rules"].as_u64()), (Some("on"), Some(true), Some(1)), "{c}");
+        // a file the router refuses: unknown with the reason (it was "off" before)
+        std::fs::write(roots.config("requirements.yaml"), "production: false\nunknown_key: 1\n").unwrap();
+        let c = four_eyes(&roots, &all);
+        assert_eq!(c["state"], "unknown", "{c}");
+        assert!(c["text"].as_str().unwrap().contains("unknown_key"), "{c}");
     }
 
     // tests: list security
