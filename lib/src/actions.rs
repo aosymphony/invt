@@ -9,45 +9,12 @@
 //! musts the row cannot fill — the GUI asks for them), `read` (it changes
 //! nothing), `line` (the command as typed).
 
-use std::path::Path;
-
 use serde_json::{json, Value};
 
 /// The families whose commands the rows offer.
 pub const FAMILIES: &[&str] = &[
     "vvft", "vcft", "prot", "cert", "safe", "idnt", "iris", "user", "disc",
 ];
-
-/// THE FAMILIES INSTALLED HERE — the fleet's rule (ao-clap rights): `ao`
-/// and every family subtree under AO_HOME. `None` when AO_HOME holds no
-/// family at all (a development checkout): every family then counts
-/// installed.
-pub fn installed_families(ao_home: &Path) -> Option<Vec<String>> {
-    const NOT: &[&str] = &[
-        "bin", "config", "data", "docs", "lib", "logs", "man", "run", "share", "specs", "tmp",
-        "cache", "state", "etc", "var", "home", "work",
-    ];
-    let rd = std::fs::read_dir(ao_home).ok()?;
-    let mut out: Vec<String> = rd
-        .flatten()
-        .filter(|e| e.file_type().map(|t| t.is_dir()).unwrap_or(false))
-        .filter_map(|e| e.file_name().to_str().map(str::to_string))
-        .filter(|n| {
-            (2..=6).contains(&n.len())
-                && n.chars()
-                    .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit())
-                && !NOT.contains(&n.as_str())
-        })
-        .collect();
-    if out.is_empty() {
-        return None;
-    }
-    if !out.iter().any(|f| f == "ao") {
-        out.push("ao".into());
-    }
-    out.sort();
-    Some(out)
-}
 
 /// Is a family installed (`None`: a development checkout, every family is)?
 pub fn is_installed(installed: &Option<Vec<String>>, family: &str) -> bool {
@@ -241,27 +208,6 @@ pub fn for_security(installed: &Option<Vec<String>>, kind: &str, row: &Value) ->
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    // tests: list vms
-    #[test]
-    fn installed_is_the_family_subtrees_under_ao_home() {
-        let d = tempfile::tempdir().unwrap();
-        assert_eq!(installed_families(&d.path().join("none")), None);
-        std::fs::create_dir_all(d.path().join("bin")).unwrap();
-        std::fs::create_dir_all(d.path().join("config")).unwrap();
-        assert_eq!(
-            installed_families(d.path()),
-            None,
-            "no family: a development estate"
-        );
-        for f in ["invt", "vvft"] {
-            std::fs::create_dir_all(d.path().join(f)).unwrap();
-        }
-        assert_eq!(
-            installed_families(d.path()).unwrap(),
-            vec!["ao", "invt", "vvft"]
-        );
-    }
 
     // tests: list vms
     #[test]

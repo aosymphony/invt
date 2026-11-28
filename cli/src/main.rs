@@ -16,7 +16,7 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 use clap::{Parser, Subcommand, ValueEnum};
-use invt_lib::actions::{self, installed_families};
+use invt_lib::actions;
 use invt_lib::collect::{self, Sys};
 use invt_lib::model::{Inventory, Part};
 use invt_lib::settings::Settings;
@@ -445,7 +445,8 @@ fn ctx(read_here: bool) -> Result<Ctx, Fail> {
         .into_iter()
         .filter(|n| !inv.nodes.iter().any(|x| &x.node == n))
         .collect();
-    let installed = installed_families(&roots.home);
+    // the fleet's one installed rule (command-spec over fndn_prim::place)
+    let installed = command_spec::rights::installed_families(&roots.home);
     let interval_s = settings.duration_secs("invt.collect.interval", 300);
     let ages = invt_lib::model::collected_ages_now(&inv.nodes, interval_s);
     for a in ages.iter().filter(|a| a["stale"] == true) {
@@ -1264,6 +1265,29 @@ fn gen_man(out: &Path) -> Result<(), String> {
 mod tests {
     use super::*;
     use invt_lib::model::Platform;
+
+    /// THE INSTALLED FAMILIES are the fleet's one rule (command-spec over
+    /// fndn_prim::place): an install stamp, not a family-shaped directory
+    /// (the copy this crate had counted `home`, `work` or a subtree an
+    /// uninstall left); nothing installed is a development estate.
+    // tests: list vms
+    #[test]
+    fn installed_is_the_install_stamp_rule() {
+        let d = std::env::temp_dir().join(format!("invt-installed-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        std::fs::create_dir_all(d.join("bin")).unwrap();
+        std::fs::create_dir_all(d.join("config")).unwrap();
+        std::fs::create_dir_all(d.join("vcft")).unwrap();
+        assert_eq!(command_spec::rights::installed_families(&d), None, "nothing installed: a development estate");
+        for f in ["invt", "vvft"] {
+            std::fs::create_dir_all(d.join(f)).unwrap();
+            std::fs::write(d.join(f).join(".install-stamp"), "commit=test\n").unwrap();
+        }
+        let installed = command_spec::rights::installed_families(&d);
+        assert_eq!(installed.clone().unwrap(), ["ao", "invt", "vvft"], "vcft has a subtree, no stamp");
+        assert!(actions::is_installed(&installed, "vvft") && !actions::is_installed(&installed, "vcft"));
+        let _ = std::fs::remove_dir_all(&d);
+    }
 
     // tests: check classes
     #[test]
