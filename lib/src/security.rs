@@ -1082,6 +1082,7 @@ mod tests {
         for n in ["pgpassword", "dbpasswd", "ssh_keypassphrase", "clientsecret", "authtoken", "accesstoken", "access_key", "aws_secret_access_key", "_password_", "api-key", "secret-key"] {
             expected.push((n, "PGPASSWORD, pgpassword, dbpasswd"));
         }
+        expected.push(("db_password_prod", "DB_PASSWORD_PROD is no secret"));
         let mut names: Vec<String> = fixtures::secret_names().iter().map(|n| n.to_ascii_lowercase()).collect();
         names.sort();
         names.dedup();
