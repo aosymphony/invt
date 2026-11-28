@@ -27,7 +27,7 @@ audience: quick
 tasks:
 - name: only-invt
   command: >-
-    set -e; mkdir -p "${WORK}" "$AO_HOME/invt";
+    set -e; mkdir -p "${WORK}" "$AO_HOME/invt"; touch "$AO_HOME/invt/.install-stamp";
     printf '%s\n' 'vms:' '- {uri: "libvirt+node://n1/system/web01", name: web01, platform: "libvirt+node://n1/system", node: n1, state: running}'
     'containers:' '- {uri: "podman+node://n1/system/shop", name: shop, platform: "podman+node://n1/system", node: n1, image: "nginx:1.27", state: running}' > "${WORK}/inv.yaml";
     aoex invt import findings --file "${WORK}/inv.yaml" --name estate 2> /dev/null;
@@ -39,13 +39,13 @@ tasks:
 - name: families-installed
   depends_on: [only-invt]
   command: >-
-    set -e; mkdir -p "$AO_HOME/vvft";
+    set -e; mkdir -p "$AO_HOME/vvft"; touch "$AO_HOME/vvft/.install-stamp";
     aoex invt list vms --json > "${WORK}/v2.json";
     python3 -c 'import json,sys; a=json.load(open(sys.argv[1]))["vms"][0]["actions"]; c={x.get("command"): x for x in a};
     assert {"show vm", "restart vm", "stop vm", "open console", "create snapshot"} <= set(c), a;
     assert c["restart vm"]["params"] == {"TARGET": "libvirt+node://n1/system/web01"} and c["restart vm"]["family"] == "vvft";
     assert [x for x in a if x.get("needs")] == [{"family": "prot", "needs": True, "hint": "aoex install prot"}], a' "${WORK}/v2.json";
-    mkdir -p "$AO_HOME/prot" "$AO_HOME/vcft";
+    mkdir -p "$AO_HOME/prot" "$AO_HOME/vcft"; touch "$AO_HOME/prot/.install-stamp" "$AO_HOME/vcft/.install-stamp";
     aoex invt list vms --json > "${WORK}/v3.json"; aoex invt list containers --json > "${WORK}/c3.json";
     python3 -c 'import json,sys; a=json.load(open(sys.argv[1]))["vms"][0]["actions"]; c=json.load(open(sys.argv[2]))["containers"][0]["actions"];
     b=[x for x in a if x.get("command") == "backup vm"][0]; assert b["family"] == "vvft" and b["with"] == ["prot"], b;

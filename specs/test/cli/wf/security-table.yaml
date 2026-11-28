@@ -31,7 +31,7 @@ audience: quick
 tasks:
 - name: families-missing
   command: >-
-    set -e; mkdir -p "${WORK}" "$INVT_FIX" "$AO_HOME/invt" "$AO_HOME/config"; cp -r "${FIXTURES}/estate/." "$INVT_FIX/"; export PATH="${FIXTURES}/standins:$PATH";
+    set -e; mkdir -p "${WORK}" "$INVT_FIX" "$AO_HOME/invt" "$AO_HOME/config"; touch "$AO_HOME/invt/.install-stamp"; cp -r "${FIXTURES}/estate/." "$INVT_FIX/"; export PATH="${FIXTURES}/standins:$PATH";
     aoex invt collect node 2> /dev/null;
     aoex invt list security --kind node --json > "${WORK}/n.json";
     python3 -c 'import json,sys; r=json.load(open(sys.argv[1]))["rows"]; assert len(r) == 1, r; n=r[0];
@@ -47,7 +47,7 @@ tasks:
   depends_on: [families-missing]
   command: >-
     set -e; export PATH="${FIXTURES}/standins:$PATH";
-    mkdir -p "$AO_HOME/cert" "$AO_HOME/safe" "$AO_HOME/user" "$AO_HOME/idnt" "$AO_DATA/cert/inventory" "$AO_HOME/config/prvd";
+    mkdir -p "$AO_HOME/cert" "$AO_HOME/safe" "$AO_HOME/user" "$AO_HOME/idnt" "$AO_DATA/cert/inventory" "$AO_HOME/config/prvd"; touch "$AO_HOME/cert/.install-stamp" "$AO_HOME/safe/.install-stamp" "$AO_HOME/user/.install-stamp" "$AO_HOME/idnt/.install-stamp";
     soon=$(date -u -d '+5 days 1 hour' +%Y-%m-%dT%H:%M:%SZ);
     printf '{"spec": "gui-n1", "not_after": "%s", "status": "deployed", "deployed_to": [{"file": {"cert_path": "/etc/ao/tls/gui.crt", "serves": "n1.example.net:443"}}]}\n' "$soon" > "$AO_DATA/cert/inventory/gui-n1.json";
     printf 'SNOW_USER=svc-ao\nSNOW_PASSWORD=Kq7-not-a-reference-0\nGITLAB_TOKEN=safe://openbao/prvd/gitlab#token\n' > "$AO_HOME/config/prvd/snow.env";

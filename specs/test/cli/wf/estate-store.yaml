@@ -27,7 +27,7 @@ kinds: [cli, integration]
 tasks:
 - name: two-nodes
   command: >-
-    set -e; mkdir -p "${WORK}" "$INVT_FIX" "$AO_HOME/invt" "$AO_INVT_ESTATE_STORE"; cp -r "${FIXTURES}/estate/." "$INVT_FIX/"; export PATH="${FIXTURES}/standins:$PATH";
+    set -e; mkdir -p "${WORK}" "$INVT_FIX" "$AO_HOME/invt" "$AO_INVT_ESTATE_STORE"; touch "$AO_HOME/invt/.install-stamp"; cp -r "${FIXTURES}/estate/." "$INVT_FIX/"; export PATH="${FIXTURES}/standins:$PATH";
     AO_NODE=n1 aoex invt collect node 2> /dev/null; AO_NODE=n2 aoex invt collect node 2> /dev/null;
     test -s "$AO_INVT_ESTATE_STORE/invt/collected/n1.yaml"; test -s "$AO_INVT_ESTATE_STORE/invt/collected/n2.yaml";
     AO_NODE=n2 aoex invt list vms --json > "${WORK}/v.json";
@@ -47,7 +47,7 @@ tasks:
     assert p["libvirt+node://n3/system"]["connection"] == "not connected — needs disc or vvft";
     assert p["libvirt+node://n1/system"]["connection"] == "connected — the collector of n1";
     assert d["not_collected"] == ["n3"], d["not_collected"]' "${WORK}/p.json";
-    mkdir -p "$AO_HOME/vvft"; AO_NODE=n1 aoex invt list platforms --json > "${WORK}/p2.json" 2> /dev/null;
+    mkdir -p "$AO_HOME/vvft"; touch "$AO_HOME/vvft/.install-stamp"; AO_NODE=n1 aoex invt list platforms --json > "${WORK}/p2.json" 2> /dev/null;
     python3 -c 'import json,sys; p={r["uri"]: r for r in json.load(open(sys.argv[1]))["platforms"]}; assert p["proxmox://pve9:8006/pve9"]["connection"] == "connected — through vvft", p' "${WORK}/p2.json"
 - name: store-not-there
   depends_on: [registries]
