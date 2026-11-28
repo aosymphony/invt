@@ -704,54 +704,25 @@ pub fn cert_cell(
     json!({ "state": state, "count": mine.len(), "earliest": first.not_after, "days": days, "certificate": first.id, "text": if mine.len() > 1 { format!("{text}; {} more", mine.len() - 1) } else { text } })
 }
 
-const SECRET_WORDS: &[&str] = &[
-    "password",
-    "passwd",
-    "pwd",
-    "secret",
-    "token",
-    "api_key",
-    "apikey",
-    "secret_key",
-    "private_key",
-    "passphrase",
-    "client_secret",
-    "hmac_secret",
-];
-
 /// Is this value a reference, a placeholder or nothing (no secret value)?
+/// A reference is one of the fleet's (`fndn_prim::secret`: env: · file: ·
+/// vault: · credential: · safe://), well formed or not, or one of the
+/// secret stores' key schemes (keyfile:, vault-kv:, vault-transit:).
 fn not_a_value(v: &str) -> bool {
+    use fndn_prim::secret::{RefError, SecretRef};
     let v = v.trim().trim_matches('"').trim_matches('\'');
     v.is_empty()
-        || [
-            "safe://",
-            "env:",
-            "file:",
-            "vault:",
-            "keyfile:",
-            "vault-kv:",
-            "vault-transit:",
-            "$",
-            "/",
-            "~",
-            "<",
-            "{{",
-        ]
-        .iter()
-        .any(|p| v.starts_with(p))
-        || matches!(
-            v.to_ascii_lowercase().as_str(),
-            "true"
-                | "false"
-                | "none"
-                | "null"
-                | "changeme"
-                | "required"
-                | "example"
-                | "redacted"
-                | "xxx"
-        )
+        || matches!(SecretRef::parse(v), Ok(_) | Err(RefError::Malformed { .. }))
+        || ["keyfile:", "vault-kv:", "vault-transit:", "$", "/", "~", "<", "{{"].iter().any(|p| v.starts_with(p))
+        || matches!(v.to_ascii_lowercase().as_str(), "true" | "false" | "none" | "null" | "changeme" | "required" | "example" | "redacted" | "xxx")
         || (v.len() <= 6 && v.chars().all(|c| c.is_ascii_digit()))
+}
+
+/// Does a key of an env or yaml file name a secret? The fleet's one
+/// secret-name rule (`fndn_prim::secret::is_secret_name`, semantics owned
+/// by safe).
+fn secret_named(k: &str) -> bool {
+    fndn_prim::is_secret_name(k)
 }
 
 /// The secrets of AO's configuration not in safe: a secret-named key with
@@ -791,15 +762,7 @@ pub fn secrets(roots: &Roots, installed: &dyn Fn(&str) -> bool) -> Value {
                     .trim()
                     .trim_start_matches("- ")
                     .to_ascii_lowercase();
-                let named = SECRET_WORDS.iter().any(|w| {
-                    k == *w
-                        || k.ends_with(&format!("_{w}"))
-                        || k.ends_with(&format!("-{w}"))
-                        || k.ends_with(&format!(".{w}"))
-                }) && !k.ends_with("_file")
-                    && !k.ends_with("_ref")
-                    && !k.ends_with("_env");
-                if named && !not_a_value(v) {
+                if secret_named(&k) && !not_a_value(v) {
                     let rel = p
                         .strip_prefix(&roots.home)
                         .unwrap_or(&p)
@@ -1070,6 +1033,88 @@ pub fn rows(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The rules this crate had before the fleet's one secret-name rule and
+    /// reference grammar.
+    mod legacy {
+        pub const SECRET_WORDS: &[&str] = &[
+            "password",
+            "passwd",
+            "pwd",
+            "secret",
+            "token",
+            "api_key",
+            "apikey",
+            "secret_key",
+            "private_key",
+            "passphrase",
+            "client_secret",
+            "hmac_secret",
+        ];
+
+        /// Is this value a reference, a placeholder or nothing (no secret value)?
+        pub fn not_a_value(v: &str) -> bool {
+            let v = v.trim().trim_matches('"').trim_matches('\'');
+            v.is_empty()
+                || [
+                    "safe://",
+                    "env:",
+                    "file:",
+                    "vault:",
+                    "keyfile:",
+                    "vault-kv:",
+                    "vault-transit:",
+                    "$",
+                    "/",
+                    "~",
+                    "<",
+                    "{{",
+                ]
+                .iter()
+                .any(|p| v.starts_with(p))
+                || matches!(
+                    v.to_ascii_lowercase().as_str(),
+                    "true"
+                        | "false"
+                        | "none"
+                        | "null"
+                        | "changeme"
+                        | "required"
+                        | "example"
+                        | "redacted"
+                        | "xxx"
+                )
+                || (v.len() <= 6 && v.chars().all(|c| c.is_ascii_digit()))
+        }
+
+        pub fn secret_named(k: &str) -> bool {
+            SECRET_WORDS.iter().any(|w| k == *w || k.ends_with(&format!("_{w}")) || k.ends_with(&format!("-{w}")) || k.ends_with(&format!(".{w}")))
+                && !k.ends_with("_file")
+                && !k.ends_with("_ref")
+                && !k.ends_with("_env")
+        }
+    }
+
+    /// The old rules and the fleet's differ only by the expected
+    /// divergences (fndn-prim fixtures/expected-divergences.tsv). The key
+    /// arrives lower-cased, as `secrets` reads it.
+    #[test]
+    fn the_secret_name_rule_differs_only_by_its_expected_divergences() {
+        use fndn_prim::fixtures;
+        let mut expected = vec![];
+        for n in ["mysapsso2", "sap_mysapsso2", "x509cert", "sap_x509cert"] {
+            expected.push((n, "x509cert, mysapsso2 are no secret"));
+        }
+        for n in ["pgpassword", "dbpasswd", "ssh_keypassphrase", "clientsecret", "authtoken", "accesstoken", "access_key", "aws_secret_access_key", "_password_", "api-key", "secret-key"] {
+            expected.push((n, "PGPASSWORD, pgpassword, dbpasswd"));
+        }
+        let mut names: Vec<String> = fixtures::secret_names().iter().map(|n| n.to_ascii_lowercase()).collect();
+        names.sort();
+        names.dedup();
+        fixtures::assert_divergences("secret-names", "op/invt security.rs", &names, legacy::secret_named, secret_named, &expected);
+        let values: Vec<String> = ["", "safe://bao/kv/x#pw", "env:A", "file:/x", "file:rel", "vault:c/p#f", "credential:db", "keyfile:x", "$X", "/p", "<x>", "{{ x }}", "changeme", "1234", "hunter2", "s3cr3t-value", "env", "ldap:x"].iter().map(|s| s.to_string()).collect();
+        fixtures::assert_divergences("secret-ref", "op/invt security.rs not_a_value", &values, legacy::not_a_value, not_a_value, &[("credential:db", "credential: is a value")]);
+    }
     use crate::collect::fake::Fake;
 
     // tests: list security
