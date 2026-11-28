@@ -16,15 +16,15 @@ The gate `check-command-tests` reads the same model; the rules are in [`command-
 | CLI scenarios | `specs/test/cli/scenarios.tab` | 9 cases in 9 scenario files |
 | CLI scenarios, tier single | `specs/test/cli/scenarios.tab` | 4 |
 | CLI scenarios, tier single-fake | `specs/test/cli/scenarios.tab` | 5 |
-| unit tests | `#[test]` in the crates' `src/` | 53 |
+| unit tests | `#[test]` in the crates' `src/` | 56 |
 | integration tests | `#[test]` in the crates' `tests/` | 0 |
 
 ### Rust tests per crate
 
 | crate | unit | integration | ignored |
 |---|---|---|---|
-| `aoex-invt` | 4 | 0 | 0 |
-| `invt-lib` | 49 | 0 | 0 |
+| `aoex-invt` | 5 | 0 | 0 |
+| `invt-lib` | 51 | 0 | 0 |
 
 ## 2. The commands and their tests
 
@@ -99,15 +99,17 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `list security` | unit | `invt-lib` `ports_against_the_zone` | test | ports against the zone |
 | `list security` | unit | `invt-lib` `no_firewall_means_every_outside_listener_is_reachable` | test | no firewall means every outside listener is reachable |
 | `list security` | unit | `invt-lib` `certificates_secrets_four_eyes_and_break_glass_from_the_families_files` | test | certificates secrets four eyes and break glass from the families files |
-| `list security` | unit | `invt-lib` `a_containers_published_ports_against_its_nodes_zone` | test | a containers published ports against its nodes zone |
+| `list security` | unit | `invt-lib` `the_break_glass_column_is_users_view_of_its_own_store` | test | the break glass column is users view of its own store |
+| `list security` | unit | `invt-lib` `the_four_eyes_column_reads_requirements_as_the_router_does` | test | the four eyes column reads requirements as the router does |
+| `list security` | unit | 1 more in `invt-lib` | test | |
 | `list vms` | cli | `actions-needs` | asserted | invt list vms/containers — only invt installed: the tables are there, each row {family, needs: true, hint: aoex install <fam>} |
 | `list vms` | cli | `collect-node` | asserted | invt collect node + list vms/containers/platforms — the node's libvirt and Podman (rootful through the read-only sudo rule) read by stand-ins, only reads called |
 | `list vms` | cli | `collected-age` | asserted | invt list vms/security — each node's collection age against invt.collect.interval (default 5m): a collection 20 minutes old is stale after 15 (rows stale, INVT1015W), fresh with the interval 10m |
 | `list vms` | cli | `estate-store` | asserted | invt collect node on n1 and n2 into one estate store, list vms from either shows both |
 | `list vms` | cli | `import-findings` | asserted | invt import findings + list platforms/vms/containers — disc findings (vCenter, Docker host) and a vvft export imported |
+| `list vms` | unit | `aoex-invt` `installed_is_the_install_stamp_rule` | test | installed is the install stamp rule |
 | `list vms` | unit | `aoex-invt` `filters_take_empty_for_every_row_and_none_for_the_rows_without` | test | filters take empty for every row and none for the rows without |
 | `list vms` | unit | `aoex-invt` `the_actions_cell_lists_the_offers_then_the_needs` | test | the actions cell lists the offers then the needs |
-| `list vms` | unit | `invt-lib` `installed_is_the_family_subtrees_under_ao_home` | test | installed is the family subtrees under ao home |
 | `list vms` | unit | `invt-lib` `a_missing_family_is_one_needs_entry_with_its_install_hint` | test | a missing family is one needs entry with its install hint |
 | `list vms` | unit | `invt-lib` `the_lab_and_its_owner` | test | the lab and its owner |
 | `list vms` | unit | `invt-lib` `the_merge_keeps_the_best_source_of_a_row` | test | the merge keeps the best source of a row |
