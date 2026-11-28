@@ -7,11 +7,12 @@
 # cert, safe and user installed the certificate naming the node expires in
 # 5 days (cert's renew offered), one secret of the configuration is a value
 # (named, never shown), four eyes are off on a laboratory estate and the
-# break-glass account is sealed. A container published on 4000 is behind
+# break-glass account in user's store ($AO_DATA/ao/users.toml) is sealed,
+# then opened (user writes `opened_at`). A container published on 4000 is behind
 # the firewall; with firewalld stopped every outside listener is reachable.
 name: security-table
 description: |-
-  Scenario: invt list security — sudo NOPASSWD ALL flagged, ports against the public zone (open and listening, behind the firewall, opened with nothing listening); without cert/safe/user "unknown — needs <fam>" with the install hint; with them a certificate expiring in 5 days (renew certificate offered), a secret value in the configuration named not shown, four eyes off (production false), break-glass sealed; firewalld stopped = exposed.
+  Scenario: invt list security — sudo NOPASSWD ALL flagged, ports against the public zone (open and listening, behind the firewall, opened with nothing listening); without cert/safe/user "unknown — needs <fam>" with the install hint; with them a certificate expiring in 5 days (renew certificate offered), a secret value in the configuration named not shown, four eyes off (production false), break-glass sealed then open (user's store); firewalld stopped = exposed.
 runner: shell
 variables:
   WORK: ''      # the scratch for the captures. Required.
@@ -25,7 +26,6 @@ sandbox:
     AO_INVT_ESTATE_STORE: none
     INVT_FIX: $CASE_TMP/estate
     AO_INVT_SUDOERS: $CASE_TMP/estate/sudoers
-    AO_USERS_FILE: $CASE_TMP/appl/config/users.toml
 tier: single-fake
 audience: quick
 tasks:
@@ -52,7 +52,8 @@ tasks:
     printf '{"spec": "gui-n1", "not_after": "%s", "status": "deployed", "deployed_to": [{"file": {"cert_path": "/etc/ao/tls/gui.crt", "serves": "n1.example.net:443"}}]}\n' "$soon" > "$AO_DATA/cert/inventory/gui-n1.json";
     printf 'SNOW_USER=svc-ao\nSNOW_PASSWORD=Kq7-not-a-reference-0\nGITLAB_TOKEN=safe://openbao/prvd/gitlab#token\n' > "$AO_HOME/config/prvd/snow.env";
     printf 'production: false\n' > "$AO_HOME/config/requirements.yaml";
-    printf '[break_glass]\naccount = "aoroot"\nsealed = true\nbroken_at = 0\n' > "$AO_HOME/config/users.toml";
+    mkdir -p "$AO_DATA/ao";
+    printf '[[users]]\nname = "aoroot"\npassword = "x"\ntotp = "x"\nroles = ["admin"]\n\n[break_glass]\naccount = "aoroot"\nsealed = true\nsealed_at = 1764000000\nsealed_by = "root"\nopened_at = 0\n' > "$AO_DATA/ao/users.toml";
     aoex invt list security --kind node --json > "${WORK}/i.json";
     python3 -c 'import json,sys; t=open(sys.argv[1]).read(); n=json.loads(t)["rows"][0];
     assert "Kq7-not-a-reference-0" not in t, "a secret value is never shown";
@@ -62,7 +63,11 @@ tasks:
     acts={a["family"] + " " + a["command"]: a for a in n["actions"] if not a.get("needs")};
     assert acts["cert renew certificate"]["params"] == {"ID": "gui-n1"}, acts;
     assert acts["safe move secrets"]["params"] == {"DRY_RUN": "true"}, acts;
-    assert not [a for a in n["actions"] if a.get("needs")], n["actions"]' "${WORK}/i.json"
+    assert not [a for a in n["actions"] if a.get("needs")], n["actions"]' "${WORK}/i.json";
+    sed -i 's/^sealed = true$/sealed = false/; s/^opened_at = 0$/opened_at = 1764300000/' "$AO_DATA/ao/users.toml";
+    aoex invt list security --kind node --json > "${WORK}/o.json";
+    python3 -c 'import json,sys; b=json.load(open(sys.argv[1]))["rows"][0]["break_glass"];
+    assert b["state"] == "open" and b["opened_at"] == 1764300000 and "the seal is broken" in b["text"], b' "${WORK}/o.json"
 - name: containers-and-firewall
   depends_on: [families-installed]
   command: >-

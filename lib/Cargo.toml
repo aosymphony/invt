@@ -20,7 +20,13 @@ serde_json = "1"
 serde_yaml = "0.9"
 chrono = { version = "0.4", default-features = false, features = ["clock", "std", "serde"] }
 quick-xml = "0.37"
+# THE ACCOUNT PLANE'S READINGS (owner user): the break-glass account as
+# `aoex user show break-glass` sees it, the production flag and the four
+# eyes as the router reads requirements.yaml — light (no LDAP, no OIDC)
+user-lib = { git = "https://github.com/aosymphony/user.git", tag = "v1.1.27", default-features = false }
 
 [dev-dependencies]
 fndn-prim = { git = "https://github.com/aosymphony/fndn.git", tag = "v1.1.27", features = ["fixtures"] }
 tempfile = "3"
+# the account store written as user writes it (its own types, serialised)
+toml = "0.8"
