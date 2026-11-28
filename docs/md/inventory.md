@@ -106,7 +106,7 @@ topic: inventory
 
 - Each row lists what the installed families offer for it: `family`, `command` (the family's command and card), `params` (the card's variables the row fills), `ask` (the musts the row cannot fill), `read`, `line`.
 - A family not installed is one entry `{family, needs: true, hint: "aoex install <family>"}`.
-- The installed families are the fleet's: `ao` and every family subtree under `$AO_HOME`.
+- The installed families are the fleet's one rule: `ao` and every family whose install stamp `$AO_HOME/<family>/.install-stamp` exists (nothing installed: a development estate, every family counts).
 - The commands run as the family's own (`aoex <family> …`, the GUI's run of the family's card): rights, four eyes and the dry run are the family's.
 
 | Row | Family | Commands |
