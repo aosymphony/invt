@@ -23,8 +23,17 @@ struct Entry {
     key: String,
     #[serde(default)]
     env: String,
+    /// a renamed variable's former name, read after it until its release
+    #[serde(default)]
+    env_legacy: Option<Former>,
     #[serde(default)]
     default: serde_yaml::Value,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+struct Former {
+    name: String,
+    until: String,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -87,6 +96,13 @@ pub const ALIASES: &[Alias] = &[
         "AO_VCFT_ESTATE_STORE",
         VC,
     ),
+    al(
+        "invt.collect.system-podman",
+        "vcft.estate.system-podman",
+        "AO_VCFT_ESTATE_SYSTEM_PODMAN",
+        VC,
+    ),
+    // vcft.estate.system-podman under its former variable (until v1.1.40)
     al(
         "invt.collect.system-podman",
         "vcft.estate.system-podman",
@@ -244,7 +260,14 @@ impl Settings {
         let mut values = BTreeMap::new();
         let mut explicit = std::collections::BTreeSet::new();
         for e in cat.settings {
-            let set = env(&e.env).or_else(|| file.get(&e.env).cloned());
+            // a renamed variable: the derived name first, its former one after
+            // until its release, with a warning (`aoex cfgs migrate envs`
+            // renames it in invt.env)
+            let one = |k: &str| env(k).or_else(|| file.get(k).cloned());
+            let set = match &e.env_legacy {
+                Some(f) => fndn_prim::envname::lookup_renamed(one, &e.env, &f.name, &f.until),
+                None => one(&e.env),
+            };
             if set.is_some() {
                 explicit.insert(e.key.clone());
             }
@@ -448,6 +471,21 @@ mod tests {
         });
         assert!(!s.on("invt.collect.libvirt"));
         assert_eq!(s.get("invt.class.service.nodes"), "ao01,ao03");
+    }
+
+    #[test]
+    fn a_renamed_variable_is_read_under_its_former_name_until_its_release() {
+        let d = tempfile::tempdir().unwrap();
+        std::fs::create_dir_all(d.path().join("config/invt")).unwrap();
+        std::fs::write(d.path().join("config/invt/invt.env"), "AO_INVT_CERT_WARN_DAYS=12\nAO_INVT_READINGS=/r\nAO_INVT_COLLECT_READINGS=/new\n").unwrap();
+        let s = Settings::load_with(d.path(), &|_| None);
+        assert_eq!(s.int("invt.security.cert-warn-days", 0), 12, "the former name, nothing else set");
+        assert_eq!(s.get("invt.collect.readings"), "/new", "the variable wins over its former name");
+        let s = Settings::load_with(d.path(), &|k| (k == "AO_INVT_LIBVIRT_URI").then(|| "test:///default".to_string()));
+        assert_eq!(s.get("invt.collect.libvirt-uri"), "test:///default", "the former name in the environment");
+        let cat: serde_yaml::Value = serde_yaml::from_str(CATALOGUE).unwrap();
+        let formers = cat["settings"].as_sequence().unwrap().iter().filter(|e| e["env_legacy"].is_mapping()).count();
+        assert_eq!(formers, 5, "the five renamed variables of invt");
     }
 
     // tests: list vms, list containers, check classes, collect node
