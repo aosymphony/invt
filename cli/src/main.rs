@@ -330,14 +330,11 @@ struct Fail(u8, String);
 
 /// The catalog's text of message `n`, `{name}` filled from `args`.
 fn msg(n: u32, args: &[(&str, &str)]) -> String {
-    let cat: Value = serde_yaml::from_str(MESSAGES).unwrap_or(Value::Null);
-    let m = &cat["messages"][n.to_string()];
-    let sev = m["severity"].as_str().unwrap_or("E");
-    let mut text = m["text"].as_str().unwrap_or("(no text)").to_string();
-    for (k, v) in args {
-        text = text.replace(&format!("{{{k}}}"), v);
+    // the catalogue's one parse and render: msgh_lib::Catalog
+    match u16::try_from(n).ok().and_then(|n| msgh_lib::Catalog::from_yaml(MESSAGES).ok()?.render(n, args).ok()) {
+        Some((id, text)) => format!("{id} {text}"),
+        None => format!("INVT{n:04}E (no text)"),
     }
-    format!("INVT{n:04}{sev} {text}")
 }
 
 fn say(n: u32, args: &[(&str, &str)]) {
@@ -1364,3 +1361,6 @@ mod tests {
         assert_eq!(actions_text(&a), "vvft show vm, needs prot");
     }
 }
+
+#[cfg(test)]
+mod prim_msg_diff;
