@@ -377,34 +377,17 @@ impl Settings {
     }
 }
 
-/// A duration in seconds: `300` (seconds), `300s`, `5m`, `1h`, `1d`, or a
-/// sum like `1h30m`; None when it does not hold or is zero.
+/// A duration in seconds (fndn_prim::value::Duration): `300` (seconds), `300s`,
+/// `5m`, `1h`, `1d`, `1w`, `1h30m`, `1.5h`; None when it does not hold or is zero.
 pub fn parse_duration(v: &str) -> Option<u64> {
+    // the parameter registry's duration (fndn_prim::value::Duration: a bare
+    // number = seconds, ms…w units, compounds, fractions); zero or a span
+    // under a second is no duration here
     let v = v.trim();
     if v.is_empty() {
         return None;
     }
-    if let Ok(n) = v.parse::<u64>() {
-        return (n > 0).then_some(n);
-    }
-    let (mut total, mut num) = (0u64, String::new());
-    for c in v.chars() {
-        if c.is_ascii_digit() {
-            num.push(c);
-            continue;
-        }
-        let unit = match c {
-            's' => 1,
-            'm' => 60,
-            'h' => 3600,
-            'd' => 86_400,
-            _ => return None,
-        };
-        let n: u64 = num.parse().ok()?;
-        total = total.checked_add(n.checked_mul(unit)?)?;
-        num.clear();
-    }
-    (num.is_empty() && total > 0).then_some(total)
+    fndn_prim::value::Duration::parse(v).ok().map(|d| d.as_secs()).filter(|s| *s > 0)
 }
 
 /// Seconds said the short way: `45s`, `5m`, `2h 10m`, `3d 4h`.

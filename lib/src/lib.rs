@@ -27,6 +27,9 @@ pub mod registry;
 pub mod security;
 pub mod settings;
 pub mod store;
+
+#[cfg(test)]
+mod prim_values_diff;
 pub mod table;
 pub mod xml;
 
