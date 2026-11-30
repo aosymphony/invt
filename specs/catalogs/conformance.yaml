@@ -1,0 +1,30 @@
+# The invt family's conformance catalogue (ao-stnd docs/md/conformance.md):
+# which requirements of the standards catalogue its features serve, with
+# the code that does it and the tests that prove it, and the gaps.
+family: invt
+features:
+- id: inventory-tables
+  what: 'The estate inventory: VMs, containers, platforms and their security state collected from every node and imported registries, one table each.'
+  commands: [list vms, list containers, list platforms, list security, import registry]
+  evidence:
+  - specs/run/wf/atomic/list.vms.yaml
+  - specs/run/wf/atomic/list.security.yaml
+  standards:
+  - {ref: iso-27001:a.5.9, note: "partial — the inventory of VMs, containers and platforms"}
+  - {ref: iso-19770-1:cl-8.2, note: "partial — IT assets inventoried"}
+  - {ref: iso-55001:cl-7.6, note: "partial — asset information"}
+  - {ref: isaca-cobit:bai09, note: "partial — assets inventoried"}
+  - {ref: peoplecert-itil:it-asset-management, note: "partial — the inventory tables"}
+  - {ref: iso-9001:cl-7.1.3, note: "partial — the infrastructure inventoried"}
+  tests:
+  - "scenario:invt:security-table"
+  - "scenario:invt:estate-store"
+- id: security-findings
+  what: Security findings (vulnerability scanners' results) imported and shown per asset in the security table.
+  commands: [import findings, list security]
+  evidence:
+  - specs/run/wf/atomic/import.findings.yaml
+  standards:
+  - {ref: iso-27001:a.8.8, note: "partial — vulnerability findings shown per asset; scanning and patching are the organisation's"}
+  tests:
+  - "scenario:invt:import-findings"
