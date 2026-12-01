@@ -48,7 +48,7 @@ settings:
     store: env-file
     file: config/invt/invt.env
     env: AO_INVT_COLLECT_LIBVIRT_URI
-    env_legacy: {name: AO_INVT_LIBVIRT_URI, until: v1.1.40}
+    env_retired: {name: AO_INVT_LIBVIRT_URI, until: v1.1.40}
     label: libvirt connection
     type: string
     default: qemu:///system
@@ -78,7 +78,7 @@ settings:
     store: env-file
     file: config/invt/invt.env
     env: AO_INVT_COLLECT_SYSTEM_PODMAN
-    env_legacy: {name: AO_INVT_SYSTEM_PODMAN, until: v1.1.40}
+    env_retired: {name: AO_INVT_SYSTEM_PODMAN, until: v1.1.40}
     label: node rootful Podman
     type: enum
     values:
@@ -137,7 +137,7 @@ settings:
     store: env-file
     file: config/invt/invt.env
     env: AO_INVT_COLLECT_SUDOERS_HELPER
-    env_legacy: {name: AO_INVT_SUDOERS_HELPER, until: v1.1.40}
+    env_retired: {name: AO_INVT_SUDOERS_HELPER, until: v1.1.40}
     label: sudoers read helper
     type: path
     default: /usr/local/libexec/ao-invt-sudoers-read
@@ -158,7 +158,7 @@ settings:
     store: env-file
     file: config/invt/invt.env
     env: AO_INVT_COLLECT_READINGS
-    env_legacy: {name: AO_INVT_READINGS, until: v1.1.40}
+    env_retired: {name: AO_INVT_READINGS, until: v1.1.40}
     label: published readings
     type: path
     default: /run/ao-read
@@ -425,7 +425,7 @@ settings:
     store: env-file
     file: config/invt/invt.env
     env: AO_INVT_SECURITY_CERT_WARN_DAYS
-    env_legacy: {name: AO_INVT_CERT_WARN_DAYS, until: v1.1.40}
+    env_retired: {name: AO_INVT_CERT_WARN_DAYS, until: v1.1.40}
     label: certificate warn days
     type: int
     min: 1

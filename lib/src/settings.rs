@@ -102,13 +102,6 @@ pub const ALIASES: &[Alias] = &[
         "AO_VCFT_ESTATE_SYSTEM_PODMAN",
         VC,
     ),
-    // vcft.estate.system-podman under its former variable (until v1.1.40)
-    al(
-        "invt.collect.system-podman",
-        "vcft.estate.system-podman",
-        "AO_VCFT_SYSTEM_PODMAN",
-        VC,
-    ),
     al(
         "invt.class.lab.nodes",
         "vvft.class.lab.nodes",
@@ -457,18 +450,19 @@ mod tests {
     }
 
     #[test]
-    fn a_renamed_variable_is_read_under_its_former_name_until_its_release() {
+    fn a_retired_variable_is_not_read_under_its_former_name() {
         let d = tempfile::tempdir().unwrap();
         std::fs::create_dir_all(d.path().join("config/invt")).unwrap();
         std::fs::write(d.path().join("config/invt/invt.env"), "AO_INVT_CERT_WARN_DAYS=12\nAO_INVT_READINGS=/r\nAO_INVT_COLLECT_READINGS=/new\n").unwrap();
         let s = Settings::load_with(d.path(), &|_| None);
-        assert_eq!(s.int("invt.security.cert-warn-days", 0), 12, "the former name, nothing else set");
-        assert_eq!(s.get("invt.collect.readings"), "/new", "the variable wins over its former name");
+        assert_ne!(s.int("invt.security.cert-warn-days", 0), 12, "the former name is not read");
+        assert_eq!(s.get("invt.collect.readings"), "/new", "the variable is read");
         let s = Settings::load_with(d.path(), &|k| (k == "AO_INVT_LIBVIRT_URI").then(|| "test:///default".to_string()));
-        assert_eq!(s.get("invt.collect.libvirt-uri"), "test:///default", "the former name in the environment");
+        assert_ne!(s.get("invt.collect.libvirt-uri"), "test:///default", "the former name in the environment is not read");
         let cat: serde_yaml::Value = serde_yaml::from_str(CATALOGUE).unwrap();
-        let formers = cat["settings"].as_sequence().unwrap().iter().filter(|e| e["env_legacy"].is_mapping()).count();
-        assert_eq!(formers, 5, "the five renamed variables of invt");
+        let settings = cat["settings"].as_sequence().unwrap();
+        assert_eq!(settings.iter().filter(|e| e["env_legacy"].is_mapping()).count(), 0, "no former name of invt is still read");
+        assert_eq!(settings.iter().filter(|e| e["env_retired"].is_mapping()).count(), 5, "the five retired variables of invt");
     }
 
     // tests: list vms, list containers, check classes, collect node
@@ -485,7 +479,7 @@ mod tests {
         .unwrap();
         std::fs::write(
             h.join("config/vcft/vcft.env"),
-            "AO_VCFT_SYSTEM_PODMAN=socket\nAO_VCFT_CLASS_LAB_NODES=ao03\nAO_VCFT_CLASS_INFRA_ACTS=restart\n",
+            "AO_VCFT_ESTATE_SYSTEM_PODMAN=socket\nAO_VCFT_CLASS_LAB_NODES=ao03\nAO_VCFT_CLASS_INFRA_ACTS=restart\n",
         )
         .unwrap();
         let s = Settings::load_with(h, &|_| None);

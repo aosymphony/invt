@@ -67,20 +67,17 @@ pub fn estate_store(roots: &Roots, s: &Settings) -> Option<PathBuf> {
 /// the environment or the family's env file — else their defaults).
 pub fn legacy_files(roots: &Roots, estate: Option<&Path>) -> BTreeMap<String, PathBuf> {
     let mut out = BTreeMap::new();
-    // (family, variable, its former name read until v1.1.40 with a warning —
-    // the catalogue's env_legacy, env file, default)
-    for (fam, env, former, file, dflt) in [
+    // (family, variable, env file, default)
+    for (fam, env, file, dflt) in [
         (
             "vvft",
             "AO_VVFT_PLATFORMS_FILE",
-            "AO_VVFT_PLATFORMS",
             "config/vvft/vvft.env",
             "config/vvft/platforms.yaml",
         ),
         (
             "vcft",
             "AO_VCFT_ENGINES_FILE",
-            "AO_VCFT_ENGINES",
             "config/vcft/vcft.env",
             "config/vcft/engines.yaml",
         ),
@@ -98,7 +95,7 @@ pub fn legacy_files(roots: &Roots, estate: Option<&Path>) -> BTreeMap<String, Pa
                         })
                     })
                 };
-                let set = fndn_prim::envname::lookup_renamed(get, env, former, "v1.1.40")
+                let set = get(env)
                     .map(|v| v.trim().to_string())
                     .filter(|v| !v.is_empty())
                     .unwrap_or_else(|| dflt.to_string());
@@ -436,12 +433,12 @@ mod tests {
             legacy_files(&roots, Some(&est))["vcft"],
             est.join("vcft/platforms.yaml")
         );
-        // a node not migrated yet: the former name in the family's env file
-        // (until v1.1.40, with a warning); the variable wins
-        if std::env::var("AO_VVFT_PLATFORMS_FILE").is_err() && std::env::var("AO_VVFT_PLATFORMS").is_err() {
+        // the variable in the family's env file names the registry; its
+        // former name is no longer read (the default stands)
+        if std::env::var("AO_VVFT_PLATFORMS_FILE").is_err() {
             std::fs::create_dir_all(roots.home.join("config/vvft")).unwrap();
             std::fs::write(roots.home.join("config/vvft/vvft.env"), "AO_VVFT_PLATFORMS=/x/p.yaml\n").unwrap();
-            assert_eq!(legacy_files(&roots, None)["vvft"], PathBuf::from("/x/p.yaml"));
+            assert_eq!(legacy_files(&roots, None)["vvft"], roots.home.join("config/vvft/platforms.yaml"));
             std::fs::write(roots.home.join("config/vvft/vvft.env"), "AO_VVFT_PLATFORMS=/x/p.yaml\nAO_VVFT_PLATFORMS_FILE=/y/q.yaml\n").unwrap();
             assert_eq!(legacy_files(&roots, None)["vvft"], PathBuf::from("/y/q.yaml"));
         }
