@@ -13,22 +13,22 @@ The gate `check-command-tests` reads the same model; the rules are in [`command-
 
 | suite | where | tests |
 |---|---|---|
-| CLI scenarios | `specs/test/cli/scenarios.tab` | 9 cases in 9 scenario files |
+| CLI scenarios | `specs/test/cli/scenarios.tab` | 10 cases in 10 scenario files |
 | CLI scenarios, tier single | `specs/test/cli/scenarios.tab` | 4 |
-| CLI scenarios, tier single-fake | `specs/test/cli/scenarios.tab` | 5 |
-| unit tests | `#[test]` in the crates' `src/` | 60 |
+| CLI scenarios, tier single-fake | `specs/test/cli/scenarios.tab` | 6 |
+| unit tests | `#[test]` in the crates' `src/` | 61 |
 | integration tests | `#[test]` in the crates' `tests/` | 0 |
 
 ### Rust tests per crate
 
 | crate | unit | integration | ignored |
 |---|---|---|---|
-| `aoex-invt` | 6 | 0 | 0 |
+| `aoex-invt` | 7 | 0 | 0 |
 | `invt-lib` | 54 | 0 | 0 |
 
 ## 2. The commands and their tests
 
-13 commands; 9 have every test kind their class requires.
+13 commands; 11 have every test kind their class requires.
 One row per command and test: the kind, the test, what it proves.
 A scenario with cases names them; `exit` in the check column means only the exit code is checked, `asserted` that the outcome is.
 `<family>:<scenario>` is a scenario of another family that calls the command.
@@ -48,6 +48,7 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `collect node` | cli | `collect-node` | asserted | invt collect node + list vms/containers/platforms — the node's libvirt and Podman (rootful through the read-only sudo rule) read by stand-ins, only reads called |
 | `collect node` | cli | `collected-age` | exit | invt list vms/security — each node's collection age against invt.collect.interval (default 5m): a collection 20 minutes old is stale after 15 (rows stale, INVT1015W), fresh with the interval 10m |
 | `collect node` | cli | `estate-store` | exit | invt collect node on n1 and n2 into one estate store, list vms from either shows both |
+| `collect node` | cli | `search-and-capacity` | exit | invt list workloads/capacity — a VM and a container found by the words of one text, no row for words nothing has |
 | `collect node` | cli | `security-table` | exit | invt list security — sudo NOPASSWD ALL flagged, ports against the public zone (open and listening, behind the firewall, opened with nothing listening) |
 | `collect node` | cli | `sudoers-helper` | exit | invt collect node + list security — sudoers not readable, read through the node's helper (sudo -n <helper>, no arguments): NOPASSWD ALL flagged, via said, visudo verdict kept |
 | `collect node` | unit | `invt-lib` `what_is_free_is_read_per_node_over_vms_and_containers` | test | what is free is read per node over vms and containers |
@@ -72,6 +73,7 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `import registry` | integration | `import-registry` | asserted | invt import registry --from vvft/vcft + list platforms — the old registries read as they stand until imported |
 | `import registry` | integration | `vcft:inventory-registry` (inventory-registry) | exit | kinds: integration tests: list platforms, add engine, remove platform THE PLATFORMS ARE THE ESTATE INVENTORY'S (family invt): vcft keeps no registry of its own. |
 | `import registry` | integration | `vvft:inventory-registry` (inventory-registry) | exit | kinds: integration tests: list platforms, add platform, update platform, remove platform THE PLATFORMS ARE THE ESTATE INVENTORY'S (family invt): vvft keeps no registry of its own. |
+| `list capacity` | cli | `search-and-capacity` | asserted | invt list workloads/capacity — a VM and a container found by the words of one text, no row for words nothing has |
 | `list capacity` | unit | `invt-lib` `what_is_free_is_read_per_node_over_vms_and_containers` | test | what is free is read per node over vms and containers |
 | `list containers` | cli | `actions-needs` | asserted | invt list vms/containers — only invt installed: the tables are there, each row {family, needs: true, hint: aoex install <fam>} |
 | `list containers` | cli | `check-classes` | asserted | invt check classes — two service VMs on ao02 alone and a lab VM without an owner are findings (exit 1, INVT1011W per warning) |
@@ -117,18 +119,13 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `list vms` | unit | 4 more in `invt-lib` | test | |
 | `list vms` | integration | `estate-store` | asserted | invt collect node on n1 and n2 into one estate store, list vms from either shows both |
 | `list vms` | integration | `import-findings` | asserted | invt import findings + list platforms/vms/containers — disc findings (vCenter, Docker host) and a vvft export imported |
-| `list workloads` | — | — | — | not tested yet |
+| `list workloads` | cli | `search-and-capacity` | asserted | invt list workloads/capacity — a VM and a container found by the words of one text, no row for words nothing has |
+| `list workloads` | unit | `aoex-invt` `a_row_is_found_by_every_word_of_the_text` | test | a row is found by every word of the text |
 | `set policy` | — | — | — | excluded by the test plan |
 
 ## 3. Not tested yet
 
-A required kind without a test, and the rule that requires it.
-
-| command | missing | required because |
-|---|---|---|
-| `list capacity` | cli | every command |
-| `list workloads` | cli | every command |
-| `list workloads` | unit | a spec command of a family with Rust crates |
+Every command has every required kind.
 
 ## 4. Called, the result not checked
 
