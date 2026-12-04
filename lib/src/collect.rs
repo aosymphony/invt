@@ -152,16 +152,21 @@ fn platform(uri: String, node: &str, kind: &str, ptype: &str, at: &str) -> Platf
     }
 }
 
+/// The node's libvirt, as virsh takes it.
+fn libvirt_uri(s: &Settings) -> String {
+    let conn = s.get("invt.collect.libvirt-uri");
+    if conn.is_empty() {
+        "qemu:///system".to_string()
+    } else {
+        conn
+    }
+}
+
 /// THE NODE'S libvirt: its domains with state, vCPU, memory, disks, labels.
 pub fn libvirt(r: &dyn Runner, roots: &Roots, s: &Settings, at: &str) -> (Platform, Vec<Vm>) {
     let node = roots.node.as_str();
     let mut p = platform(node_libvirt(node), node, "vm", "libvirt", at);
-    let conn = s.get("invt.collect.libvirt-uri");
-    let conn = if conn.is_empty() {
-        "qemu:///system".to_string()
-    } else {
-        conn
-    };
+    let conn = libvirt_uri(s);
     let names = match r.run("virsh", &["-c", &conn, "list", "--all", "--name"]) {
         Ok(o) => o
             .lines()
@@ -361,6 +366,7 @@ pub fn collect(r: &dyn Runner, roots: &Roots, s: &Settings) -> Part {
         node: node.clone(),
         at: at.clone(),
         by: crate::account(),
+        capacity: Some(crate::capacity::read(r, s.on("invt.collect.libvirt").then(|| libvirt_uri(s)).as_deref(), s.on("invt.collect.podman"))),
         ..Part::default()
     };
     if s.on("invt.collect.libvirt") {

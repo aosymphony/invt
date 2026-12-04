@@ -14,6 +14,8 @@ name = "aoex-invt"
 path = "src/main.rs"
 
 [dependencies]
+# sizes as people read them (fndn_prim::value::Bytes)
+fndn-prim = { git = "https://github.com/aosymphony/fndn.git", tag = "v1.1.45" }
 # the message catalogue's one parse and render (msgh_lib::Catalog)
 msgh-lib = { git = "https://github.com/aosymphony/msgh.git", tag = "v1.1.45" }
 invt-lib = { path = "../lib" }

@@ -16,7 +16,7 @@ The gate `check-command-tests` reads the same model; the rules are in [`command-
 | CLI scenarios | `specs/test/cli/scenarios.tab` | 9 cases in 9 scenario files |
 | CLI scenarios, tier single | `specs/test/cli/scenarios.tab` | 4 |
 | CLI scenarios, tier single-fake | `specs/test/cli/scenarios.tab` | 5 |
-| unit tests | `#[test]` in the crates' `src/` | 59 |
+| unit tests | `#[test]` in the crates' `src/` | 60 |
 | integration tests | `#[test]` in the crates' `tests/` | 0 |
 
 ### Rust tests per crate
@@ -24,11 +24,11 @@ The gate `check-command-tests` reads the same model; the rules are in [`command-
 | crate | unit | integration | ignored |
 |---|---|---|---|
 | `aoex-invt` | 6 | 0 | 0 |
-| `invt-lib` | 53 | 0 | 0 |
+| `invt-lib` | 54 | 0 | 0 |
 
 ## 2. The commands and their tests
 
-11 commands; 9 have every test kind their class requires.
+13 commands; 9 have every test kind their class requires.
 One row per command and test: the kind, the test, what it proves.
 A scenario with cases names them; `exit` in the check column means only the exit code is checked, `asserted` that the outcome is.
 `<family>:<scenario>` is a scenario of another family that calls the command.
@@ -50,13 +50,13 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `collect node` | cli | `estate-store` | exit | invt collect node on n1 and n2 into one estate store, list vms from either shows both |
 | `collect node` | cli | `security-table` | exit | invt list security — sudo NOPASSWD ALL flagged, ports against the public zone (open and listening, behind the firewall, opened with nothing listening) |
 | `collect node` | cli | `sudoers-helper` | exit | invt collect node + list security — sudoers not readable, read through the node's helper (sudo -n <helper>, no arguments): NOPASSWD ALL flagged, via said, visudo verdict kept |
+| `collect node` | unit | `invt-lib` `what_is_free_is_read_per_node_over_vms_and_containers` | test | what is free is read per node over vms and containers |
 | `collect node` | unit | `invt-lib` `libvirt_reads_every_domain_read_only` | test | libvirt reads every domain read only |
 | `collect node` | unit | `invt-lib` `libvirt_not_there_is_an_unreached_platform` | test | libvirt not there is an unreached platform |
 | `collect node` | unit | `invt-lib` `podman_rootless_and_rootful_through_the_sudoers_rule` | test | podman rootless and rootful through the sudoers rule |
 | `collect node` | unit | `invt-lib` `podman_refused_is_said_and_off_is_not_read` | test | podman refused is said and off is not read |
 | `collect node` | unit | `invt-lib` `a_collection_with_every_collector_off_reads_nothing` | test | a collection with every collector off reads nothing |
-| `collect node` | unit | `invt-lib` `unreadable_sudoers_are_unknown_with_the_reason` | test | unreadable sudoers are unknown with the reason |
-| `collect node` | unit | 7 more in `invt-lib` | test | |
+| `collect node` | unit | 8 more in `invt-lib` | test | |
 | `collect node` | integration | `estate-store` | exit | invt collect node on n1 and n2 into one estate store, list vms from either shows both |
 | `get policy` | — | — | — | excluded by the test plan |
 | `import findings` | cli | `actions-needs` | exit | invt list vms/containers — only invt installed: the tables are there, each row {family, needs: true, hint: aoex install <fam>} |
@@ -72,6 +72,7 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `import registry` | integration | `import-registry` | asserted | invt import registry --from vvft/vcft + list platforms — the old registries read as they stand until imported |
 | `import registry` | integration | `vcft:inventory-registry` (inventory-registry) | exit | kinds: integration tests: list platforms, add engine, remove platform THE PLATFORMS ARE THE ESTATE INVENTORY'S (family invt): vcft keeps no registry of its own. |
 | `import registry` | integration | `vvft:inventory-registry` (inventory-registry) | exit | kinds: integration tests: list platforms, add platform, update platform, remove platform THE PLATFORMS ARE THE ESTATE INVENTORY'S (family invt): vvft keeps no registry of its own. |
+| `list capacity` | unit | `invt-lib` `what_is_free_is_read_per_node_over_vms_and_containers` | test | what is free is read per node over vms and containers |
 | `list containers` | cli | `actions-needs` | asserted | invt list vms/containers — only invt installed: the tables are there, each row {family, needs: true, hint: aoex install <fam>} |
 | `list containers` | cli | `check-classes` | asserted | invt check classes — two service VMs on ao02 alone and a lab VM without an owner are findings (exit 1, INVT1011W per warning) |
 | `list containers` | cli | `collect-node` | asserted | invt collect node + list vms/containers/platforms — the node's libvirt and Podman (rootful through the read-only sudo rule) read by stand-ins, only reads called |
@@ -116,11 +117,18 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `list vms` | unit | 4 more in `invt-lib` | test | |
 | `list vms` | integration | `estate-store` | asserted | invt collect node on n1 and n2 into one estate store, list vms from either shows both |
 | `list vms` | integration | `import-findings` | asserted | invt import findings + list platforms/vms/containers — disc findings (vCenter, Docker host) and a vvft export imported |
+| `list workloads` | — | — | — | not tested yet |
 | `set policy` | — | — | — | excluded by the test plan |
 
 ## 3. Not tested yet
 
-Every command has every required kind.
+A required kind without a test, and the rule that requires it.
+
+| command | missing | required because |
+|---|---|---|
+| `list capacity` | cli | every command |
+| `list workloads` | cli | every command |
+| `list workloads` | unit | a spec command of a family with Rust crates |
 
 ## 4. Called, the result not checked
 

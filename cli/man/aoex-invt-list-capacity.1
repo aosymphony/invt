@@ -1,0 +1,25 @@
+.ie \n(.g .ds Aq \(aq
+.el .ds Aq '
+.TH aoex-invt-list-capacity 1  "aoex-invt-list-capacity " 
+.SH NAME
+aoex\-invt\-list\-capacity \- What each node has and what is free, over its VMs and containers together: CPU, memory, storage
+.SH SYNOPSIS
+\fBaoex\-invt\-list\-capacity\fR [\fB\-\-node\fR] [\fB\-\-json\fR] [\fB\-h\fR|\fB\-\-help\fR] 
+.SH DESCRIPTION
+What each node has and what is free, over its VMs and containers together: CPU, memory, storage.
+.PP
+Read at each node\*(Aqs collection: the CPUs and their load, the memory programs can still have, libvirt\*(Aqs pools and the containers\*(Aq file systems; beside it what the running VMs are given. Exit 0; 3 the store does not hold.
+.SH OPTIONS
+.TP
+\fB\-\-node\fR \fI<NODE>\fR [default: ]
+Only this node; empty = every node
+.TP
+\fB\-\-json\fR
+JSON instead of the table
+.TP
+\fB\-h\fR, \fB\-\-help\fR
+Print help (see a summary with \*(Aq\-h\*(Aq)
+.SH EXTRA
+Examples:
+  aoex invt list capacity
+  aoex invt list capacity \-\-node ao02 \-\-json

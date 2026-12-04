@@ -18,6 +18,7 @@
 //!   the environment).
 
 pub mod actions;
+pub mod capacity;
 pub mod classes;
 pub mod collect;
 pub mod estate;

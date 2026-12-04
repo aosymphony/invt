@@ -52,6 +52,27 @@ aoex invt list containers [--node N] [--class C] [--owner O] [--state S] [--json
 - An infra container is read only: its row offers show and logs only (`read_only: true`; the setting invt.class.infra.acts).
 - A user's own rootless Podman is that user's lab.
 
+## list workloads
+
+```sh
+aoex invt list workloads [--text 'WORDS'] [--json]
+```
+
+- The one search over VMs and containers: every word of the text must be in the row — its name, a label (`tier=web`), image, port, disk, node, platform, class, owner or state. Empty = every VM and container.
+- Each row carries its `kind` (vm, container) and the actions of the installed families.
+- `aoex vift search` is the same. The address a VM has inside is not collected.
+
+## list capacity
+
+```sh
+aoex invt list capacity [--node N] [--json]
+```
+
+- One row per node of the estate: CPUs, memory and storage with what is free, over VMs and containers together, and what the running VMs are given. More given than there is: the node is overcommitted.
+- Free CPUs: all less the load of the last 15 minutes. Free memory: what programs can still have. Storage: libvirt's active pools and the containers' file systems.
+- As old as the node's collection; a node whose collection says none is not listed. Platforms read through an import or a family's registry say no capacity.
+- `aoex vift capacity` is the same.
+
 ## list platforms
 
 ```sh

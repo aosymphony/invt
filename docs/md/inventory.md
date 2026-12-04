@@ -37,7 +37,7 @@ topic: inventory
 
 | File | What | Written by |
 |---|---|---|
-| `invt/collected/<node>.yaml` | one node's collection: platforms, VMs, containers, security state | `collect node` on that node — each node its own file |
+| `invt/collected/<node>.yaml` | one node's collection: platforms, VMs, containers, capacity, security state | `collect node` on that node — each node its own file |
 | `invt/imports/<name>.yaml` | one import | `import findings` |
 | `invt/platforms.yaml` | THE ESTATE'S PLATFORM REGISTRY: the VM platforms (kind `vm`) and the container engines (kind `container`), and which families' old registries were imported (`imported`) | vvft and vcft through invt's library (`invt-lib`, module `registry`), `import registry` |
 | `invt/platforms.yaml.lock` | held for one change of the registry (`flock`) — by vvft and vcft alike, on every node | the writer |
@@ -53,6 +53,7 @@ topic: inventory
 | libvirt | `virsh -c <uri> list --all --name`, `domstate`, `dumpxml` | `invt.collect.libvirt`, `invt.collect.libvirt-uri` |
 | Podman, rootless | `podman ps --all --format json` as the account | `invt.collect.podman` |
 | Podman, rootful | `sudo -n <podman> ps --all --format json` (the node's read-only sudoers rule `/etc/sudoers.d/ao-vcft-podman-ro`) or the rootful socket | `invt.collect.system-podman` |
+| capacity | `/proc` (CPUs, load, memory), `virsh pool-list`, `pool-info`, `df` of the containers' storage | with libvirt's and Podman's settings |
 | security | the sudoers (the files, else the node's read helper's published answer), `ss -Htlnu`, `firewall-cmd` queries | `invt.collect.security`, `invt.collect.sudoers-helper`, `invt.collect.readings` |
 
 - Every collector is on by default and can be switched off.

@@ -16,7 +16,7 @@
 | Crate | What it holds |
 |---|---|
 | `invt-lib` | the model (platforms, nodes, VMs, containers), the store, the collectors, the imports, the classes and their checks, the actions of the installed families, the security table, the settings |
-| `aoex-invt` | `aoex invt list vms \| containers \| platforms \| security`, `check classes`, `collect node`, `import findings`, `import registry` |
+| `aoex-invt` | `aoex invt list vms \| containers \| workloads \| capacity \| platforms \| security`, `check classes`, `collect node`, `import findings`, `import registry` |
 
 > **substrate · platform** · kind model · surfaces: CLI (`aoex invt`), GUI (Estate › Inventory)
 
@@ -26,6 +26,8 @@
 aoex invt collect node
 aoex invt list vms
 aoex invt list containers --class infra
+aoex invt list workloads --text nginx      # VMs and containers in one search
+aoex invt list capacity                    # what is free on each node
 aoex invt list platforms
 aoex invt list security --kind node
 aoex invt check classes

@@ -254,6 +254,32 @@ commands:
       — the security state of each node, VM and container
     compiled: true
     commands:
+      capacity:
+        about: |-
+          What each node has and what is free, over its VMs and containers
+          together: CPU, memory, storage
+        about_long: |-
+          What each node has and what is free, over its VMs and containers
+          together: CPU, memory, storage.
+
+          Read at each node's collection: the CPUs and their load, the
+          memory programs can still have, libvirt's pools and the
+          containers' file systems; beside it what the running VMs are
+          given. Exit 0; 3 the store does not hold.
+        parameters:
+          node:
+            help: |-
+              Only this node; empty = every node
+            type: string
+            value: NODE
+            default: ''
+          json:
+            help: |-
+              JSON instead of the table
+            value: JSON
+            possible_values:
+            - 'true'
+            - 'false'
       containers:
         about: |-
           The estate's containers: node, engine, image, state, ports,
@@ -434,6 +460,33 @@ commands:
             possible_values:
             - 'true'
             - 'false'
+      workloads:
+        about: |-
+          The estate's VMs and containers in one list, found by a text:
+          name, label, image, port, node, owner, state
+        about_long: |-
+          The estate's VMs and containers in one list, found by a text:
+          name, label, image, port, node, owner, state.
+
+          Every word of the text must be in the row: its name, its labels
+          (`tier=web`), its image, ports, disks, node, platform, class,
+          owner or state. Empty = every VM and container. Exit 0; 3 the
+          store does not hold.
+        parameters:
+          text:
+            help: |-
+              The words to find, in any order; empty = every VM and
+              container
+            type: string
+            value: TEXT
+            default: ''
+          json:
+            help: |-
+              JSON instead of the table
+            value: JSON
+            possible_values:
+            - 'true'
+            - 'false'
   set:
     about: Set a parameter policy (`set policy`)
     compiled: true
@@ -459,6 +512,8 @@ commands:
             possible_values:
             - list vms
             - list containers
+            - list workloads
+            - list capacity
             - list platforms
             - list security
             - check classes
@@ -527,6 +582,13 @@ commands:
             - from
             - file
             - json
+          list capacity:
+            about: |-
+              What each node has and what is free, over its VMs and containers
+              together: CPU, memory, storage
+            parameters:
+            - node
+            - json
           list containers:
             about: |-
               The estate's containers: node, engine, image, state, ports,
@@ -563,4 +625,11 @@ commands:
             - owner
             - platform
             - state
+            - json
+          list workloads:
+            about: |-
+              The estate's VMs and containers in one list, found by a text:
+              name, label, image, port, node, owner, state
+            parameters:
+            - text
             - json

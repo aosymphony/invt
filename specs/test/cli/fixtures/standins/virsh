@@ -8,6 +8,8 @@ set -u
 d="${INVT_FIX:?}/libvirt"
 [ -e "$d/down" ] && { echo "error: failed to connect to the hypervisor" >&2; exit 1; }
 case "${1:-}" in
+  pool-list) echo default; echo ;;
+  pool-info) printf 'Name: default\nCapacity:       107374182400\nAllocation:     64424509440\nAvailable:      42949672960\n' ;;
   list) for f in "$d"/*.xml; do [ -e "$f" ] && basename "$f" .xml; done; echo ;;
   domstate) cat "$d/$2.state"; echo ;;
   dumpxml) cat "$d/$2.xml" ;;

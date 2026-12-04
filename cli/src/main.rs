@@ -165,6 +165,39 @@ enum ListCmd {
         #[arg(long)]
         json: bool,
     },
+    /// The estate's VMs and containers in one list, found by a text: name, label, image, port, node, owner, state.
+    ///
+    /// Every word of the text must be in the row: its name, its labels
+    /// (`tier=web`), its image, ports, disks, node, platform, class, owner or
+    /// state. Empty = every VM and container. Exit 0; 3 the store does not hold.
+    #[command(
+        after_long_help = "Examples:\n  aoex invt list workloads --text nginx\n  aoex invt list workloads --text 'tier=web ao02'\n  aoex invt list workloads --text postgres --json"
+    )]
+    Workloads {
+        /// The words to find, in any order; empty = every VM and container.
+        #[arg(long, value_name = "TEXT", default_value = "")]
+        text: String,
+        /// JSON instead of the table.
+        #[arg(long)]
+        json: bool,
+    },
+    /// What each node has and what is free, over its VMs and containers together: CPU, memory, storage.
+    ///
+    /// Read at each node's collection: the CPUs and their load, the memory
+    /// programs can still have, libvirt's pools and the containers' file
+    /// systems; beside it what the running VMs are given. Exit 0; 3 the store
+    /// does not hold.
+    #[command(
+        after_long_help = "Examples:\n  aoex invt list capacity\n  aoex invt list capacity --node ao02 --json"
+    )]
+    Capacity {
+        /// Only this node; empty = every node.
+        #[arg(long, value_name = "NODE", default_value = "")]
+        node: String,
+        /// JSON instead of the table.
+        #[arg(long)]
+        json: bool,
+    },
     /// The estate's platforms: hypervisors and container engines, how each is connected, and what it holds.
     ///
     /// Every platform the store knows: the nodes' own libvirt and Podman,
@@ -495,6 +528,29 @@ fn check_class(c: &str) -> Result<(), Fail> {
     } else {
         Err(Fail(3, msg(1014, &[("value", c)])))
     }
+}
+
+/// Is every word of the text in the row (its labels as `name=value`)?
+fn found(row: &Value, text: &str) -> bool {
+    fn add(v: &Value, to: &mut String) {
+        match v {
+            Value::String(s) => *to += &format!("{s}\n"),
+            Value::Array(a) => a.iter().for_each(|x| add(x, to)),
+            _ => {}
+        }
+    }
+    let mut t = String::new();
+    for k in ["name", "node", "state", "image", "ports", "pod", "platform", "platform_name", "class", "owner", "uuid", "id", "uri"] {
+        add(&row[k], &mut t);
+    }
+    for (k, v) in row["labels"].as_object().into_iter().flatten() {
+        t += &format!("{k}={}\n", v.as_str().unwrap_or(""));
+    }
+    for d in row["disks"].as_array().into_iter().flatten() {
+        add(&d["source"], &mut t);
+    }
+    let t = t.to_lowercase();
+    text.to_lowercase().split_whitespace().all(|w| t.contains(w))
 }
 
 /// The actions' cell: the commands offered, the families needed.
@@ -1072,6 +1128,52 @@ fn list(cmd: ListCmd) -> Result<ExitCode, Fail> {
             );
             Ok(ExitCode::SUCCESS)
         }
+        ListCmd::Workloads { text: words, json: j } => {
+            let c = ctx(true)?;
+            let mut rows = vm_rows(&c);
+            rows.extend(container_rows(&c));
+            rows.retain(|r| found(r, &words));
+            for n in &c.not_collected {
+                say(1003, &[("node", n)]);
+            }
+            let text = table::table(
+                &["KIND", "NAME", "STATE", "NODE", "PLATFORM", "IMAGE", "CLASS", "OWNER", "ACTIONS"],
+                &rows
+                    .iter()
+                    .map(|r| {
+                        let mut v: Vec<String> = ["kind", "name", "state", "node", "platform_name", "image", "class", "owner"].iter().map(|k| cell(r, k)).collect();
+                        v.push(actions_text(r["actions"].as_array().map(Vec::as_slice).unwrap_or(&[])));
+                        v
+                    })
+                    .collect::<Vec<_>>(),
+            );
+            print(j, &with(json!({ "workloads": rows, "not_collected": c.not_collected }), c.freshness()), &text);
+            Ok(ExitCode::SUCCESS)
+        }
+        ListCmd::Capacity { node, json: j } => {
+            let c = ctx(true)?;
+            let mut rows = invt_lib::capacity::rows(&c.inv);
+            rows.retain(|r| node.is_empty() || r["node"] == node.as_str());
+            for r in rows.iter_mut() {
+                r["stale"] = json!(c.stale(&cell(r, "node")));
+            }
+            for n in &c.not_collected {
+                say(1003, &[("node", n)]);
+            }
+            let size = |v: &Value| fndn_prim::value::Bytes(v.as_u64().unwrap_or(0)).human();
+            let text = table::table(
+                &["NODE", "CPUS", "FREE", "GIVEN TO VMS", "MEMORY", "FREE", "GIVEN TO VMS", "VMS", "CONTAINERS", "STORAGE FREE"],
+                &rows
+                    .iter()
+                    .map(|r| {
+                        let disks = r["storage"].as_array().into_iter().flatten().map(|d| format!("{} {} of {}", cell(d, "name"), size(&d["free"]), size(&d["size"])));
+                        vec![cell(r, "node"), cell(r, "cpus"), cell(r, "cpus_free"), cell(r, "cpus_vms"), size(&r["memory"]), size(&r["memory_free"]), size(&r["memory_vms"]), cell(r, "vms"), cell(r, "containers"), disks.collect::<Vec<_>>().join(", ")]
+                    })
+                    .collect::<Vec<_>>(),
+            );
+            print(j, &with(json!({ "nodes": rows, "not_collected": c.not_collected }), c.freshness()), &text);
+            Ok(ExitCode::SUCCESS)
+        }
         ListCmd::Platforms { kind, json: j } => {
             let c = ctx(true)?;
             let rows: Vec<Value> = c
@@ -1261,6 +1363,16 @@ fn gen_man(out: &Path) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // tests: list workloads
+    #[test]
+    fn a_row_is_found_by_every_word_of_the_text() {
+        let r = json!({ "name": "Web-1", "node": "ao02", "labels": { "tier": "front" }, "ports": ["443"], "disks": [{ "source": "/i/w.qcow2" }], "actions": [{ "command": "delete vm" }] });
+        for t in ["", "web", "AO02 tier=front", "443", "qcow2"] {
+            assert!(found(&r, t), "{t}");
+        }
+        assert!(!found(&r, "web ao01") && !found(&r, "delete"));
+    }
     use invt_lib::model::Platform;
 
     /// THE INSTALLED FAMILIES are the fleet's one rule (command-spec over

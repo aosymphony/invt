@@ -1,0 +1,26 @@
+.ie \n(.g .ds Aq \(aq
+.el .ds Aq '
+.TH aoex-invt-list-workloads 1  "aoex-invt-list-workloads " 
+.SH NAME
+aoex\-invt\-list\-workloads \- The estate\*(Aqs VMs and containers in one list, found by a text: name, label, image, port, node, owner, state
+.SH SYNOPSIS
+\fBaoex\-invt\-list\-workloads\fR [\fB\-\-text\fR] [\fB\-\-json\fR] [\fB\-h\fR|\fB\-\-help\fR] 
+.SH DESCRIPTION
+The estate\*(Aqs VMs and containers in one list, found by a text: name, label, image, port, node, owner, state.
+.PP
+Every word of the text must be in the row: its name, its labels (`tier=web`), its image, ports, disks, node, platform, class, owner or state. Empty = every VM and container. Exit 0; 3 the store does not hold.
+.SH OPTIONS
+.TP
+\fB\-\-text\fR \fI<TEXT>\fR [default: ]
+The words to find, in any order; empty = every VM and container
+.TP
+\fB\-\-json\fR
+JSON instead of the table
+.TP
+\fB\-h\fR, \fB\-\-help\fR
+Print help (see a summary with \*(Aq\-h\*(Aq)
+.SH EXTRA
+Examples:
+  aoex invt list workloads \-\-text nginx
+  aoex invt list workloads \-\-text \*(Aqtier=web ao02\*(Aq
+  aoex invt list workloads \-\-text postgres \-\-json

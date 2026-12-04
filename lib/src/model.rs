@@ -205,6 +205,9 @@ pub struct Part {
     /// the node's security state (a collection only)
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub security: Option<crate::security::NodeSecurity>,
+    /// what the node has and what is free (a collection only)
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub capacity: Option<crate::capacity::Capacity>,
 }
 
 /// THE INVENTORY: every part merged — a platform, VM or container named by
@@ -219,6 +222,9 @@ pub struct Inventory {
     /// the node security states, by node
     #[serde(default)]
     pub security: BTreeMap<String, crate::security::NodeSecurity>,
+    /// what the nodes have and what is free, by node
+    #[serde(default)]
+    pub capacity: BTreeMap<String, crate::capacity::Capacity>,
 }
 
 fn rank(source: &str) -> u8 {
@@ -253,6 +259,9 @@ impl Inventory {
                 );
                 if let Some(s) = p.security {
                     inv.security.insert(p.node.clone(), s);
+                }
+                if let Some(c) = p.capacity {
+                    inv.capacity.insert(p.node.clone(), c);
                 }
             }
             for x in p.platforms {

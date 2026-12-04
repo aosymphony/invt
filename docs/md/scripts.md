@@ -27,10 +27,12 @@ scripts/aoex.sh invt example estate-tables
 | `base/collect.sh` | `collect` (`SUBCOMMAND` `node`: `collect node`) |
 | `get.policy.sh` | `get policy` |
 | `import.findings.sh` | `import findings` |
+| `list.capacity.sh` | `list capacity` |
 | `list.containers.sh` | `list containers` |
 | `list.platforms.sh` | `list platforms` |
 | `list.security.sh` | `list security` |
 | `list.vms.sh` | `list vms` |
+| `list.workloads.sh` | `list workloads` |
 | `set.policy.sh` | `set policy` |
 
 ## The node's read helper
