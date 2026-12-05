@@ -41,13 +41,13 @@ tasks:
     assert n["sudo"]["state"] == "flagged" and n["sudo"]["nopasswd_all"] == ["aoadm"], n["sudo"];
     p=n["ports"]; assert p["open_and_listening"] == ["22/tcp", "7899/tcp"] and p["behind_firewall"] == ["323/udp", "4000/tcp"] and p["open_not_listening"] == ["8443/tcp"], p;
     needs={a["family"]: a["hint"] for a in n["actions"] if a.get("needs")};
-    assert needs == {"cert": "aoex install cert", "safe": "aoex install safe", "idnt": "aoex install idnt", "user": "aoex install user"}, needs' "${WORK}/n.json";
+    assert needs == {"cert": "aoex install cert", "safe": "aoex install safe", "idpr": "aoex install idpr", "user": "aoex install user"}, needs' "${WORK}/n.json";
     out=$(aoex invt list security --kind node); grep -q 'NOPASSWD ALL: aoadm' <<<"$out"
 - name: families-installed
   depends_on: [families-missing]
   command: >-
     set -e; export PATH="${FIXTURES}/standins:$PATH";
-    mkdir -p "$AO_HOME/cert" "$AO_HOME/safe" "$AO_HOME/user" "$AO_HOME/idnt" "$AO_DATA/cert/inventory" "$AO_HOME/config/prvd"; touch "$AO_HOME/cert/.install-stamp" "$AO_HOME/safe/.install-stamp" "$AO_HOME/user/.install-stamp" "$AO_HOME/idnt/.install-stamp";
+    mkdir -p "$AO_HOME/cert" "$AO_HOME/safe" "$AO_HOME/user" "$AO_HOME/idpr" "$AO_DATA/cert/inventory" "$AO_HOME/config/prvd"; touch "$AO_HOME/cert/.install-stamp" "$AO_HOME/safe/.install-stamp" "$AO_HOME/user/.install-stamp" "$AO_HOME/idpr/.install-stamp";
     soon=$(date -u -d '+5 days 1 hour' +%Y-%m-%dT%H:%M:%SZ);
     printf '{"spec": "gui-n1", "not_after": "%s", "status": "deployed", "deployed_to": [{"file": {"cert_path": "/etc/ao/tls/gui.crt", "serves": "n1.example.net:443"}}]}\n' "$soon" > "$AO_DATA/cert/inventory/gui-n1.json";
     printf 'SNOW_USER=svc-ao\nSNOW_PASSWORD=Kq7-not-a-reference-0\nGITLAB_TOKEN=safe://openbao/prvd/gitlab#token\n' > "$AO_HOME/config/prvd/snow.env";

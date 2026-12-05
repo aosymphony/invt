@@ -2,7 +2,7 @@
 # what runs where — platforms, nodes, VMs, containers, their classes (lab,
 # test, service, infra), owners and placement — and the security state of
 # each row. Always installed: the tables work without vvft or vcft; the
-# action families (vvft, vcft, prot, cert, safe, idnt, iris) add their
+# action families (vvft, vcft, prot, cert, safe, idpr, idra) add their
 # commands to its rows.
 #
 # lib  (invt-lib)   the model, the estate store, the read-only collectors

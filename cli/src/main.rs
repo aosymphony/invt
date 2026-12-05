@@ -32,7 +32,7 @@ const MESSAGES: &str = include_str!("../../specs/msgs/messages.yaml");
 /// owners and placement — and the security state of each. Read-only
 /// collectors on every node (libvirt, Podman, the node's security), imports
 /// of disc findings and family exports; every row offers the commands of
-/// the installed families (vvft, vcft, prot, cert, safe, idnt, iris) and
+/// the installed families (vvft, vcft, prot, cert, safe, idpr, idra) and
 /// names the family a missing one needs
 #[derive(Parser)]
 #[command(
@@ -220,7 +220,7 @@ enum ListCmd {
     /// The security state of every node, VM and container: certificates, secrets not in safe, sudo, ports against the firewall zone, four eyes, break-glass.
     ///
     /// Read only — no fixes; each row offers the commands of the installed
-    /// families that act (cert, safe, idnt, user). Certificates from the
+    /// families that act (cert, safe, idpr, user). Certificates from the
     /// cert family's inventory (else "unknown — needs cert"); the secrets
     /// of AO's configuration that are values, not references (else
     /// "unknown — needs safe"); the sudoers, the listening ports and the
