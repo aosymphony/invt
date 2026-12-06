@@ -60,7 +60,7 @@ tasks:
     assert all(x["read"] for x in c["actions"]) and {x["command"] for x in c["actions"]} == {"show container", "logs container"}, c["actions"];
     g=v["ao-greptime"]; assert (g["class"], g["state"], g["ports"]) == ("service", "exited", ["0.0.0.0:4000->4000/tcp"]), g;
     assert "start container" in [x["command"] for x in g["actions"]];
-    assert v["kc-pg"]["ports"] == ["127.0.0.1:5433->5432/tcp"]' "${WORK}/cts.json";
+    assert v["keycloak-pg"]["ports"] == ["127.0.0.1:5433->5432/tcp"]' "${WORK}/cts.json";
     aoex invt list platforms --json > "${WORK}/pl.json";
     python3 -c 'import json,sys; p={r["uri"]: r for r in json.load(open(sys.argv[1]))["platforms"]};
     assert p["libvirt+node://n1/system"]["connection"] == "connected — the collector of n1" and p["libvirt+node://n1/system"]["vms"] == 2, p;

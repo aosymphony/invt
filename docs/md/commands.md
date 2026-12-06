@@ -91,7 +91,7 @@ aoex invt list security [--kind all|node|vm|container] [--node N] [--json]
 
 - One row per node, VM and container: certificates, secrets not in safe, sudo, ports, four eyes, break-glass.
 - What each column reads and says: [`security.md`](security.md).
-- Read only: no fixes; the rows offer the commands of cert, safe, idnt and user.
+- Read only: no fixes; the rows offer the commands of cert, safe, idpr and user.
 
 ## check classes
 

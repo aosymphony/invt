@@ -13,7 +13,7 @@ about: |-
   of each. Read-only collectors on every node (libvirt, Podman,
   the node's security), imports of disc findings and family
   exports; every row offers the commands of the installed families
-  (vvft, vcft, prot, cert, safe, idnt, iris) and names the family
+  (vvft, vcft, prot, cert, safe, idpr, idra) and names the family
   a missing one needs
 commands:
   check:
@@ -371,7 +371,7 @@ commands:
           firewall zone, four eyes, break-glass.
 
           Read only — no fixes; each row offers the commands of the
-          installed families that act (cert, safe, idnt, user).
+          installed families that act (cert, safe, idpr, user).
           Certificates from the cert family's inventory (else "unknown —
           needs cert"); the secrets of AO's configuration that are values,
           not references (else "unknown — needs safe"); the sudoers, the

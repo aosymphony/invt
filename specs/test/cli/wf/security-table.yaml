@@ -41,13 +41,13 @@ tasks:
     assert n["sudo"]["state"] == "flagged" and n["sudo"]["nopasswd_all"] == ["aoadm"], n["sudo"];
     p=n["ports"]; assert p["open_and_listening"] == ["22/tcp", "7899/tcp"] and p["behind_firewall"] == ["323/udp", "4000/tcp"] and p["open_not_listening"] == ["8443/tcp"], p;
     needs={a["family"]: a["hint"] for a in n["actions"] if a.get("needs")};
-    assert needs == {"cert": "aoex install cert", "safe": "aoex install safe", "idnt": "aoex install idnt", "user": "aoex install user"}, needs' "${WORK}/n.json";
+    assert needs == {"cert": "aoex install cert", "safe": "aoex install safe", "idpr": "aoex install idpr", "user": "aoex install user"}, needs' "${WORK}/n.json";
     out=$(aoex invt list security --kind node); grep -q 'NOPASSWD ALL: aoadm' <<<"$out"
 - name: families-installed
   depends_on: [families-missing]
   command: >-
     set -e; export PATH="${FIXTURES}/standins:$PATH";
-    mkdir -p "$AO_HOME/cert" "$AO_HOME/safe" "$AO_HOME/user" "$AO_HOME/idnt" "$AO_DATA/cert/inventory" "$AO_HOME/config/prvd"; touch "$AO_HOME/cert/.install-stamp" "$AO_HOME/safe/.install-stamp" "$AO_HOME/user/.install-stamp" "$AO_HOME/idnt/.install-stamp";
+    mkdir -p "$AO_HOME/cert" "$AO_HOME/safe" "$AO_HOME/user" "$AO_HOME/idpr" "$AO_DATA/cert/inventory" "$AO_HOME/config/prvd"; touch "$AO_HOME/cert/.install-stamp" "$AO_HOME/safe/.install-stamp" "$AO_HOME/user/.install-stamp" "$AO_HOME/idpr/.install-stamp";
     soon=$(date -u -d '+5 days 1 hour' +%Y-%m-%dT%H:%M:%SZ);
     printf '{"spec": "gui-n1", "not_after": "%s", "status": "deployed", "deployed_to": [{"file": {"cert_path": "/etc/ao/tls/gui.crt", "serves": "n1.example.net:443"}}]}\n' "$soon" > "$AO_DATA/cert/inventory/gui-n1.json";
     printf 'SNOW_USER=svc-ao\nSNOW_PASSWORD=Kq7-not-a-reference-0\nGITLAB_TOKEN=safe://openbao/prvd/gitlab#token\n' > "$AO_HOME/config/prvd/snow.env";
@@ -74,9 +74,9 @@ tasks:
     set -e; export PATH="${FIXTURES}/standins:$PATH";
     aoex invt list security --kind container --json > "${WORK}/c.json";
     python3 -c 'import json,sys; r={x["name"]: x for x in json.load(open(sys.argv[1]))["rows"]};
-    assert set(r) == {"ao-greptime", "ceph-eae8-mon-n1", "kc-pg"}, r.keys();
+    assert set(r) == {"ao-greptime", "ceph-eae8-mon-n1", "keycloak-pg"}, r.keys();
     g=r["ao-greptime"]["ports"]; assert g["state"] == "ok" and g["reachable"] == [], g;
-    assert r["kc-pg"]["ports"]["text"] == "1 published, none reachable from outside"' "${WORK}/c.json";
+    assert r["keycloak-pg"]["ports"]["text"] == "1 published, none reachable from outside"' "${WORK}/c.json";
     touch "$INVT_FIX/firewall/off"; aoex invt collect node 2> /dev/null;
     aoex invt list security --kind node --json > "${WORK}/off.json";
     python3 -c 'import json,sys; p=json.load(open(sys.argv[1]))["rows"][0]["ports"]; assert p["state"] == "exposed" and p["firewall"] == "not running" and "4000/tcp" in p["open_and_listening"], p' "${WORK}/off.json";

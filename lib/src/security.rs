@@ -792,7 +792,7 @@ pub fn secrets(roots: &Roots, installed: &dyn Fn(&str) -> bool) -> Value {
 /// the router refuses is `unknown` with the reason (the router fails closed
 /// on it).
 pub fn four_eyes(roots: &Roots, installed: &dyn Fn(&str) -> bool) -> Value {
-    if !installed("user") && !installed("idnt") {
+    if !installed("user") && !installed("idpr") {
         return json!({ "state": "unknown", "text": "unknown — needs user" });
     }
     let f = user_lib::requirements::requirements_file_in(&roots.home);
