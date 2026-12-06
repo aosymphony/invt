@@ -500,7 +500,7 @@ mod tests {
     }
 
     const PS: &str = r#"[{"Id":"0123456789abcdef","Names":["ceph-mon-ao01"],"Image":"quay.io/ceph/ceph:v19","State":"running","Ports":null,"Labels":{"ceph":"1"},"PodName":""},
-      {"Id":"fedcba9876543210","Names":["kc-pg"],"Image":"docker.io/library/postgres:18","State":"running","Ports":[{"host_ip":"127.0.0.1","container_port":5432,"host_port":5433,"range":1,"protocol":"tcp"}],"Labels":null}]"#;
+      {"Id":"fedcba9876543210","Names":["keycloak-pg"],"Image":"docker.io/library/postgres:18","State":"running","Ports":[{"host_ip":"127.0.0.1","container_port":5432,"host_port":5433,"range":1,"protocol":"tcp"}],"Labels":null}]"#;
 
     // tests: collect node
     #[test]

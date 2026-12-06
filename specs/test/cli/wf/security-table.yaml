@@ -74,9 +74,9 @@ tasks:
     set -e; export PATH="${FIXTURES}/standins:$PATH";
     aoex invt list security --kind container --json > "${WORK}/c.json";
     python3 -c 'import json,sys; r={x["name"]: x for x in json.load(open(sys.argv[1]))["rows"]};
-    assert set(r) == {"ao-greptime", "ceph-eae8-mon-n1", "kc-pg"}, r.keys();
+    assert set(r) == {"ao-greptime", "ceph-eae8-mon-n1", "keycloak-pg"}, r.keys();
     g=r["ao-greptime"]["ports"]; assert g["state"] == "ok" and g["reachable"] == [], g;
-    assert r["kc-pg"]["ports"]["text"] == "1 published, none reachable from outside"' "${WORK}/c.json";
+    assert r["keycloak-pg"]["ports"]["text"] == "1 published, none reachable from outside"' "${WORK}/c.json";
     touch "$INVT_FIX/firewall/off"; aoex invt collect node 2> /dev/null;
     aoex invt list security --kind node --json > "${WORK}/off.json";
     python3 -c 'import json,sys; p=json.load(open(sys.argv[1]))["rows"][0]["ports"]; assert p["state"] == "exposed" and p["firewall"] == "not running" and "4000/tcp" in p["open_and_listening"], p' "${WORK}/off.json";

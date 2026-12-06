@@ -1,5 +1,5 @@
 [
   {"Id": "0123456789abcdef0123", "Names": ["ceph-eae8-mon-n1"], "Image": "quay.io/ceph/ceph:v19", "State": "running", "Ports": null, "Labels": {"ceph": "1"}, "PodName": ""},
-  {"Id": "fedcba98765432100000", "Names": ["kc-pg"], "Image": "docker.io/library/postgres:18", "State": "running", "Ports": [{"host_ip": "127.0.0.1", "container_port": 5432, "host_port": 5433, "range": 1, "protocol": "tcp"}], "Labels": null, "PodName": ""},
+  {"Id": "fedcba98765432100000", "Names": ["keycloak-pg"], "Image": "docker.io/library/postgres:18", "State": "running", "Ports": [{"host_ip": "127.0.0.1", "container_port": 5432, "host_port": 5433, "range": 1, "protocol": "tcp"}], "Labels": null, "PodName": ""},
   {"Id": "aaaabbbbccccdddd0000", "Names": ["ao-greptime"], "Image": "docker.io/greptime/greptimedb:v0.9", "State": "exited", "Ports": [{"host_ip": "", "container_port": 4000, "host_port": 4000, "range": 1, "protocol": "tcp"}], "Labels": {}, "PodName": ""}
 ]
