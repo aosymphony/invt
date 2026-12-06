@@ -37,7 +37,9 @@ pub struct Store {
 /// invt.estate.store set by its own name; else `AO_ESTATE_STORE`; else
 /// an old name of the setting (vvft.estate.store in vvft.env,
 /// vcft.estate.store); else the store this node was written into (its
-/// note); else `$AO_DATA/cephfs/estate` where that directory is there;
+/// note); else the node's own tree `$AO_DATA/estate` (`aoex ao serve store`
+/// keeps it the same on every node), else `$AO_DATA/cephfs/estate` — the
+/// first that is there;
 /// else none — this node alone. `none` anywhere says none.
 pub fn estate_store(roots: &Roots, s: &Settings) -> Option<PathBuf> {
     let word = |v: String| {
@@ -56,8 +58,12 @@ pub fn estate_store(roots: &Roots, s: &Settings) -> Option<PathBuf> {
         Some("none") => None,
         Some(p) => Some(PathBuf::from(p)),
         None => crate::estate::noted_store(&roots.data).or_else(|| {
-            let d = roots.data.join("cephfs").join("estate");
-            d.is_dir().then_some(d)
+            [
+                roots.data.join("estate"),
+                roots.data.join("cephfs").join("estate"),
+            ]
+            .into_iter()
+            .find(|d| d.is_dir())
         }),
     }
 }
@@ -299,6 +305,31 @@ mod tests {
         );
         let st = Store::resolve(&roots, &s).unwrap();
         assert_eq!(st.dir, d.path().join("est").join("invt"));
+    }
+
+    /// The estate store without a setting: the store this node was written
+    /// into, else the node's own tree, else a shared file system's
+    /// directory — the first that is there; `none` says none.
+    #[test]
+    fn the_nodes_own_tree_is_the_estate_store_before_a_shared_filesystems() {
+        let d = tempfile::tempdir().unwrap();
+        let roots = Roots::new(d.path().join("home"), d.path().join("data"), "n1");
+        let mut s = Settings::load_with(&roots.home, &|_| None);
+        if std::env::var_os("AO_ESTATE_STORE").is_some() {
+            return; // the environment names one: not this test's
+        }
+        assert_eq!(estate_store(&roots, &s), None, "neither directory: this node alone");
+        let (own, shared) = (roots.data.join("estate"), roots.data.join("cephfs").join("estate"));
+        std::fs::create_dir_all(&shared).unwrap();
+        assert_eq!(estate_store(&roots, &s), Some(shared.clone()));
+        std::fs::create_dir_all(&own).unwrap();
+        assert_eq!(estate_store(&roots, &s), Some(own.clone()), "the own tree first");
+        // the shared file system gone: nothing changes
+        std::fs::remove_dir_all(roots.data.join("cephfs")).unwrap();
+        assert_eq!(estate_store(&roots, &s), Some(own));
+        // negative: `none` says none, whatever is there
+        s.set("invt.estate.store", "none");
+        assert_eq!(estate_store(&roots, &s), None);
     }
 
     // tests: list vms
