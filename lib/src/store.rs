@@ -37,7 +37,9 @@ pub struct Store {
 /// invt.estate.store set by its own name; else `AO_ESTATE_STORE`; else
 /// an old name of the setting (vvft.estate.store in vvft.env,
 /// vcft.estate.store); else the store this node was written into (its
-/// note); else `$AO_DATA/cephfs/estate` where that directory is there;
+/// note); else the node's own tree `$AO_DATA/estate` (`aoex ao serve store`
+/// keeps it the same on every node), else `$AO_DATA/cephfs/estate` — the
+/// first that is there;
 /// else none — this node alone. `none` anywhere says none.
 pub fn estate_store(roots: &Roots, s: &Settings) -> Option<PathBuf> {
     let word = |v: String| {
@@ -56,8 +58,12 @@ pub fn estate_store(roots: &Roots, s: &Settings) -> Option<PathBuf> {
         Some("none") => None,
         Some(p) => Some(PathBuf::from(p)),
         None => crate::estate::noted_store(&roots.data).or_else(|| {
-            let d = roots.data.join("cephfs").join("estate");
-            d.is_dir().then_some(d)
+            [
+                roots.data.join("estate"),
+                roots.data.join("cephfs").join("estate"),
+            ]
+            .into_iter()
+            .find(|d| d.is_dir())
         }),
     }
 }
