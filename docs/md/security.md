@@ -15,8 +15,8 @@ topic: security
 | secrets | the env and yaml files under `$AO_HOME/config`: a secret-named key holding a value, not a reference | `unknown — needs safe` |
 | sudo | the node's sudoers (`/etc/sudoers`, its includes) from its collection | `unknown — <why it was not read>` |
 | ports | the node's listening sockets (`ss -Htlnu`) against its active firewalld zones | `unknown — <why>` |
-| four eyes | user's requirements (`requirements.yaml` beside the roles file, `$AO_HOME/config`), read as the router reads it (`user_lib::requirements`): production, the rules asking four eyes | `unknown — needs user` |
-| break-glass | user's account store (`$AO_DATA/ao/users.toml`, `AO_USERS_FILE` overrides) as `aoex user show break-glass` sees it (`user_lib::break_glass::view`) | `unknown — needs user` |
+| four eyes | user's requirements (`requirements.yaml` beside the roles file, `$AO_HOME/config`), read as the router reads it (`usrl_lib::requirements`): production, the rules asking four eyes | `unknown — needs user` |
+| break-glass | user's account store (`$AO_DATA/ao/users.toml`, `AO_USERS_FILE` overrides) as `aoex usrm show break-glass` sees it (`usrl_lib::break_glass::view`) | `unknown — needs user` |
 
 ## What each says
 
@@ -74,5 +74,5 @@ topic: security
 - `open`: the seal is broken — the text says since when (user's `opened_at`).
 - `disabled`: the account is disabled and would not open when it is needed.
 - `missing`: the account is gone or holds the admin-users permission no more.
-- `none`: no break-glass account is defined (`aoex user define break-glass`).
+- `none`: no break-glass account is defined (`aoex usrm define break-glass`).
 - `unknown — <why>`: the account store cannot be read here (its owner's mode, not mounted, not a store).

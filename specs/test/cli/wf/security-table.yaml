@@ -37,11 +37,11 @@ tasks:
     python3 -c 'import json,sys; r=json.load(open(sys.argv[1]))["rows"]; assert len(r) == 1, r; n=r[0];
     assert (n["kind"], n["name"]) == ("node", "n1");
     assert n["certificates"]["text"] == "unknown — needs cert" and n["secrets"]["text"] == "unknown — needs safe", n;
-    assert n["four_eyes"]["text"] == "unknown — needs user" and n["break_glass"]["text"] == "unknown — needs user", n;
+    assert n["four_eyes"]["text"] == "unknown — needs usrm" and n["break_glass"]["text"] == "unknown — needs usrm", n;
     assert n["sudo"]["state"] == "flagged" and n["sudo"]["nopasswd_all"] == ["aoadm"], n["sudo"];
     p=n["ports"]; assert p["open_and_listening"] == ["22/tcp", "7899/tcp"] and p["behind_firewall"] == ["323/udp", "4000/tcp"] and p["open_not_listening"] == ["8443/tcp"], p;
     needs={a["family"]: a["hint"] for a in n["actions"] if a.get("needs")};
-    assert needs == {"cert": "aoex install cert", "safe": "aoex install safe", "idpr": "aoex install idpr", "user": "aoex install user"}, needs' "${WORK}/n.json";
+    assert needs == {"cert": "aoex install cert", "safe": "aoex install safe", "idpr": "aoex install idpr", "usrm": "aoex install usrm"}, needs' "${WORK}/n.json";
     out=$(aoex invt list security --kind node); grep -q 'NOPASSWD ALL: aoadm' <<<"$out"
 - name: families-installed
   depends_on: [families-missing]

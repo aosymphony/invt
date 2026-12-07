@@ -8,7 +8,7 @@
 - Outside platforms through imports: disc's findings and the families' exports (vvft, vcft); a platform nothing connects is a row "not connected — needs disc or vvft", never missing.
 - The classes lab, test, service, infra, and their checks (WARN or FAIL): a service placed on a second node (alone on ao02 is a FAIL), never where the estate forbids it (`!ao02`); infra containers read only; a lab or test row has an owner.
 - The security table: certificate expiry, secrets not in safe, accounts with sudo rights (NOPASSWD ALL flagged), listening ports against the firewall zone, four eyes and break-glass — read only.
-- Every row offers the commands of the installed families (vvft, vcft, prot, cert, safe, idpr, idra, user) through their own `aoex <family> …` — rights, four eyes and the dry run unchanged; a family not installed is "needs <family>" with its install command.
+- Every row offers the commands of the installed families (vvft, vcft, prot, cert, safe, idpr, idra, usrm) through their own `aoex <family> …` — rights, four eyes and the dry run unchanged; a family not installed is "needs <family>" with its install command.
 - The design, the store and the families' registries on it: [docs/md/inventory.md](docs/md/inventory.md).
 
 ## What is here

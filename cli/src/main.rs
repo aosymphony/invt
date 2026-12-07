@@ -220,7 +220,7 @@ enum ListCmd {
     /// The security state of every node, VM and container: certificates, secrets not in safe, sudo, ports against the firewall zone, four eyes, break-glass.
     ///
     /// Read only — no fixes; each row offers the commands of the installed
-    /// families that act (cert, safe, idpr, user). Certificates from the
+    /// families that act (cert, safe, idpr, usrm). Certificates from the
     /// cert family's inventory (else "unknown — needs cert"); the secrets
     /// of AO's configuration that are values, not references (else
     /// "unknown — needs safe"); the sudoers, the listening ports and the

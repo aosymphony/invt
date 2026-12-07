@@ -7,8 +7,8 @@
 //! | secrets not in safe | the env and yaml files under `$AO_HOME/config` holding a secret-named key with a literal value (names only, never a value) — safe's rule | `unknown — needs safe` |
 //! | sudo | `/etc/sudoers` and `/etc/sudoers.d` (a node's collection; the files, else the answer of the node's root-owned read helper as the node publishes it, `/run/ao-read`): who has rules, NOPASSWD ALL flagged | `unknown — <why not read>` and how to install the helper |
 //! | ports | `ss -Htlnu` against the active firewalld zones (`firewall-cmd`): what listens and is open, what listens behind the firewall, what is open with nothing listening | `unknown — <why>` |
-//! | four eyes | user's requirements (`requirements.yaml` beside the roles file, `$AO_HOME/config`), read as the router reads it (`user_lib::requirements::four_eyes_summary`): production, the rules asking four eyes | `unknown — needs user` |
-//! | break-glass | user's account store (`$AO_DATA/ao/users.toml`, `AO_USERS_FILE`) as `aoex user show break-glass` sees it (`user_lib::break_glass::view`): sealed, open, disabled, missing, none | `unknown — needs user` |
+//! | four eyes | user's requirements (`requirements.yaml` beside the roles file, `$AO_HOME/config`), read as the router reads it (`usrl_lib::requirements::four_eyes_summary`): production, the rules asking four eyes | `unknown — needs user` |
+//! | break-glass | user's account store (`$AO_DATA/ao/users.toml`, `AO_USERS_FILE`) as `aoex usrm show break-glass` sees it (`usrl_lib::break_glass::view`): sealed, open, disabled, missing, none | `unknown — needs user` |
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
@@ -788,15 +788,15 @@ pub fn secrets(roots: &Roots, installed: &dyn Fn(&str) -> bool) -> Value {
 
 /// The four eyes in force: user's requirements file (production, the rules
 /// asking four eyes) — the built-in rule on a production estate. Read as the
-/// router reads it ([`user_lib::requirements::four_eyes_summary`]); a file
+/// router reads it ([`usrl_lib::requirements::four_eyes_summary`]); a file
 /// the router refuses is `unknown` with the reason (the router fails closed
 /// on it).
 pub fn four_eyes(roots: &Roots, installed: &dyn Fn(&str) -> bool) -> Value {
-    if !installed("user") && !installed("idpr") {
-        return json!({ "state": "unknown", "text": "unknown — needs user" });
+    if !installed("usrm") && !installed("idpr") {
+        return json!({ "state": "unknown", "text": "unknown — needs usrm" });
     }
-    let f = user_lib::requirements::requirements_file_in(&roots.home);
-    let s = match user_lib::requirements::four_eyes_summary(&f) {
+    let f = usrl_lib::requirements::requirements_file_in(&roots.home);
+    let s = match usrl_lib::requirements::four_eyes_summary(&f) {
         Ok(s) => s,
         Err(e) => return json!({ "state": "unknown", "text": format!("unknown — {e}") }),
     };
@@ -814,18 +814,18 @@ pub fn four_eyes(roots: &Roots, installed: &dyn Fn(&str) -> bool) -> Value {
     json!({ "state": "on", "production": production, "rules": extra, "text": text })
 }
 
-/// The break-glass account as the user family sees it
-/// ([`user_lib::break_glass::view`] of the store `$AO_DATA/ao/users.toml`,
+/// The break-glass account as the usrm family sees it
+/// ([`usrl_lib::break_glass::view`] of the store `$AO_DATA/ao/users.toml`,
 /// `AO_USERS_FILE` overrides): sealed, open (its seal broken — when),
 /// disabled, missing (gone, or administers no more), none defined; a store
 /// that cannot be read here is `unknown` with the reason.
 pub fn break_glass(roots: &Roots, installed: &dyn Fn(&str) -> bool) -> Value {
-    if !installed("user") {
-        return json!({ "state": "unknown", "text": "unknown — needs user" });
+    if !installed("usrm") {
+        return json!({ "state": "unknown", "text": "unknown — needs usrm" });
     }
-    let v = match user_lib::break_glass::view_in(&roots.home, &roots.data) {
+    let v = match usrl_lib::break_glass::view_in(&roots.home, &roots.data) {
         Ok(Some(v)) => v,
-        Ok(None) => return json!({ "state": "none", "text": "none defined (aoex user define break-glass)" }),
+        Ok(None) => return json!({ "state": "none", "text": "none defined (aoex usrm define break-glass)" }),
         Err(e) => return json!({ "state": "unknown", "text": format!("unknown — the account store is not readable here ({e})") }),
     };
     let said = match v.state.as_str() {
@@ -835,7 +835,7 @@ pub fn break_glass(roots: &Roots, installed: &dyn Fn(&str) -> bool) -> Value {
             chrono::DateTime::from_timestamp(v.opened_at as i64, 0).map_or_else(|| v.opened_at.to_string(), |t| t.format("%Y-%m-%dT%H:%M:%SZ").to_string())
         ),
         "disabled" => "disabled — it would not open when it is needed".to_string(),
-        _ => "gone or administers no more — define one (aoex user define break-glass)".to_string(),
+        _ => "gone or administers no more — define one (aoex usrm define break-glass)".to_string(),
     };
     json!({ "state": v.state, "account": v.account, "opened_at": v.opened_at, "text": format!("{}: {said}", v.account) })
 }
@@ -1347,8 +1347,8 @@ mod tests {
             "unknown — needs cert"
         );
         assert_eq!(secrets(&roots, &none)["text"], "unknown — needs safe");
-        assert_eq!(four_eyes(&roots, &none)["text"], "unknown — needs user");
-        assert_eq!(break_glass(&roots, &none)["text"], "unknown — needs user");
+        assert_eq!(four_eyes(&roots, &none)["text"], "unknown — needs usrm");
+        assert_eq!(break_glass(&roots, &none)["text"], "unknown — needs usrm");
         let all = installed(&["cert", "safe", "user"]);
         std::fs::create_dir_all(roots.data.join("cert/inventory")).unwrap();
         let soon = (chrono::Utc::now() + chrono::Duration::days(10))
@@ -1387,9 +1387,9 @@ mod tests {
     }
 
     /// user's account store, written as user writes it (its own types).
-    fn write_store(roots: &Roots, bg: Option<user_lib::break_glass::BreakGlassRec>, disabled: bool) {
-        let st = user_lib::UserStore {
-            users: vec![user_lib::UserRec {
+    fn write_store(roots: &Roots, bg: Option<usrl_lib::break_glass::BreakGlassRec>, disabled: bool) {
+        let st = usrl_lib::UserStore {
+            users: vec![usrl_lib::UserRec {
                 name: "aoroot".into(),
                 password: "$pbkdf2-sha256$x".into(),
                 totp: "JBSWY3DPEHPK3PXP".into(),
@@ -1416,7 +1416,7 @@ mod tests {
         let all = installed(&["user"]);
         // no store: none defined
         assert_eq!(break_glass(&roots, &all)["state"], "none");
-        let rec = |sealed: bool, opened_at: u64| user_lib::break_glass::BreakGlassRec {
+        let rec = |sealed: bool, opened_at: u64| usrl_lib::break_glass::BreakGlassRec {
             account: "aoroot".into(),
             sealed,
             sealed_at: 1_764_000_000,

@@ -13,7 +13,7 @@ use serde_json::{json, Value};
 
 /// The families whose commands the rows offer.
 pub const FAMILIES: &[&str] = &[
-    "vvft", "vcft", "prot", "cert", "safe", "idpr", "idra", "user", "disc",
+    "vvft", "vcft", "prot", "cert", "safe", "idpr", "idra", "usrm", "disc",
 ];
 
 /// Is a family installed (`None`: a development checkout, every family is)?
@@ -198,8 +198,8 @@ pub fn for_security(installed: &Option<Vec<String>>, kind: &str, row: &Value) ->
         want.push(("safe", s));
         want.push(("idpr", vec![act("idpr", "show assurance", &[], &[], true)]));
         want.push((
-            "user",
-            vec![act("user", "check break-glass", &[], &[], true)],
+            "usrm",
+            vec![act("usrm", "check break-glass", &[], &[], true)],
         ));
     }
     offer(installed, want)
