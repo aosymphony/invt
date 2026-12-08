@@ -12,8 +12,8 @@ topic: scripts
 - `scripts/aoex.sh` delegates every verb to the fleet driver: [the entry point](../../../ao/docs/md/scripts.md#the-entry-point).
 
 ```sh
-scripts/aoex.sh invt test cli          # the shell scenario suite
-scripts/aoex.sh invt example estate-tables
+aoex sdlc run test --family invt          # the shell scenario suite
+aoex sdlc run example --family invt --name estate-tables
 ```
 
 ## The shell forms of the cards
