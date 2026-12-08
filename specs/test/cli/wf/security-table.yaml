@@ -4,7 +4,7 @@
 # with aoadm NOPASSWD ALL, a public zone opening 22, 7899 and 8443 while
 # 8443 has no listener) collected. With only invt installed every cell of
 # another family says what it needs and the row offers its install; with
-# cert, safe and user installed the certificate naming the node expires in
+# cert, safe and usrm installed the certificate naming the node expires in
 # 5 days (cert's renew offered), one secret of the configuration is a value
 # (named, never shown), four eyes are off on a laboratory estate and the
 # break-glass account in user's store ($AO_DATA/ao/users.toml) is sealed,
@@ -12,7 +12,7 @@
 # the firewall; with firewalld stopped every outside listener is reachable.
 name: security-table
 description: |-
-  Scenario: invt list security — sudo NOPASSWD ALL flagged, ports against the public zone (open and listening, behind the firewall, opened with nothing listening); without cert/safe/user "unknown — needs <fam>" with the install hint; with them a certificate expiring in 5 days (renew certificate offered), a secret value in the configuration named not shown, four eyes off (production false), break-glass sealed then open (user's store); firewalld stopped = exposed.
+  Scenario: invt list security — sudo NOPASSWD ALL flagged, ports against the public zone (open and listening, behind the firewall, opened with nothing listening); without cert/safe/usrm "unknown — needs <fam>" with the install hint; with them a certificate expiring in 5 days (renew certificate offered), a secret value in the configuration named not shown, four eyes off (production false), break-glass sealed then open (user's store); firewalld stopped = exposed.
 runner: shell
 variables:
   WORK: ''      # the scratch for the captures. Required.
@@ -47,7 +47,7 @@ tasks:
   depends_on: [families-missing]
   command: >-
     set -e; export PATH="${FIXTURES}/standins:$PATH";
-    mkdir -p "$AO_HOME/cert" "$AO_HOME/safe" "$AO_HOME/user" "$AO_HOME/idpr" "$AO_DATA/cert/inventory" "$AO_HOME/config/prvd"; touch "$AO_HOME/cert/.install-stamp" "$AO_HOME/safe/.install-stamp" "$AO_HOME/user/.install-stamp" "$AO_HOME/idpr/.install-stamp";
+    mkdir -p "$AO_HOME/cert" "$AO_HOME/safe" "$AO_HOME/usrm" "$AO_HOME/idpr" "$AO_DATA/cert/inventory" "$AO_HOME/config/prvd"; touch "$AO_HOME/cert/.install-stamp" "$AO_HOME/safe/.install-stamp" "$AO_HOME/usrm/.install-stamp" "$AO_HOME/idpr/.install-stamp";
     soon=$(date -u -d '+5 days 1 hour' +%Y-%m-%dT%H:%M:%SZ);
     printf '{"spec": "gui-n1", "not_after": "%s", "status": "deployed", "deployed_to": [{"file": {"cert_path": "/etc/ao/tls/gui.crt", "serves": "n1.example.net:443"}}]}\n' "$soon" > "$AO_DATA/cert/inventory/gui-n1.json";
     printf 'SNOW_USER=svc-ao\nSNOW_PASSWORD=Kq7-not-a-reference-0\nGITLAB_TOKEN=safe://openbao/prvd/gitlab#token\n' > "$AO_HOME/config/prvd/snow.env";
