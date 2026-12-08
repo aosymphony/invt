@@ -8,7 +8,7 @@ aoex\-invt\-list\-security \- The security state of every node, VM and container
 .SH DESCRIPTION
 The security state of every node, VM and container: certificates, secrets not in safe, sudo, ports against the firewall zone, four eyes, break\-glass.
 .PP
-Read only — no fixes; each row offers the commands of the installed families that act (cert, safe, idpr, user). Certificates from the cert family\*(Aqs inventory (else "unknown — needs cert"); the secrets of AO\*(Aqs configuration that are values, not references (else "unknown — needs safe"); the sudoers, the listening ports and the firewall zone from each node\*(Aqs collection; four eyes and break\-glass from user\*(Aqs requirements and account store. Exit 0; 3 the store does not hold.
+Read only — no fixes; each row offers the commands of the installed families that act (cert, safe, idpr, usrm). Certificates from the cert family\*(Aqs inventory (else "unknown — needs cert"); the secrets of AO\*(Aqs configuration that are values, not references (else "unknown — needs safe"); the sudoers, the listening ports and the firewall zone from each node\*(Aqs collection; four eyes and break\-glass from user\*(Aqs requirements and account store. Exit 0; 3 the store does not hold.
 .SH OPTIONS
 .TP
 \fB\-\-kind\fR \fI<KIND>\fR [default: all]
