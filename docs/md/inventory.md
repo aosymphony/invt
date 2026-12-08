@@ -11,7 +11,7 @@ topic: inventory
 
 - The VM, container and security tables of an estate are invt's: they are there on every estate, with or without vvft and vcft.
 - invt owns the one inventory of the estate; the action families keep no registry of their own beside it: vvft and vcft read and write their platforms through invt's library.
-- The action families (vvft, vcft, prot, cert, safe, idpr, idra, user) add commands on its rows.
+- The action families (vvft, vcft, prot, cert, safe, idpr, idra, usrm) add commands on its rows.
 - invt is read only towards the estate: it reads and records, it never changes a platform, a VM or a container.
 
 ## The rows

@@ -52,7 +52,7 @@ topic: configs
 ## Read by invt, owned by other families
 
 - The cert inventory: `$AO_DATA/cert/inventory/`.
-- user's requirements: `requirements.yaml` beside the roles file (`AO_ROLES_FILE`, else `$AO_HOME/config/roles.yaml`); the account store: `AO_USERS_FILE`, else `$AO_DATA/ao/users.toml` — both read through user-lib.
+- user's requirements: `requirements.yaml` beside the roles file (`AO_ROLES_FILE`, else `$AO_HOME/config/roles.yaml`); the account store: `AO_USERS_FILE`, else `$AO_DATA/ao/users.toml` — both read through usrl-lib.
 - The registries vvft and vcft kept before, until `import registry` takes them over: `vvft/platforms.yaml`, `vcft/platforms.yaml` in the estate store; a single node's `$AO_HOME/config/vvft/platforms.yaml` (`AO_VVFT_PLATFORMS_FILE`), `$AO_HOME/config/vcft/engines.yaml` (`AO_VCFT_ENGINES_FILE`).
 - The old setting names in `$AO_HOME/config/vvft/vvft.env` and `$AO_HOME/config/vcft/vcft.env`, this release only ([`inventory.md`](inventory.md#the-old-setting-names)).
 - The node's sudoers: `/etc/sudoers` (`AO_INVT_SUDOERS` names another file, the scenarios' fixture), else through the read helper; the helper's test mode reads `AO_INVT_SUDOERS_READ_MAIN` when it does not run as root.
