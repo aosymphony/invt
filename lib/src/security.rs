@@ -1349,7 +1349,7 @@ mod tests {
         assert_eq!(secrets(&roots, &none)["text"], "unknown — needs safe");
         assert_eq!(four_eyes(&roots, &none)["text"], "unknown — needs usrm");
         assert_eq!(break_glass(&roots, &none)["text"], "unknown — needs usrm");
-        let all = installed(&["cert", "safe", "user"]);
+        let all = installed(&["cert", "safe", "usrm"]);
         std::fs::create_dir_all(roots.data.join("cert/inventory")).unwrap();
         let soon = (chrono::Utc::now() + chrono::Duration::days(10))
             .format("%Y-%m-%dT%H:%M:%SZ")
@@ -1413,7 +1413,7 @@ mod tests {
         }
         let d = tempfile::tempdir().unwrap();
         let roots = Roots::new(d.path().join("home"), d.path().join("data"), "ao01");
-        let all = installed(&["user"]);
+        let all = installed(&["usrm"]);
         // no store: none defined
         assert_eq!(break_glass(&roots, &all)["state"], "none");
         let rec = |sealed: bool, opened_at: u64| usrl_lib::break_glass::BreakGlassRec {
@@ -1464,7 +1464,7 @@ mod tests {
         }
         let d = tempfile::tempdir().unwrap();
         let roots = Roots::new(d.path().join("home"), d.path().join("data"), "ao01");
-        let all = installed(&["user"]);
+        let all = installed(&["usrm"]);
         assert_eq!(four_eyes(&roots, &all)["text"], "on — the built-in rule: a platform administrator's destructive command");
         std::fs::create_dir_all(roots.config("")).unwrap();
         std::fs::write(roots.config("requirements.yaml"), "production: false\n").unwrap();
