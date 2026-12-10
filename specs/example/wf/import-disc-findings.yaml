@@ -20,7 +20,7 @@ tasks:
 - name: import
   command: >-
     fx="${FIXTURES:-}"; [ -d "$fx" ] || fx="${AO_REPO_ROOT:-}/specs/example/fixtures"; [ -d "$fx" ] || fx="${AO_HOME:-/appl/ao}/invt/specs/example/fixtures";
-    test -f "$fx/disc-dc1.json" || { echo "specs/example/fixtures not found — the runner names them (FIXTURES), else a checkout (AO_REPO_ROOT) or the installed invt" >&2; exit 2; };
+    aoex util check file --file "$fx/disc-dc1.json" --exists true || { echo "specs/example/fixtures not found — the runner names them (FIXTURES), else a checkout (AO_REPO_ROOT) or the installed invt" >&2; exit 2; };
     aoex invt import findings --file "$fx/disc-dc1.json" --name "${NAME}" --dry-run && aoex invt import findings --file "$fx/disc-dc1.json" --name "${NAME}"
 - name: platforms
   command: >-
