@@ -8,7 +8,7 @@ aoex\-invt\-list\-workloads \- The estate\*(Aqs VMs and containers in one list, 
 .SH DESCRIPTION
 The estate\*(Aqs VMs and containers in one list, found by a text: name, label, image, port, node, owner, state.
 .PP
-Every word of the text must be in the row: its name, its labels (`tier=web`), its image, ports, disks, node, platform, class, owner or state. Empty = every VM and container. Exit 0; 3 the store does not hold.
+Every word of the text must be in the row: its name, its labels (`tier=web`), its image, ports, disks, node, platform, class, owner, state or a VM\*(Aqs address inside (a running libvirt VM\*(Aqs from its network\*(Aqs leases or the host\*(Aqs ARP table; a family\*(Aqs row\*(Aqs address). Empty = every VM and container. Exit 0; 3 the store does not hold.
 .SH OPTIONS
 .TP
 \fB\-\-text\fR \fI<TEXT>\fR [default: ]
@@ -22,5 +22,6 @@ Print help (see a summary with \*(Aq\-h\*(Aq)
 .SH EXTRA
 Examples:
   aoex invt list workloads \-\-text nginx
+  aoex invt list workloads \-\-text 192.168.122.47
   aoex invt list workloads \-\-text \*(Aqtier=web ao02\*(Aq
   aoex invt list workloads \-\-text postgres \-\-json

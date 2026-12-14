@@ -168,10 +168,12 @@ enum ListCmd {
     /// The estate's VMs and containers in one list, found by a text: name, label, image, port, node, owner, state.
     ///
     /// Every word of the text must be in the row: its name, its labels
-    /// (`tier=web`), its image, ports, disks, node, platform, class, owner or
-    /// state. Empty = every VM and container. Exit 0; 3 the store does not hold.
+    /// (`tier=web`), its image, ports, disks, node, platform, class, owner,
+    /// state or a VM's address inside (a running libvirt VM's from its
+    /// network's leases or the host's ARP table; a family's row's address).
+    /// Empty = every VM and container. Exit 0; 3 the store does not hold.
     #[command(
-        after_long_help = "Examples:\n  aoex invt list workloads --text nginx\n  aoex invt list workloads --text 'tier=web ao02'\n  aoex invt list workloads --text postgres --json"
+        after_long_help = "Examples:\n  aoex invt list workloads --text nginx\n  aoex invt list workloads --text 192.168.122.47\n  aoex invt list workloads --text 'tier=web ao02'\n  aoex invt list workloads --text postgres --json"
     )]
     Workloads {
         /// The words to find, in any order; empty = every VM and container.
@@ -185,8 +187,11 @@ enum ListCmd {
     ///
     /// Read at each node's collection: the CPUs and their load, the memory
     /// programs can still have, libvirt's pools and the containers' file
-    /// systems; beside it what the running VMs are given. Exit 0; 3 the store
-    /// does not hold.
+    /// systems; beside it what the running VMs are given. Beyond the own
+    /// nodes: the hosts of the platforms a family reaches over its API, as an
+    /// import of `aoex vvft list hosts --output json` brings them — what they
+    /// have, and as free what their running VMs are not given (marked `*`,
+    /// `measured: false`). Exit 0; 3 the store does not hold.
     #[command(
         after_long_help = "Examples:\n  aoex invt list capacity\n  aoex invt list capacity --node ao02 --json"
     )]
@@ -302,7 +307,7 @@ enum ImportCmd {
     /// Disc's findings or a family's export into the store: platforms, VMs, containers — an imported platform is not connected.
     ///
     /// The formats: invt (an inventory), disc (asset records and their
-    /// relationships), vvft (`aoex vvft list vms|platforms --json`), vcft
+    /// relationships), vvft (`aoex vvft list vms|platforms|hosts --json`), vcft
     /// (`aoex vcft list containers|platforms --json`); auto names it from
     /// the file. Written whole to `invt/imports/<name>.yaml` — a second
     /// import of the same name replaces the first. `--dry-run`: what it
@@ -540,7 +545,7 @@ fn found(row: &Value, text: &str) -> bool {
         }
     }
     let mut t = String::new();
-    for k in ["name", "node", "state", "image", "ports", "pod", "platform", "platform_name", "class", "owner", "uuid", "id", "uri"] {
+    for k in ["name", "node", "state", "image", "ports", "pod", "platform", "platform_name", "class", "owner", "uuid", "id", "uri", "addresses"] {
         add(&row[k], &mut t);
     }
     for (k, v) in row["labels"].as_object().into_iter().flatten() {
@@ -857,10 +862,11 @@ fn run(cli: Cli) -> Result<ExitCode, Fail> {
                 .map_err(|e| Fail(3, msg(1008, &[("format", &detected), ("reason", &e)])))?;
             let out = store.import_file(&name);
             let summary = format!(
-                "{} platform(s), {} VM(s), {} container(s) ({detected})",
+                "{} platform(s), {} VM(s), {} container(s){} ({detected})",
                 part.platforms.len(),
                 part.vms.len(),
-                part.containers.len()
+                part.containers.len(),
+                if part.hosts.is_empty() { String::new() } else { format!(", {} host(s) beyond the own nodes", part.hosts.len()) }
             );
             if dry_run {
                 say(
@@ -888,7 +894,7 @@ fn run(cli: Cli) -> Result<ExitCode, Fail> {
             }
             print(
                 j,
-                &json!({ "name": name, "format": detected, "file": out, "dry_run": dry_run, "platforms": part.platforms.len(), "vms": part.vms.len(), "containers": part.containers.len() }),
+                &json!({ "name": name, "format": detected, "file": out, "dry_run": dry_run, "platforms": part.platforms.len(), "vms": part.vms.len(), "containers": part.containers.len(), "hosts": part.hosts.len() }),
                 "",
             );
             Ok(ExitCode::SUCCESS)
@@ -1167,10 +1173,12 @@ fn list(cmd: ListCmd) -> Result<ExitCode, Fail> {
                     .iter()
                     .map(|r| {
                         let disks = r["storage"].as_array().into_iter().flatten().map(|d| format!("{} {} of {}", cell(d, "name"), size(&d["free"]), size(&d["size"])));
-                        vec![cell(r, "node"), cell(r, "cpus"), cell(r, "cpus_free"), cell(r, "cpus_vms"), size(&r["memory"]), size(&r["memory_free"]), size(&r["memory_vms"]), cell(r, "vms"), cell(r, "containers"), disks.collect::<Vec<_>>().join(", ")]
+                        let node = if r["measured"] == false { format!("{} *", cell(r, "node")) } else { cell(r, "node") };
+                        vec![node, cell(r, "cpus"), cell(r, "cpus_free"), cell(r, "cpus_vms"), size(&r["memory"]), size(&r["memory_free"]), size(&r["memory_vms"]), cell(r, "vms"), cell(r, "containers"), disks.collect::<Vec<_>>().join(", ")]
                     })
                     .collect::<Vec<_>>(),
             );
+            let text = if rows.iter().any(|r| r["measured"] == false) { format!("{text}\n* a host of a platform a family reaches over its API (beyond the own nodes): free = what its running VMs are not given; nothing measured") } else { text };
             print(j, &with(json!({ "nodes": rows, "not_collected": c.not_collected }), c.freshness()), &text);
             Ok(ExitCode::SUCCESS)
         }
@@ -1367,8 +1375,8 @@ mod tests {
     // tests: list workloads
     #[test]
     fn a_row_is_found_by_every_word_of_the_text() {
-        let r = json!({ "name": "Web-1", "node": "ao02", "labels": { "tier": "front" }, "ports": ["443"], "disks": [{ "source": "/i/w.qcow2" }], "actions": [{ "command": "delete vm" }] });
-        for t in ["", "web", "AO02 tier=front", "443", "qcow2"] {
+        let r = json!({ "name": "Web-1", "node": "ao02", "labels": { "tier": "front" }, "ports": ["443"], "disks": [{ "source": "/i/w.qcow2" }], "addresses": ["192.168.122.47", "fd00::47"], "actions": [{ "command": "delete vm" }] });
+        for t in ["", "web", "AO02 tier=front", "443", "qcow2", "192.168.122.47", "fd00::47"] {
             assert!(found(&r, t), "{t}");
         }
         assert!(!found(&r, "web ao01") && !found(&r, "delete"));

@@ -34,6 +34,33 @@ pub struct Capacity {
     pub storage: Vec<Storage>,
 }
 
+/// A host BEYOND THE ESTATE'S OWN NODES — of a platform a family reaches
+/// over its API (vvft's `list hosts`: Proxmox VE, vSphere, Nutanix …), with
+/// what it has as the platform says it. What is free is what its VMs are
+/// not given: the platform's answer carries no measured use.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Default)]
+pub struct HostCapacity {
+    /// the host's URI (`proxmox://pve9:8006/pve9`)
+    pub host: String,
+    pub name: String,
+    #[serde(default)]
+    pub platform: String,
+    #[serde(default)]
+    pub cluster: String,
+    pub cpus: u64,
+    /// bytes
+    pub memory: u64,
+    /// the VMs it runs, as the platform counts them
+    #[serde(default)]
+    pub vms_running: u64,
+    #[serde(default)]
+    pub maintenance: bool,
+    #[serde(default)]
+    pub source: String,
+    #[serde(default)]
+    pub seen: String,
+}
+
 /// `<key>: <number> [kB]` of a tool's or the kernel's text.
 fn number(text: &str, key: &str) -> Option<u64> {
     text.lines()
@@ -81,7 +108,8 @@ pub fn read(r: &dyn Runner, libvirt: Option<&str>, podman: bool) -> Capacity {
 
 /// One row per node that said its capacity.
 pub fn rows(inv: &Inventory) -> Vec<Value> {
-    inv.capacity
+    let mut out: Vec<Value> = inv
+        .capacity
         .iter()
         .map(|(node, c)| {
             let vms: Vec<_> = inv.vms.iter().filter(|v| &v.node == node && running(&v.state)).collect();
@@ -97,9 +125,39 @@ pub fn rows(inv: &Inventory) -> Vec<Value> {
                 "vms": vms.len(),
                 "containers": inv.containers.iter().filter(|x| &x.node == node && running(&x.state)).count(),
                 "storage": c.storage,
+                "where": "node",
+                "measured": true,
             })
         })
-        .collect()
+        .collect();
+    // beyond the own nodes: the hosts of the platforms the families reach
+    for h in inv.hosts.values().filter(|h| !inv.capacity.contains_key(&h.name)) {
+        let vms: Vec<_> = inv.vms.iter().filter(|v| running(&v.state) && v.platform == h.platform && !h.platform.is_empty() && (v.node == h.name || v.uri.starts_with(&format!("{}/", h.host)))).collect();
+        let given_mem = vms.iter().filter_map(|v| v.memory_mib).sum::<u64>() << 20;
+        let given_cpus = vms.iter().filter_map(|v| v.cpus).sum::<u64>();
+        out.push(json!({
+            "node": h.name,
+            "host": h.host,
+            "platform": h.platform,
+            "cluster": h.cluster,
+            "cpus": h.cpus,
+            "cpus_vms": given_cpus,
+            "load": Value::Null,
+            "cpus_free": h.cpus.saturating_sub(given_cpus),
+            "memory": h.memory,
+            "memory_vms": given_mem,
+            "memory_free": h.memory.saturating_sub(given_mem),
+            "vms": if vms.is_empty() { h.vms_running } else { vms.len() as u64 },
+            "containers": 0,
+            "storage": [],
+            "maintenance": h.maintenance,
+            "where": "platform",
+            "measured": false,
+            "source": h.source,
+            "seen": h.seen,
+        }));
+    }
+    out
 }
 
 #[cfg(test)]
@@ -123,5 +181,29 @@ mod tests {
         let inv = Inventory::merge(vec![Part { source: "collect:n1".into(), node: "n1".into(), vms: vec![vm("a", "running"), vm("b", "shut off")], containers: vec![ct], capacity: Some(Capacity { cpus: 8, load: 3.2, ..c }), ..Part::default() }]);
         let row = &rows(&inv)[0];
         assert_eq!((&row["cpus_vms"], &row["cpus_free"], &row["memory_vms"], &row["vms"], &row["containers"]), (&json!(2), &json!(5), &json!(1u64 << 30), &json!(1), &json!(1)));
+    }
+
+    // tests: list capacity, import findings
+    #[test]
+    fn the_hosts_beyond_the_own_nodes_say_what_their_vms_are_not_given() {
+        let vvft = json!({"hosts": [
+            {"host": "proxmox://pve9:8006/pve9", "name": "pve9", "platform": "proxmox://pve9:8006", "cluster": "lab", "cpus": 32, "memory_mib": 131072, "hypervisor": "proxmox", "vms_total": 3, "vms_running": 2, "maintenance": false},
+            {"host": "libvirt+node://n1/system", "name": "n1", "platform": "libvirt+node://n1/system", "cpus": 8, "memory_mib": 1024, "hypervisor": "kvm"}
+        ], "vms": [
+            {"uri": "proxmox://pve9:8006/pve9/qemu/101", "name": "a", "platform": "proxmox://pve9:8006", "platform_name": "pve9", "node": "pve9", "state": "running", "cpus": 4, "memory_mib": 8192},
+            {"uri": "proxmox://pve9:8006/pve9/qemu/102", "name": "b", "platform": "proxmox://pve9:8006", "platform_name": "pve9", "node": "pve9", "state": "shut off", "cpus": 8, "memory_mib": 8192}
+        ]});
+        assert_eq!(crate::import::detect(&json!({"hosts": vvft["hosts"]})), "vvft", "vvft's list hosts alone is known");
+        let imported = crate::import::to_part(&vvft, "auto", "vvft-hosts", "t").unwrap();
+        assert_eq!(imported.hosts.len(), 2);
+        let own = Part { source: "collect:n1".into(), node: "n1".into(), capacity: Some(Capacity { cpus: 8, memory: 1 << 34, memory_free: 1 << 33, ..Capacity::default() }), ..Part::default() };
+        let inv = Inventory::merge(vec![imported, own]);
+        let rows = rows(&inv);
+        assert_eq!(rows.len(), 2, "an own node is not listed twice: its collection wins");
+        let n1 = rows.iter().find(|r| r["node"] == "n1").unwrap();
+        assert_eq!((&n1["where"], &n1["measured"]), (&json!("node"), &json!(true)));
+        let pve = rows.iter().find(|r| r["node"] == "pve9").unwrap();
+        assert_eq!((&pve["where"], &pve["measured"], &pve["cluster"]), (&json!("platform"), &json!(false), &json!("lab")));
+        assert_eq!((&pve["cpus_vms"], &pve["cpus_free"], &pve["memory_vms"], &pve["memory_free"], &pve["vms"]), (&json!(4), &json!(28), &json!(8192u64 << 20), &json!((131072u64 - 8192) << 20), &json!(1)));
     }
 }
