@@ -16,7 +16,7 @@ The gate `check-command-tests` reads the same model; the rules are in [`command-
 | CLI scenarios | `specs/test/cli/scenarios.tab` | 10 cases in 10 scenario files |
 | CLI scenarios, tier single | `specs/test/cli/scenarios.tab` | 4 |
 | CLI scenarios, tier single-fake | `specs/test/cli/scenarios.tab` | 6 |
-| unit tests | `#[test]` in the crates' `src/` | 62 |
+| unit tests | `#[test]` in the crates' `src/` | 63 |
 | integration tests | `#[test]` in the crates' `tests/` | 0 |
 
 ### Rust tests per crate
@@ -24,7 +24,7 @@ The gate `check-command-tests` reads the same model; the rules are in [`command-
 | crate | unit | integration | ignored |
 |---|---|---|---|
 | `aoex-invt` | 7 | 0 | 0 |
-| `invt-lib` | 55 | 0 | 0 |
+| `invt-lib` | 56 | 0 | 0 |
 
 ## 2. The commands and their tests
 
@@ -63,6 +63,7 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `import findings` | cli | `actions-needs` | exit | invt list vms/containers — only invt installed: the tables are there, each row {family, needs: true, hint: aoex install <fam>} |
 | `import findings` | cli | `check-classes` | exit | invt check classes — two service VMs on ao02 alone and a lab VM without an owner are findings (exit 1, INVT1011W per warning) |
 | `import findings` | cli | `import-findings` | asserted | invt import findings + list platforms/vms/containers — disc findings (vCenter, Docker host) and a vvft export imported |
+| `import findings` | unit | `invt-lib` `the_hosts_beyond_the_own_nodes_say_what_their_vms_are_not_given` | test | the hosts beyond the own nodes say what their vms are not given |
 | `import findings` | unit | `invt-lib` `disc_findings_become_platforms_vms_and_containers` | test | disc findings become platforms vms and containers |
 | `import findings` | unit | `invt-lib` `the_families_exports_are_read_as_they_list` | test | the families exports are read as they list |
 | `import findings` | unit | `invt-lib` `invt_shape_and_a_wrong_format` | test | invt shape and a wrong format |
@@ -75,6 +76,7 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `import registry` | integration | `vvft:inventory-registry` (inventory-registry) | exit | kinds: integration tests: list platforms, add platform, update platform, remove platform THE PLATFORMS ARE THE ESTATE INVENTORY'S (family invt): vvft keeps no registry of its own. |
 | `list capacity` | cli | `search-and-capacity` | asserted | invt list workloads/capacity — a VM and a container found by the words of one text, no row for words nothing has |
 | `list capacity` | unit | `invt-lib` `what_is_free_is_read_per_node_over_vms_and_containers` | test | what is free is read per node over vms and containers |
+| `list capacity` | unit | `invt-lib` `the_hosts_beyond_the_own_nodes_say_what_their_vms_are_not_given` | test | the hosts beyond the own nodes say what their vms are not given |
 | `list containers` | cli | `actions-needs` | asserted | invt list vms/containers — only invt installed: the tables are there, each row {family, needs: true, hint: aoex install <fam>} |
 | `list containers` | cli | `check-classes` | asserted | invt check classes — two service VMs on ao02 alone and a lab VM without an owner are findings (exit 1, INVT1011W per warning) |
 | `list containers` | cli | `collect-node` | asserted | invt collect node + list vms/containers/platforms — the node's libvirt and Podman (rootful through the read-only sudo rule) read by stand-ins, only reads called |

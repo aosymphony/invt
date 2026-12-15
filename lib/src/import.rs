@@ -28,6 +28,20 @@ fn s(v: &Value, k: &str) -> String {
     }
 }
 
+/// A family's row's addresses: `addresses` (a list) and `address` (one), the
+/// prefix taken off, each once; what is no IP address is left out.
+fn addresses(v: &Value) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    let given = v.get("addresses").and_then(Value::as_array).into_iter().flatten().filter_map(Value::as_str).chain(v.get("address").and_then(Value::as_str));
+    for a in given {
+        let a = a.trim().split('/').next().unwrap_or("");
+        if a.parse::<std::net::IpAddr>().is_ok() && !out.iter().any(|x| x == a) {
+            out.push(a.to_string());
+        }
+    }
+    out
+}
+
 fn labels(v: &Value) -> BTreeMap<String, String> {
     v.get("labels")
         .and_then(Value::as_object)
@@ -62,7 +76,7 @@ pub fn detect(v: &Value) -> &'static str {
     {
         return "disc";
     }
-    if first("vms").get("platform_name").is_some() || first("vms").get("host").is_some() {
+    if first("vms").get("platform_name").is_some() || first("vms").get("host").is_some() || first("hosts").get("hypervisor").is_some() || first("hosts").get("vms_total").is_some() {
         return "vvft";
     }
     if first("containers").get("engine").is_some() || v.get("engines").is_some() {
@@ -169,10 +183,30 @@ pub fn to_part(v: &Value, format: &str, name: &str, at: &str) -> Result<Part, St
                     cpus: x["cpus"].as_u64(),
                     memory_mib: x["memory_mib"].as_u64(),
                     labels: labels(x),
+                    addresses: addresses(x),
                     source: source.clone(),
                     seen: at.into(),
                     uri,
                     ..Vm::default()
+                });
+            }
+            // vvft's `list hosts`: the hosts of the platforms it reaches, with what they have
+            for h in v.get("hosts").and_then(Value::as_array).into_iter().flatten() {
+                let host = s(h, "host");
+                if host.is_empty() {
+                    continue;
+                }
+                part.hosts.push(crate::capacity::HostCapacity {
+                    name: Some(s(h, "name")).filter(|n| !n.is_empty()).unwrap_or_else(|| host.clone()),
+                    platform: s(h, "platform"),
+                    cluster: s(h, "cluster"),
+                    cpus: h["cpus"].as_u64().unwrap_or(0),
+                    memory: h["memory_mib"].as_u64().unwrap_or(0) << 20,
+                    vms_running: h["vms_running"].as_u64().unwrap_or(0),
+                    maintenance: h["maintenance"] == true,
+                    source: source.clone(),
+                    seen: at.into(),
+                    host,
                 });
             }
         }
@@ -504,8 +538,9 @@ mod tests {
     // tests: import findings
     #[test]
     fn the_families_exports_are_read_as_they_list() {
-        let vv = json!({"vms": [{"uri": "proxmox://pve9:8006/pve9/qemu/101", "name": "lab-a", "platform": "proxmox://pve9:8006/pve9", "platform_name": "pve9", "node": "ao01", "state": "running", "cpus": 2, "memory_mib": 4096, "labels": {"lab": "anna"}}]});
+        let vv = json!({"vms": [{"uri": "proxmox://pve9:8006/pve9/qemu/101", "name": "lab-a", "platform": "proxmox://pve9:8006/pve9", "platform_name": "pve9", "node": "ao01", "state": "running", "cpus": 2, "memory_mib": 4096, "labels": {"lab": "anna"}, "address": "10.0.4.17", "addresses": ["10.0.4.17/24", "fe80::1", "not-an-ip"]}]});
         assert_eq!(detect(&vv), "vvft");
+        assert_eq!(to_part(&vv, "auto", "vvft-ao01", "t").unwrap().vms[0].addresses, ["10.0.4.17", "fe80::1"], "its address searched: each once, no prefix, no word");
         let p = to_part(&vv, "auto", "vvft-ao01", "t").unwrap();
         assert_eq!(
             (p.vms[0].node.as_str(), p.vms[0].labels["lab"].as_str()),

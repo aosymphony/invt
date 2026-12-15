@@ -20,7 +20,8 @@ topic: inventory
 |---|---|---|
 | platform | its URI (`libvirt+node://ao01/system`, `podman+node://ao02/system`, `proxmox://pve9:8006/pve9`) | name, kind (vm, container), type (libvirt, podman, proxmox, vsphere, kubernetes, …), node, cluster, labels, reach, credentials by reference, added, by, state, reason, source, seen |
 | node | its name | when it was last collected, its GUI daemon's address |
-| VM | `<platform URI>/<name>` | platform, node, state, uuid, vCPU, memory, disks (target, device, source, format), labels, source, seen |
+| VM | `<platform URI>/<name>` | platform, node, state, uuid, vCPU, memory, disks (target, device, source, format), labels, addresses (inside, a running libvirt VM's from its leases or the host's ARP table; a family's row's), source, seen |
+| host beyond the own nodes | its URI (`proxmox://pve9:8006/pve9`) | name, platform, cluster, CPUs, memory, running VMs, maintenance, source, seen — an import of a family's hosts (`aoex vvft list hosts`) |
 | container | `<engine URI>/<name>` | platform (its engine), node, id, image, state, published ports, pod, labels, source, seen |
 
 - `source` says where a row comes from: `collect:<node>`, `import:<name>`, `vvft`, `vcft`, `registry`.
@@ -69,7 +70,7 @@ topic: inventory
 |---|---|---|
 | `invt` | `platforms`, `vms`, `containers` in invt's own shape | each as it is |
 | `disc` | disc's asset records (`assets`, `relationships`) or a list of assets | a hypervisor, cluster, engine, or a host something is `hosted_on` → a platform; a virtual machine or cloud instance → a VM; a container or pod → a container |
-| `vvft` | `aoex vvft list vms --output json`, `list platforms --output json` | its VMs and platforms |
+| `vvft` | `aoex vvft list vms --output json`, `list platforms --output json`, `list hosts --output json` | its VMs (with their address), its platforms, and its platforms' hosts — the hosts beyond the own nodes `list capacity` shows |
 | `vcft` | `aoex vcft list containers --output json`, `list platforms --output json` | its containers and engines |
 
 - `auto` names the format from the document.

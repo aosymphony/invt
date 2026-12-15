@@ -211,9 +211,36 @@ pub fn libvirt(r: &dyn Runner, roots: &Roots, s: &Settings, at: &str) -> (Platfo
                 vm.labels.insert("invt.unread".into(), e);
             }
         }
+        // its addresses inside: the network's leases, else the host's ARP table (read only)
+        if vm.state == "running" {
+            for src in ["lease", "arp"] {
+                if let Ok(o) = r.run("virsh", &["-c", &conn, "domifaddr", &n, "--source", src]) {
+                    vm.addresses = domifaddr(&o);
+                }
+                if !vm.addresses.is_empty() {
+                    break;
+                }
+            }
+        }
         vms.push(vm);
     }
     (p, vms)
+}
+
+/// The addresses of `virsh domifaddr`'s answer, without their prefix, in order, once each.
+pub fn domifaddr(out: &str) -> Vec<String> {
+    let mut v: Vec<String> = Vec::new();
+    for l in out.lines() {
+        let w: Vec<&str> = l.split_whitespace().collect();
+        if let Some(i) = w.iter().position(|x| *x == "ipv4" || *x == "ipv6") {
+            if let Some(a) = w.get(i + 1).and_then(|a| a.split('/').next()) {
+                if a.parse::<std::net::IpAddr>().is_ok() && !v.iter().any(|x| x == a) {
+                    v.push(a.to_string());
+                }
+            }
+        }
+    }
+    v
 }
 
 /// One engine's `ps --all --format json` as rows.
@@ -452,6 +479,8 @@ mod tests {
             )
             .on("virsh -c qemu:///system domstate web01", "running\n\n")
             .on("virsh -c qemu:///system dumpxml web01", DOM)
+            .on("virsh -c qemu:///system domifaddr web01 --source lease", " Name       MAC address          Protocol     Address\n-------------------------------------------------------------------------------\n")
+            .on("virsh -c qemu:///system domifaddr web01 --source arp", " Name       MAC address          Protocol     Address\n-------------------------------------------------------------------------------\n vnet3      52:54:00:aa:bb:cc    ipv4         192.168.122.47/0\n -          -                    ipv6         fd00::47/64\n vnet4      52:54:00:aa:bb:cd    ipv4         192.168.122.47/24\n")
             .on("virsh -c qemu:///system domstate lab-anna", "shut off\n");
         let s = Settings::load_with(std::path::Path::new("/nonexistent"), &|_| None);
         let (p, vms) = libvirt(&r, &roots(), &s, "t");
@@ -478,6 +507,8 @@ mod tests {
             vms[0].labels.get("class").map(String::as_str),
             Some("service")
         );
+        assert_eq!(vms[0].addresses, ["192.168.122.47", "fd00::47"], "no lease: the host's ARP table, each address once");
+        assert!(vms[1].addresses.is_empty(), "a shut-off VM is not asked");
         assert_eq!(vms[1].state, "shut off");
         assert!(
             vms[1].labels.contains_key("invt.unread"),

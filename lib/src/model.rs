@@ -99,6 +99,11 @@ pub struct Vm {
     pub disks: Vec<Disk>,
     #[serde(default)]
     pub labels: BTreeMap<String, String>,
+    /// the addresses the VM has inside (IPv4/IPv6, without the prefix): a
+    /// running libvirt VM's from its network's leases, else the host's ARP
+    /// table; a family's row's `address`/`addresses`
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub addresses: Vec<String>,
     #[serde(default)]
     pub source: String,
     #[serde(default)]
@@ -208,6 +213,9 @@ pub struct Part {
     /// what the node has and what is free (a collection only)
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub capacity: Option<crate::capacity::Capacity>,
+    /// hosts beyond the estate's own nodes, with what they have (an import of a family's hosts)
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub hosts: Vec<crate::capacity::HostCapacity>,
 }
 
 /// THE INVENTORY: every part merged — a platform, VM or container named by
@@ -225,6 +233,9 @@ pub struct Inventory {
     /// what the nodes have and what is free, by node
     #[serde(default)]
     pub capacity: BTreeMap<String, crate::capacity::Capacity>,
+    /// the hosts beyond the own nodes, by their URI (the best source first)
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub hosts: BTreeMap<String, crate::capacity::HostCapacity>,
 }
 
 fn rank(source: &str) -> u8 {
@@ -263,6 +274,9 @@ impl Inventory {
                 if let Some(c) = p.capacity {
                     inv.capacity.insert(p.node.clone(), c);
                 }
+            }
+            for h in p.hosts {
+                inv.hosts.entry(h.host.clone()).or_insert(h);
             }
             for x in p.platforms {
                 match plats.get_mut(&x.uri) {

@@ -8,7 +8,7 @@ aoex\-invt\-import\-findings \- Disc\*(Aqs findings or a family\*(Aqs export int
 .SH DESCRIPTION
 Disc\*(Aqs findings or a family\*(Aqs export into the store: platforms, VMs, containers — an imported platform is not connected.
 .PP
-The formats: invt (an inventory), disc (asset records and their relationships), vvft (`aoex vvft list vms|platforms \-\-json`), vcft (`aoex vcft list containers|platforms \-\-json`); auto names it from the file. Written whole to `invt/imports/<name>.yaml` — a second import of the same name replaces the first. `\-\-dry\-run`: what it would write. Exit 0; 3 the file or the format does not hold.
+The formats: invt (an inventory), disc (asset records and their relationships), vvft (`aoex vvft list vms|platforms|hosts \-\-json`), vcft (`aoex vcft list containers|platforms \-\-json`); auto names it from the file. Written whole to `invt/imports/<name>.yaml` — a second import of the same name replaces the first. `\-\-dry\-run`: what it would write. Exit 0; 3 the file or the format does not hold.
 .SH OPTIONS
 .TP
 \fB\-\-file\fR \fI<FILE>\fR
