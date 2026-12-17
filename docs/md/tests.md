@@ -28,7 +28,7 @@ The gate `check-command-tests` reads the same model; the rules are in [`command-
 
 ## 2. The commands and their tests
 
-13 commands; 11 have every test kind their class requires.
+14 commands; 11 have every test kind their class requires.
 One row per command and test: the kind, the test, what it proves.
 A scenario with cases names them; `exit` in the check column means only the exit code is checked, `asserted` that the outcome is.
 `<family>:<scenario>` is a scenario of another family that calls the command.
@@ -59,6 +59,7 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `collect node` | unit | `invt-lib` `a_collection_with_every_collector_off_reads_nothing` | test | a collection with every collector off reads nothing |
 | `collect node` | unit | 8 more in `invt-lib` | test | |
 | `collect node` | integration | `estate-store` | exit | invt collect node on n1 and n2 into one estate store, list vms from either shows both |
+| `delete policy` | — | — | — | not tested yet |
 | `get policy` | — | — | — | excluded by the test plan |
 | `import findings` | cli | `actions-needs` | exit | invt list vms/containers — only invt installed: the tables are there, each row {family, needs: true, hint: aoex install <fam>} |
 | `import findings` | cli | `check-classes` | exit | invt check classes — two service VMs on ao02 alone and a lab VM without an owner are findings (exit 1, INVT1011W per warning) |
@@ -127,7 +128,12 @@ A scenario with cases names them; `exit` in the check column means only the exit
 
 ## 3. Not tested yet
 
-Every command has every required kind.
+A required kind without a test, and the rule that requires it.
+
+| command | missing | required because |
+|---|---|---|
+| `delete policy` | cli | every command |
+| `delete policy` | unit | a spec command of a family with Rust crates |
 
 ## 4. Called, the result not checked
 
