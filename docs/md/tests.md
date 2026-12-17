@@ -59,7 +59,7 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `collect node` | unit | `invt-lib` `a_collection_with_every_collector_off_reads_nothing` | test | a collection with every collector off reads nothing |
 | `collect node` | unit | 8 more in `invt-lib` | test | |
 | `collect node` | integration | `estate-store` | exit | invt collect node on n1 and n2 into one estate store, list vms from either shows both |
-| `delete policy` | — | — | — | not tested yet |
+| `delete policy` | — | — | — | excluded by the test plan |
 | `get policy` | — | — | — | excluded by the test plan |
 | `import findings` | cli | `actions-needs` | exit | invt list vms/containers — only invt installed: the tables are there, each row {family, needs: true, hint: aoex install <fam>} |
 | `import findings` | cli | `check-classes` | exit | invt check classes — two service VMs on ao02 alone and a lab VM without an owner are findings (exit 1, INVT1011W per warning) |
@@ -128,12 +128,7 @@ A scenario with cases names them; `exit` in the check column means only the exit
 
 ## 3. Not tested yet
 
-A required kind without a test, and the rule that requires it.
-
-| command | missing | required because |
-|---|---|---|
-| `delete policy` | cli | every command |
-| `delete policy` | unit | a spec command of a family with Rust crates |
+Every command has every required kind.
 
 ## 4. Called, the result not checked
 
@@ -143,6 +138,7 @@ None.
 
 | command | reason |
 |---|---|
+| `delete policy` | the router's own commands (ao-clap, the same code in every family) — tested once, by aoex's scenario policy-router |
 | `get policy` | the router's own commands (ao-clap, the same code in every family) — tested once, by aoex's scenario policy-router |
 | `set policy` | the router's own commands (ao-clap, the same code in every family) — tested once, by aoex's scenario policy-router |
 
