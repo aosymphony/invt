@@ -77,7 +77,7 @@ The rule and the table: ao `docs/md/commands.md`, "The command groups".
 ## list vms
 
 ```sh
-aoex invt list vms [--node N] [--class C] [--owner O] [--platform P] [--state S] [--json]
+aoex invt list vms [--node N] [--class C] [--owner O] [--platform P] [--state S] [--output json]
 ```
 
 - Every VM the store knows: each node's collection, the imports, the families' registries — one row per VM, the best source first.
@@ -91,7 +91,7 @@ aoex invt list vms [--node N] [--class C] [--owner O] [--platform P] [--state S]
 ## list containers
 
 ```sh
-aoex invt list containers [--node N] [--class C] [--owner O] [--state S] [--json]
+aoex invt list containers [--node N] [--class C] [--owner O] [--state S] [--output json]
 ```
 
 - Every container the store knows: the nodes' Podman (rootless and rootful), the imports, the families' registries.
@@ -102,7 +102,7 @@ aoex invt list containers [--node N] [--class C] [--owner O] [--state S] [--json
 ## list workloads
 
 ```sh
-aoex invt list workloads [--text 'WORDS'] [--json]
+aoex invt list workloads [--text 'WORDS'] [--output json]
 ```
 
 - The one search over VMs and containers: every word of the text must be in the row — its name, a label (`tier=web`), image, port, disk, node, platform, class, owner or state. Empty = every VM and container.
@@ -113,7 +113,7 @@ aoex invt list workloads [--text 'WORDS'] [--json]
 ## list capacity
 
 ```sh
-aoex invt list capacity [--node N] [--json]
+aoex invt list capacity [--node N] [--output json]
 ```
 
 - One row per node of the estate: CPUs, memory and storage with what is free, over VMs and containers together, and what the running VMs are given. More given than there is: the node is overcommitted.
@@ -145,7 +145,7 @@ aoex invt list security [--kind all|node|vm|container] [--node N] [--json]
 ## check classes
 
 ```sh
-aoex invt check classes [--json]
+aoex invt check classes [--output json]
 ```
 
 - The rules: [`inventory.md`](inventory.md#the-classes).
@@ -158,7 +158,7 @@ aoex invt check classes [--json]
 ## collect node
 
 ```sh
-aoex invt collect node [--dry-run] [--json]
+aoex invt collect node [--dry-run true] [--output json]
 ```
 
 - Runs this node's collectors (each a setting, on by default) and writes `invt/collected/<node>.yaml` whole.
@@ -201,7 +201,7 @@ aoex invt import registry --from vvft|vcft [--file FILE] [--dry-run] [--json]
 - The fleet's parameter policies, the same in every family: [policies](../../../ao/docs/md/policies.md#parameter-policies-in-every-family).
 
 ```sh
-aoex invt set policy --command "list vms" --name service-vms-json --class service --json true
+aoex invt set policy --command "list vms" --name service-vms-json --class service --output json
 aoex invt get policy --command "list vms"
 aoex invt list vms --policy service-vms-json
 ```

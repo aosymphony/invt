@@ -28,17 +28,17 @@ tasks:
   command: >-
     set -e; mkdir -p "${WORK}" "$INVT_FIX" "$AO_HOME/invt" "$AO_INVT_ESTATE_STORE"; cp -r "${FIXTURES}/estate/." "$INVT_FIX/"; export PATH="${FIXTURES}/standins:$PATH";
     aoex invt collect node 2> /dev/null; AO_NODE=n2 aoex invt collect node 2> /dev/null;
-    aoex invt list workloads --json > "${WORK}/all.json" 2> /dev/null;
+    aoex invt list workloads --output json > "${WORK}/all.json" 2> /dev/null;
     python3 -c 'import json,sys; r=json.load(open(sys.argv[1]))["workloads"]; assert {x["kind"] for x in r} == {"vm", "container"}, r' "${WORK}/all.json";
-    aoex invt list workloads --text 'N2 web01' --json > "${WORK}/one.json" 2> /dev/null;
+    aoex invt list workloads --text 'N2 web01' --output json > "${WORK}/one.json" 2> /dev/null;
     python3 -c 'import json,sys; r=json.load(open(sys.argv[1]))["workloads"]; assert [(x["kind"], x["name"], x["node"]) for x in r] == [("vm", "web01", "n2")] and r[0]["actions"] is not None, r' "${WORK}/one.json";
-    aoex invt list workloads --text 'web01 nothing-has-this' --json > "${WORK}/none.json" 2> /dev/null;
+    aoex invt list workloads --text 'web01 nothing-has-this' --output json > "${WORK}/none.json" 2> /dev/null;
     python3 -c 'import json,sys; assert json.load(open(sys.argv[1]))["workloads"] == []' "${WORK}/none.json"
 - name: free-capacity
   depends_on: [one-search]
   command: >-
     set -e; export PATH="${FIXTURES}/standins:$PATH";
-    aoex invt list capacity --json > "${WORK}/c.json" 2> /dev/null;
+    aoex invt list capacity --output json > "${WORK}/c.json" 2> /dev/null;
     python3 -c 'import json,sys; r={x["node"]: x for x in json.load(open(sys.argv[1]))["nodes"]}; assert set(r) == {"n1", "n2"}, r; a=r["n1"];
     assert a["cpus"] > 0 and 0 < a["memory_free"] < a["memory"] and a["vms"] >= 1 and a["memory_vms"] > 0, a;
     assert {"name": "default", "kind": "vm", "size": 107374182400, "free": 42949672960} in a["storage"], a' "${WORK}/c.json";

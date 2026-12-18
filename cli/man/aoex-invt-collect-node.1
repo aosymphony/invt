@@ -4,11 +4,11 @@
 .SH NAME
 aoex\-invt\-collect\-node \- This node\*(Aqs collectors into the store: libvirt, Podman (rootless and rootful), the node\*(Aqs security state — read only on the node
 .SH SYNOPSIS
-\fBaoex\-invt\-collect\-node\fR [\fB\-\-dry\-run\fR] [\fB\-\-json\fR] [\fB\-h\fR|\fB\-\-help\fR] 
+\fBaoex\-invt\-collect\-node\fR [\fB\-\-dry\-run\fR] [\fB\-\-output\fR] [\fB\-h\fR|\fB\-\-help\fR] 
 .SH DESCRIPTION
 This node\*(Aqs collectors into the store: libvirt, Podman (rootless and rootful), the node\*(Aqs security state — read only on the node.
 .PP
-Each collector its setting (invt.collect.*, on by default): libvirt (`virsh` list, dumpxml, domstate), Podman (`podman ps \-\-all \-\-format json` — the rootful one through the node\*(Aqs read\-only sudoers rule or its socket), security (the sudoers, `ss \-Htlnu`, `firewall\-cmd`). A collector that cannot read makes its platform `unreached` with the reason. The node\*(Aqs file `invt/collected/<node>.yaml` is written whole. `\-\-dry\-run`: what it read, nothing written. Exit 0; 3 the store does not hold.
+Each collector its setting (invt.collect.*, on by default): libvirt (`virsh` list, dumpxml, domstate), Podman (`podman ps \-\-all \-\-format json` — the rootful one through the node\*(Aqs read\-only sudoers rule or its socket), security (the sudoers, `ss \-Htlnu`, `firewall\-cmd`). A collector that cannot read makes its platform `unreached` with the reason. The node\*(Aqs file `invt/collected/<node>.yaml` is written whole. `\-\-dry\-run true`: what it read, nothing written. Exit 0; 3 the store does not hold.
 .SH OPTIONS
 .TP
 \fB\-\-dry\-run\fR [\fI<DRY_RUN>\fR] [default: false]
@@ -24,13 +24,23 @@ true
 false
 .RE
 .TP
-\fB\-\-json\fR
-JSON instead of lines
+\fB\-\-output\fR \fI<OUTPUT>\fR [default: text]
+The form of the answer: text or json (json: jSON instead of lines)
+.br
+
+.br
+\fIPossible values:\fR
+.RS 14
+.IP \(bu 2
+text
+.IP \(bu 2
+json
+.RE
 .TP
 \fB\-h\fR, \fB\-\-help\fR
 Print help (see a summary with \*(Aq\-h\*(Aq)
 .SH EXTRA
 Examples:
   aoex invt collect node
-  aoex invt collect node \-\-dry\-run
-  aoex invt collect node \-\-json
+  aoex invt collect node \-\-dry\-run true
+  aoex invt collect node \-\-output json

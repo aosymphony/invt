@@ -32,7 +32,7 @@ aoex invt list platforms
 aoex invt list security --kind node
 aoex invt check classes
 aoex invt import findings --file disc-dc1.json
-aoex invt import registry --from vvft --dry-run
+aoex invt import registry --from vvft --dry-run true
 ```
 
 ## Documentation
