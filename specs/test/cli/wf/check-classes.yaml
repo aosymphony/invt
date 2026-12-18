@@ -39,16 +39,16 @@ tasks:
     '- {uri: "libvirt+node://ao03/system/lab-x", name: lab-x, platform: "libvirt+node://ao03/system", node: ao03, state: running, labels: {class: lab}}'
     'containers:' '- {uri: "podman+node://ao02/system/ceph-mon-ao02", name: ceph-mon-ao02, platform: "podman+node://ao02/system", node: ao02, image: "quay.io/ceph/ceph:v19", state: running}' > "${WORK}/inv.yaml";
     aoex invt import findings --file "${WORK}/inv.yaml" --name estate 2> /dev/null;
-    rc=0; aoex invt check classes --json > "${WORK}/f.json" 2> "${WORK}/f.err" || rc=$?; test "$rc" -eq 1;
+    rc=0; aoex invt check classes --output json > "${WORK}/f.json" 2> "${WORK}/f.err" || rc=$?; test "$rc" -eq 1;
     python3 -c 'import json,sys; f=json.load(open(sys.argv[1])); r=sorted((x["rule"], x["target"], x["severity"]) for x in f["findings"]);
     assert r == [("owner", "libvirt+node://ao03/system/lab-x", "warn"), ("single-node", "libvirt+node://ao02/system/svc-a", "fail"), ("single-node", "libvirt+node://ao02/system/svc-b", "fail"), ("spread", "", "warn")], r;
     assert (f["warn"], f["fail"]) == (2, 2) and f["checked"] == {"vms": 3, "containers": 1}, f' "${WORK}/f.json";
     grep -q '^INVT1011W (the class) \[service\] every service VM runs on ao02 alone' "${WORK}/f.err"; grep -q '^INVT1010W 4 class finding(s)' "${WORK}/f.err";
     grep -q '^INVT1016E libvirt+node://ao02/system/svc-a \[service\] FAIL service VM svc-a runs on ao02 only' "${WORK}/f.err"; grep -q '^INVT1017E 2 class finding(s) FAIL, 2 warn' "${WORK}/f.err";
     out=$(aoex invt check classes 2> /dev/null || true); grep -q '^FAIL .*svc-a' <<<"$out";
-    rc=0; AO_INVT_CLASS_SERVICE_SINGLE_NODE_FAIL='' aoex invt check classes --json > "${WORK}/w.json" 2> "${WORK}/w.err" || rc=$?; test "$rc" -eq 1;
+    rc=0; AO_INVT_CLASS_SERVICE_SINGLE_NODE_FAIL='' aoex invt check classes --output json > "${WORK}/w.json" 2> "${WORK}/w.err" || rc=$?; test "$rc" -eq 1;
     python3 -c 'import json,sys; f=json.load(open(sys.argv[1])); assert (f["warn"], f["fail"]) == (4, 0), f' "${WORK}/w.json"; ! grep -q '^INVT1017E' "${WORK}/w.err" || exit 1;
-    rc=0; AO_INVT_CLASS_SERVICE_NODES='!ao02' aoex invt check classes --json > "${WORK}/n.json" 2> /dev/null || rc=$?; test "$rc" -eq 1;
+    rc=0; AO_INVT_CLASS_SERVICE_NODES='!ao02' aoex invt check classes --output json > "${WORK}/n.json" 2> /dev/null || rc=$?; test "$rc" -eq 1;
     python3 -c 'import json,sys; f=json.load(open(sys.argv[1])); n=sorted(x["target"] for x in f["findings"] if x["rule"] == "nodes");
     assert n == ["libvirt+node://ao02/system/svc-a", "libvirt+node://ao02/system/svc-b"], f' "${WORK}/n.json"
 - name: clean
@@ -63,12 +63,12 @@ tasks:
   depends_on: [clean]
   command: >-
     set -e;
-    aoex invt list containers --class infra --json > "${WORK}/ro.json";
+    aoex invt list containers --class infra --output json > "${WORK}/ro.json";
     python3 -c 'import json,sys; c=json.load(open(sys.argv[1]))["containers"][0]; assert c["read_only"] is True and all(a["read"] for a in c["actions"]), c' "${WORK}/ro.json";
     export AO_INVT_CLASS_INFRA_ACTS=restart;
-    aoex invt list containers --class infra --json > "${WORK}/rw.json";
+    aoex invt list containers --class infra --output json > "${WORK}/rw.json";
     python3 -c 'import json,sys; c=json.load(open(sys.argv[1]))["containers"][0]; assert c["read_only"] is False and "restart container" in [a["command"] for a in c["actions"]], c' "${WORK}/rw.json";
-    rc=0; aoex invt check classes --json > "${WORK}/i.json" 2> /dev/null || rc=$?; test "$rc" -eq 1;
+    rc=0; aoex invt check classes --output json > "${WORK}/i.json" 2> /dev/null || rc=$?; test "$rc" -eq 1;
     python3 -c 'import json,sys; f=json.load(open(sys.argv[1]))["findings"]; assert [(x["rule"], x["target"]) for x in f] == [("read-only", "podman+node://ao02/system/ceph-mon-ao02")], f' "${WORK}/i.json"
 edges:
 - from: findings

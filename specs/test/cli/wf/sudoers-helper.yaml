@@ -45,7 +45,7 @@ tasks:
     cp "${FIXTURES}/../../../deploy/host/ao-invt-sudoers-read" "$AO_INVT_COLLECT_SUDOERS_HELPER"; chmod 0755 "$AO_INVT_COLLECT_SUDOERS_HELPER";
     aoex invt collect node 2> /dev/null;
     grep -qx "sudo -n $AO_INVT_COLLECT_SUDOERS_HELPER" "$INVT_FIX_LOG";
-    aoex invt list security --kind node --json > "${WORK}/h.json";
+    aoex invt list security --kind node --output json > "${WORK}/h.json";
     python3 -c 'import json,sys,os; s=json.load(open(sys.argv[1]))["rows"][0]["sudo"];
     assert s["state"] == "flagged" and s["nopasswd_all"] == ["aoadm"], s;
     assert s["via"] == "sudo -n " + os.environ["AO_INVT_COLLECT_SUDOERS_HELPER"], s;
@@ -57,12 +57,12 @@ tasks:
   command: >-
     set -e; export PATH="${FIXTURES}/standins:$PATH";
     AO_INVT_COLLECT_SUDOERS_HELPER="${WORK}/nowhere/ao-invt-sudoers-read" aoex invt collect node 2> /dev/null;
-    aoex invt list security --kind node --json > "${WORK}/n.json";
+    aoex invt list security --kind node --output json > "${WORK}/n.json";
     python3 -c 'import json,sys; s=json.load(open(sys.argv[1]))["rows"][0]["sudo"];
     assert s["state"] == "unknown", s;
     assert "no read helper" in s["text"] and "invt-sudoers-ro.sh --apply" in s["text"], s' "${WORK}/n.json";
     touch "$INVT_FIX/sudo-refuse"; aoex invt collect node 2> /dev/null;
-    aoex invt list security --kind node --json > "${WORK}/r.json";
+    aoex invt list security --kind node --output json > "${WORK}/r.json";
     python3 -c 'import json,sys; s=json.load(open(sys.argv[1]))["rows"][0]["sudo"];
     assert s["state"] == "unknown" and "a password is required" in s["text"] and "ao-invt-sudoers-read.timer" in s["text"], s' "${WORK}/r.json"
 - name: published-reading
@@ -71,12 +71,12 @@ tasks:
     set -e; export PATH="${FIXTURES}/standins:$PATH"; mkdir -p "$AO_INVT_COLLECT_READINGS";
     "$AO_INVT_COLLECT_SUDOERS_HELPER" > "$AO_INVT_COLLECT_READINGS/ao-invt-sudoers-read.out";
     aoex invt collect node 2> /dev/null;
-    aoex invt list security --kind node --json > "${WORK}/p.json";
+    aoex invt list security --kind node --output json > "${WORK}/p.json";
     python3 -c 'import json,sys,os; s=json.load(open(sys.argv[1]))["rows"][0]["sudo"];
     assert s["state"] == "flagged" and s["nopasswd_all"] == ["aoadm"], s;
     assert s["via"] == os.environ["AO_INVT_COLLECT_READINGS"] + "/ao-invt-sudoers-read.out", s' "${WORK}/p.json";
     touch -d "2 hours ago" "$AO_INVT_COLLECT_READINGS/ao-invt-sudoers-read.out"; aoex invt collect node 2> /dev/null;
-    aoex invt list security --kind node --json > "${WORK}/o.json";
+    aoex invt list security --kind node --output json > "${WORK}/o.json";
     python3 -c 'import json,sys; s=json.load(open(sys.argv[1]))["rows"][0]["sudo"];
     assert s["state"] == "unknown" and "s old (limit 1200 s)" in s["text"] and "ao-invt-sudoers-read.timer" in s["text"], s' "${WORK}/o.json"
 edges:

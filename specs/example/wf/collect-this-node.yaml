@@ -18,7 +18,7 @@ variables:
 tasks:
 - name: dry-run
   command: >-
-    aoex invt collect node --dry-run
+    aoex invt collect node --dry-run true
 - name: collect
   command: >-
     aoex invt collect node

@@ -10,7 +10,7 @@ kind: complex
 group: govern
 card: set policy
 description: |-
-  Store a parameter policy for `invt list vms` (--class service --json) and read it back.
+  Store a parameter policy for `invt list vms` (--class service --output json) and read it back.
 runner: shell
 variables:
   COMMAND: 'list vms'                     # --command: the invt command the policy is for
@@ -19,7 +19,7 @@ variables:
 tasks:
 - name: set-policy
   command: >-
-    aoex invt set policy --command "${COMMAND}" --name "${NAME}" --description "${DESCRIPTION}" --class service --json true
+    aoex invt set policy --command "${COMMAND}" --name "${NAME}" --description "${DESCRIPTION}" --class service --output json
 - name: get-policy
   command: >-
     aoex invt get policy --command "${COMMAND}" --name "${NAME}"

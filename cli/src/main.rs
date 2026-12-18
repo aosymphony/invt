@@ -1,7 +1,7 @@
 //! `aoex invt` — THE ESTATE INVENTORY (family invt): what runs where.
 //!
 //! - `aoex invt list vms | containers | platforms | security` — the tables,
-//!   each row with what the installed families offer on it (`--json`).
+//!   each row with what the installed families offer on it (`--output json`).
 //! - `aoex invt check classes` — the rows held to their classes' rules.
 //! - `aoex invt collect node` — this node's collectors into the store.
 //! - `aoex invt import findings --file F` — disc findings or a family's
@@ -117,7 +117,7 @@ enum ListCmd {
     /// the installed families (vvft, prot) for it; a family not installed
     /// is `{family, needs: true, hint}`. Exit 0; 3 the store does not hold.
     #[command(
-        after_long_help = "Examples:\n  aoex invt list vms\n  aoex invt list vms --class service\n  aoex invt list vms --node ao02 --json\n  aoex invt list vms --owner anna"
+        after_long_help = "Examples:\n  aoex invt list vms\n  aoex invt list vms --class service\n  aoex invt list vms --node ao02 --output json\n  aoex invt list vms --owner anna"
     )]
     Vms {
         /// Only the VMs on this node; empty = every node.
@@ -135,8 +135,8 @@ enum ListCmd {
         /// Only the VMs in this state (running, shut off, …); empty = every state.
         #[arg(long, value_name = "STATE", default_value = "")]
         state: String,
-        /// JSON instead of the table.
-        #[arg(long)]
+        /// The form of the answer: text or json (json: jSON instead of the table).
+        #[arg(long = "output", value_name = "OUTPUT", default_value = "text", action = clap::ArgAction::Set, value_parser = crate::output_json())]
         json: bool,
     },
     /// The estate's containers: node, engine, image, state, ports, class, owner, and the actions of the installed families.
@@ -146,7 +146,7 @@ enum ListCmd {
     /// infra container is read only: its row offers show and logs only
     /// (invt.class.infra.acts). Exit 0; 3 the store does not hold.
     #[command(
-        after_long_help = "Examples:\n  aoex invt list containers\n  aoex invt list containers --class infra\n  aoex invt list containers --node ao02 --json"
+        after_long_help = "Examples:\n  aoex invt list containers\n  aoex invt list containers --class infra\n  aoex invt list containers --node ao02 --output json"
     )]
     Containers {
         /// Only the containers on this node; empty = every node.
@@ -161,8 +161,8 @@ enum ListCmd {
         /// Only the containers in this state (running, exited, …); empty = every state.
         #[arg(long, value_name = "STATE", default_value = "")]
         state: String,
-        /// JSON instead of the table.
-        #[arg(long)]
+        /// The form of the answer: text or json (json: jSON instead of the table).
+        #[arg(long = "output", value_name = "OUTPUT", default_value = "text", action = clap::ArgAction::Set, value_parser = crate::output_json())]
         json: bool,
     },
     /// The estate's VMs and containers in one list, found by a text: name, label, image, port, node, owner, state.
@@ -173,14 +173,14 @@ enum ListCmd {
     /// network's leases or the host's ARP table; a family's row's address).
     /// Empty = every VM and container. Exit 0; 3 the store does not hold.
     #[command(
-        after_long_help = "Examples:\n  aoex invt list workloads --text nginx\n  aoex invt list workloads --text 192.168.122.47\n  aoex invt list workloads --text 'tier=web ao02'\n  aoex invt list workloads --text postgres --json"
+        after_long_help = "Examples:\n  aoex invt list workloads --text nginx\n  aoex invt list workloads --text 192.168.122.47\n  aoex invt list workloads --text 'tier=web ao02'\n  aoex invt list workloads --text postgres --output json"
     )]
     Workloads {
         /// The words to find, in any order; empty = every VM and container.
         #[arg(long, value_name = "TEXT", default_value = "")]
         text: String,
-        /// JSON instead of the table.
-        #[arg(long)]
+        /// The form of the answer: text or json (json: jSON instead of the table).
+        #[arg(long = "output", value_name = "OUTPUT", default_value = "text", action = clap::ArgAction::Set, value_parser = crate::output_json())]
         json: bool,
     },
     /// What each node has and what is free, over its VMs and containers together: CPU, memory, storage.
@@ -193,14 +193,14 @@ enum ListCmd {
     /// have, and as free what their running VMs are not given (marked `*`,
     /// `measured: false`). Exit 0; 3 the store does not hold.
     #[command(
-        after_long_help = "Examples:\n  aoex invt list capacity\n  aoex invt list capacity --node ao02 --json"
+        after_long_help = "Examples:\n  aoex invt list capacity\n  aoex invt list capacity --node ao02 --output json"
     )]
     Capacity {
         /// Only this node; empty = every node.
         #[arg(long, value_name = "NODE", default_value = "")]
         node: String,
-        /// JSON instead of the table.
-        #[arg(long)]
+        /// The form of the answer: text or json (json: jSON instead of the table).
+        #[arg(long = "output", value_name = "OUTPUT", default_value = "text", action = clap::ArgAction::Set, value_parser = crate::output_json())]
         json: bool,
     },
     /// The estate's platforms: hypervisors and container engines, how each is connected, and what it holds.
@@ -212,14 +212,14 @@ enum ListCmd {
     /// containers): a platform is never silently missing. Exit 0; 3 the
     /// store does not hold.
     #[command(
-        after_long_help = "Examples:\n  aoex invt list platforms\n  aoex invt list platforms --kind vm --json"
+        after_long_help = "Examples:\n  aoex invt list platforms\n  aoex invt list platforms --kind vm --output json"
     )]
     Platforms {
         /// The kind: all, vm (hypervisors), container (engines).
         #[arg(long, value_enum, value_name = "KIND", default_value = "all")]
         kind: PlatformKind,
-        /// JSON instead of the table.
-        #[arg(long)]
+        /// The form of the answer: text or json (json: jSON instead of the table).
+        #[arg(long = "output", value_name = "OUTPUT", default_value = "text", action = clap::ArgAction::Set, value_parser = crate::output_json())]
         json: bool,
     },
     /// The security state of every node, VM and container: certificates, secrets not in safe, sudo, ports against the firewall zone, four eyes, break-glass.
@@ -233,7 +233,7 @@ enum ListCmd {
     /// from user's requirements and account store. Exit 0; 3 the store does
     /// not hold.
     #[command(
-        after_long_help = "Examples:\n  aoex invt list security\n  aoex invt list security --kind node\n  aoex invt list security --node ao02 --json"
+        after_long_help = "Examples:\n  aoex invt list security\n  aoex invt list security --kind node\n  aoex invt list security --node ao02 --output json"
     )]
     Security {
         /// The rows: all, node, vm, container.
@@ -242,8 +242,8 @@ enum ListCmd {
         /// Only the rows of this node; empty = every node.
         #[arg(long, value_name = "NODE", default_value = "")]
         node: String,
-        /// JSON instead of the table.
-        #[arg(long)]
+        /// The form of the answer: text or json (json: jSON instead of the table).
+        #[arg(long = "output", value_name = "OUTPUT", default_value = "text", action = clap::ArgAction::Set, value_parser = crate::output_json())]
         json: bool,
     },
 }
@@ -262,11 +262,11 @@ enum CheckCmd {
     /// finding is said with its severity (WARN, FAIL); exit 0 none, 1
     /// findings, 3 the store does not hold.
     #[command(
-        after_long_help = "Examples:\n  aoex invt check classes\n  aoex invt check classes --json"
+        after_long_help = "Examples:\n  aoex invt check classes\n  aoex invt check classes --output json"
     )]
     Classes {
-        /// JSON instead of lines.
-        #[arg(long)]
+        /// The form of the answer: text or json (json: jSON instead of lines).
+        #[arg(long = "output", value_name = "OUTPUT", default_value = "text", action = clap::ArgAction::Set, value_parser = crate::output_json())]
         json: bool,
     },
 }
@@ -281,17 +281,17 @@ enum CollectCmd {
     /// or its socket), security (the sudoers, `ss -Htlnu`, `firewall-cmd`).
     /// A collector that cannot read makes its platform `unreached` with the
     /// reason. The node's file `invt/collected/<node>.yaml` is written
-    /// whole. `--dry-run`: what it read, nothing written. Exit 0; 3 the
+    /// whole. `--dry-run true`: what it read, nothing written. Exit 0; 3 the
     /// store does not hold.
     #[command(
-        after_long_help = "Examples:\n  aoex invt collect node\n  aoex invt collect node --dry-run\n  aoex invt collect node --json"
+        after_long_help = "Examples:\n  aoex invt collect node\n  aoex invt collect node --dry-run true\n  aoex invt collect node --output json"
     )]
     Node {
         /// true = read, say what would be written, write nothing.
         #[arg(long = "dry-run", value_name = "DRY_RUN", num_args = 0..=1, default_missing_value = "true", action = clap::ArgAction::Set, default_value_t = false)]
         dry_run: bool,
-        /// JSON instead of lines.
-        #[arg(long)]
+        /// The form of the answer: text or json (json: jSON instead of lines).
+        #[arg(long = "output", value_name = "OUTPUT", default_value = "text", action = clap::ArgAction::Set, value_parser = crate::output_json())]
         json: bool,
     },
 }
@@ -310,10 +310,10 @@ enum ImportCmd {
     /// relationships), vvft (`aoex vvft list vms|platforms|hosts --json`), vcft
     /// (`aoex vcft list containers|platforms --json`); auto names it from
     /// the file. Written whole to `invt/imports/<name>.yaml` — a second
-    /// import of the same name replaces the first. `--dry-run`: what it
+    /// import of the same name replaces the first. `--dry-run true`: what it
     /// would write. Exit 0; 3 the file or the format does not hold.
     #[command(
-        after_long_help = "Examples:\n  aoex invt import findings --file disc-dc1.json\n  aoex invt import findings --file vms.json --format vvft --name vvft-ao01\n  aoex invt import findings --file disc-dc1.json --dry-run"
+        after_long_help = "Examples:\n  aoex invt import findings --file disc-dc1.json\n  aoex invt import findings --file vms.json --format vvft --name vvft-ao01\n  aoex invt import findings --file disc-dc1.json --dry-run true"
     )]
     Findings {
         /// The file (JSON or YAML).
@@ -328,8 +328,8 @@ enum ImportCmd {
         /// true = read the file, say what would be written, write nothing.
         #[arg(long = "dry-run", value_name = "DRY_RUN", num_args = 0..=1, default_missing_value = "true", action = clap::ArgAction::Set, default_value_t = false)]
         dry_run: bool,
-        /// JSON instead of lines.
-        #[arg(long)]
+        /// The form of the answer: text or json (json: jSON instead of lines).
+        #[arg(long = "output", value_name = "OUTPUT", default_value = "text", action = clap::ArgAction::Set, value_parser = crate::output_json())]
         json: bool,
     },
     /// A family's old platform registry (vvft, vcft) into the estate's registry `invt/platforms.yaml` — once; a second run adds nothing.
@@ -342,10 +342,10 @@ enum ImportCmd {
     /// registry yet is added, one there already stays as the registry has
     /// it (said when its values differ); the import is noted in the
     /// registry, the old file is left as it is. Credentials stay where they
-    /// are, named by reference. `--dry-run`: what it would add. Exit 0; 3
+    /// are, named by reference. `--dry-run true`: what it would add. Exit 0; 3
     /// the store or the old registry does not hold.
     #[command(
-        after_long_help = "Examples:\n  aoex invt import registry --from vvft --dry-run\n  aoex invt import registry --from vvft\n  aoex invt import registry --from vcft --file /app/aoadm/config/vcft/engines.yaml"
+        after_long_help = "Examples:\n  aoex invt import registry --from vvft --dry-run true\n  aoex invt import registry --from vvft\n  aoex invt import registry --from vcft --file /app/aoadm/config/vcft/engines.yaml"
     )]
     Registry {
         /// The family whose registry is taken over: vvft, vcft.
@@ -357,8 +357,8 @@ enum ImportCmd {
         /// true = read the old registry, say what would be added, write nothing.
         #[arg(long = "dry-run", value_name = "DRY_RUN", num_args = 0..=1, default_missing_value = "true", action = clap::ArgAction::Set, default_value_t = false)]
         dry_run: bool,
-        /// JSON instead of lines.
-        #[arg(long)]
+        /// The form of the answer: text or json (json: jSON instead of lines).
+        #[arg(long = "output", value_name = "OUTPUT", default_value = "text", action = clap::ArgAction::Set, value_parser = crate::output_json())]
         json: bool,
     },
 }
@@ -377,6 +377,11 @@ fn msg(n: u32, args: &[(&str, &str)]) -> String {
 
 fn say(n: u32, args: &[(&str, &str)]) {
     eprintln!("{}", msg(n, args));
+}
+
+/// `--output text|json` read as "json wanted" (the former `--json` is its alias, specs/run/cli/former.yaml).
+pub(crate) fn output_json() -> impl clap::builder::TypedValueParser<Value = bool> {
+    clap::builder::TypedValueParser::map(clap::builder::PossibleValuesParser::new(["text", "json"]), |s: String| s == "json")
 }
 
 fn main() -> ExitCode {
@@ -1484,3 +1489,43 @@ mod tests {
 
 #[cfg(test)]
 mod prim_msg_diff;
+
+/// THE FORMER FORMS (specs/run/cli/former.yaml, the shared layer ao-clap
+/// `command_spec::former`): each old call is rewritten to the new form the
+/// parser takes, named in a warning (`--json` stays, silent); from the
+/// table's release on it is refused.
+#[cfg(test)]
+mod former_forms {
+    use clap::{CommandFactory, Parser};
+    use command_spec::former::{rewrite, Table};
+
+    fn table() -> Table {
+        Table::from_yaml(include_str!("../../specs/run/cli/former.yaml")).expect("former.yaml")
+    }
+
+    fn judge(call: &[&str], release: &str) -> Result<(Vec<String>, Vec<String>), String> {
+        let argv: Vec<String> = std::iter::once("aoex-invt").chain(call.iter().copied()).map(String::from).collect();
+        let cmd = crate::Cli::command();
+        let r = rewrite(&argv, "invt", Some(&table()), &command_spec::command_path::ClapShape(&cmd), Some(release))?;
+        Ok((r.argv, r.warnings))
+    }
+
+    #[test]
+    fn the_former_forms_run_with_a_warning_until_their_release() {
+        let cases: &[(&[&str], &[&str], bool)] = &[
+        (&["list", "vms", "--json"][..], &["list", "vms", "--output", "json"][..], false),
+        (&["collect", "node", "--dry-run", "--json"][..], &["collect", "node", "--dry-run", "true", "--output", "json"][..], true),
+        ];
+        for (old, new, warned) in cases {
+            let (argv, warnings) = judge(old, "1.1.68").unwrap();
+            assert_eq!(&argv[1..], *new, "{old:?}");
+            assert_eq!(!warnings.is_empty(), *warned, "{old:?}: {warnings:?}");
+            assert!(warnings.iter().all(|w| w.contains("is an old form")), "{warnings:?}");
+            crate::Cli::try_parse_from(&argv).unwrap_or_else(|e| panic!("{old:?} -> {argv:?}: {e}"));
+            if *warned {
+                let refused = judge(old, "1.1.69").unwrap_err();
+                assert!(refused.contains("refused since v1.1.69"), "{old:?}: {refused}");
+            }
+        }
+    }
+}
