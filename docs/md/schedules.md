@@ -32,7 +32,7 @@ aoex wfen schedule run --schedule invt-collect    # fire it now
 
 ## Why the workflow engine and not a systemd timer
 
-- A periodic collector of the fleet is a card with its own schedule (obsv's `collect` every 5 minutes, icsv's `measures` every 15): each fire is a run with its record, its messages and the workload engine's limits, visible under Runs and Schedules in the GUI, switched off in the schedule map.
+- A periodic collector of the fleet is a card with its own schedule (obsv's `collect` every 5 minutes, icsm's `measures` every 15): each fire is a run with its record, its messages and the workload engine's limits, visible under Runs and Schedules in the GUI, switched off in the schedule map.
 - A timer would run outside the engine: no run record, no overrun handling, not in the schedule map.
 
 ## Scheduling another command
