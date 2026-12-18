@@ -4,7 +4,7 @@
 .SH NAME
 aoex\-invt\-list\-workloads \- The estate\*(Aqs VMs and containers in one list, found by a text: name, label, image, port, node, owner, state
 .SH SYNOPSIS
-\fBaoex\-invt\-list\-workloads\fR [\fB\-\-text\fR] [\fB\-\-json\fR] [\fB\-h\fR|\fB\-\-help\fR] 
+\fBaoex\-invt\-list\-workloads\fR [\fB\-\-text\fR] [\fB\-\-output\fR] [\fB\-h\fR|\fB\-\-help\fR] 
 .SH DESCRIPTION
 The estate\*(Aqs VMs and containers in one list, found by a text: name, label, image, port, node, owner, state.
 .PP
@@ -14,8 +14,18 @@ Every word of the text must be in the row: its name, its labels (`tier=web`), it
 \fB\-\-text\fR \fI<TEXT>\fR [default: ]
 The words to find, in any order; empty = every VM and container
 .TP
-\fB\-\-json\fR
-JSON instead of the table
+\fB\-\-output\fR \fI<OUTPUT>\fR [default: text]
+The form of the answer: text or json (json: jSON instead of the table)
+.br
+
+.br
+\fIPossible values:\fR
+.RS 14
+.IP \(bu 2
+text
+.IP \(bu 2
+json
+.RE
 .TP
 \fB\-h\fR, \fB\-\-help\fR
 Print help (see a summary with \*(Aq\-h\*(Aq)
@@ -24,4 +34,4 @@ Examples:
   aoex invt list workloads \-\-text nginx
   aoex invt list workloads \-\-text 192.168.122.47
   aoex invt list workloads \-\-text \*(Aqtier=web ao02\*(Aq
-  aoex invt list workloads \-\-text postgres \-\-json
+  aoex invt list workloads \-\-text postgres \-\-output json

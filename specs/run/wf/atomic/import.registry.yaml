@@ -16,11 +16,11 @@ variables:
   FROM: ''  # The family whose registry is taken over: vvft, vcft — vvft | vcft
   FILE: ''  # The old registry's file; empty = where the family kept it (the estate store's `<family>/platforms.yaml`, else under $AO_HOME)
   DRY_RUN: 'false'  # true = read the old registry, say what would be added, write nothing — true | false
-  JSON: 'false'  # JSON instead of lines — true | false
+  OUTPUT: 'text'  # The form of the answer: text or json (json: jSON instead of lines)
   TIME_LIMIT: ''  # the step's time limit (90s, 30m, 2h); empty = none — wlen ends the step at it
   MEMORY_LIMIT: ''  # the step's memory limit (512MiB, 8GiB); empty = none
 tasks:
 - name: registry
   command: >-
-    aoex invt import registry --from "${FROM}" --file "${FILE}" --dry-run "${DRY_RUN}" --json "${JSON}"
+    aoex invt import registry --from "${FROM}" --file "${FILE}" --dry-run "${DRY_RUN}" --output "${OUTPUT}"
   constraints: {time: '${TIME_LIMIT}', memory: '${MEMORY_LIMIT}'}

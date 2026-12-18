@@ -4,7 +4,7 @@
 .SH NAME
 aoex\-invt\-list\-capacity \- What each node has and what is free, over its VMs and containers together: CPU, memory, storage
 .SH SYNOPSIS
-\fBaoex\-invt\-list\-capacity\fR [\fB\-\-node\fR] [\fB\-\-json\fR] [\fB\-h\fR|\fB\-\-help\fR] 
+\fBaoex\-invt\-list\-capacity\fR [\fB\-\-node\fR] [\fB\-\-output\fR] [\fB\-h\fR|\fB\-\-help\fR] 
 .SH DESCRIPTION
 What each node has and what is free, over its VMs and containers together: CPU, memory, storage.
 .PP
@@ -14,12 +14,22 @@ Read at each node\*(Aqs collection: the CPUs and their load, the memory programs
 \fB\-\-node\fR \fI<NODE>\fR [default: ]
 Only this node; empty = every node
 .TP
-\fB\-\-json\fR
-JSON instead of the table
+\fB\-\-output\fR \fI<OUTPUT>\fR [default: text]
+The form of the answer: text or json (json: jSON instead of the table)
+.br
+
+.br
+\fIPossible values:\fR
+.RS 14
+.IP \(bu 2
+text
+.IP \(bu 2
+json
+.RE
 .TP
 \fB\-h\fR, \fB\-\-help\fR
 Print help (see a summary with \*(Aq\-h\*(Aq)
 .SH EXTRA
 Examples:
   aoex invt list capacity
-  aoex invt list capacity \-\-node ao02 \-\-json
+  aoex invt list capacity \-\-node ao02 \-\-output json

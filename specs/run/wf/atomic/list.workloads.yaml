@@ -12,11 +12,11 @@ variables:
   WORKFLOW: 'wfen'  # wfen | queue — the workflow engine that runs this card
   WORKLOAD: 'wlen'  # wlen | slurm — the workload engine that places its work
   TEXT: ''  # The words to find, in any order; empty = every VM and container
-  JSON: 'false'  # JSON instead of the table — true | false
+  OUTPUT: 'text'  # The form of the answer: text or json (json: jSON instead of the table)
   TIME_LIMIT: ''  # the step's time limit (90s, 30m, 2h); empty = none — wlen ends the step at it
   MEMORY_LIMIT: ''  # the step's memory limit (512MiB, 8GiB); empty = none
 tasks:
 - name: workloads
   command: >-
-    aoex invt list workloads --text "${TEXT}" --json "${JSON}"
+    aoex invt list workloads --text "${TEXT}" --output "${OUTPUT}"
   constraints: {time: '${TIME_LIMIT}', memory: '${MEMORY_LIMIT}'}

@@ -15,11 +15,11 @@ variables:
   CLASS: ''  # Only this class: lab, test, service, infra, none; empty = every class
   OWNER: ''  # Only the containers of this owner; none = without one; empty = every owner
   STATE: ''  # Only the containers in this state (running, exited, …); empty = every state
-  JSON: 'false'  # JSON instead of the table — true | false
+  OUTPUT: 'text'  # The form of the answer: text or json (json: jSON instead of the table)
   TIME_LIMIT: ''  # the step's time limit (90s, 30m, 2h); empty = none — wlen ends the step at it
   MEMORY_LIMIT: ''  # the step's memory limit (512MiB, 8GiB); empty = none
 tasks:
 - name: containers
   command: >-
-    aoex invt list containers --node "${NODE}" --class "${CLASS}" --owner "${OWNER}" --state "${STATE}" --json "${JSON}"
+    aoex invt list containers --node "${NODE}" --class "${CLASS}" --owner "${OWNER}" --state "${STATE}" --output "${OUTPUT}"
   constraints: {time: '${TIME_LIMIT}', memory: '${MEMORY_LIMIT}'}

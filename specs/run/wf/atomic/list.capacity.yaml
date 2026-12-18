@@ -12,11 +12,11 @@ variables:
   WORKFLOW: 'wfen'  # wfen | queue — the workflow engine that runs this card
   WORKLOAD: 'wlen'  # wlen | slurm — the workload engine that places its work
   NODE: ''  # Only this node; empty = every node
-  JSON: 'false'  # JSON instead of the table — true | false
+  OUTPUT: 'text'  # The form of the answer: text or json (json: jSON instead of the table)
   TIME_LIMIT: ''  # the step's time limit (90s, 30m, 2h); empty = none — wlen ends the step at it
   MEMORY_LIMIT: ''  # the step's memory limit (512MiB, 8GiB); empty = none
 tasks:
 - name: capacity
   command: >-
-    aoex invt list capacity --node "${NODE}" --json "${JSON}"
+    aoex invt list capacity --node "${NODE}" --output "${OUTPUT}"
   constraints: {time: '${TIME_LIMIT}', memory: '${MEMORY_LIMIT}'}

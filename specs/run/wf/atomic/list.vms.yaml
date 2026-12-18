@@ -16,11 +16,11 @@ variables:
   OWNER: ''  # Only the VMs of this owner (a lab's owner, the label owner); none = without one; empty = every owner
   PLATFORM: ''  # Only the VMs of this platform (its URI or name); empty = every platform
   STATE: ''  # Only the VMs in this state (running, shut off, …); empty = every state
-  JSON: 'false'  # JSON instead of the table — true | false
+  OUTPUT: 'text'  # The form of the answer: text or json (json: jSON instead of the table)
   TIME_LIMIT: ''  # the step's time limit (90s, 30m, 2h); empty = none — wlen ends the step at it
   MEMORY_LIMIT: ''  # the step's memory limit (512MiB, 8GiB); empty = none
 tasks:
 - name: vms
   command: >-
-    aoex invt list vms --node "${NODE}" --class "${CLASS}" --owner "${OWNER}" --platform "${PLATFORM}" --state "${STATE}" --json "${JSON}"
+    aoex invt list vms --node "${NODE}" --class "${CLASS}" --owner "${OWNER}" --platform "${PLATFORM}" --state "${STATE}" --output "${OUTPUT}"
   constraints: {time: '${TIME_LIMIT}', memory: '${MEMORY_LIMIT}'}

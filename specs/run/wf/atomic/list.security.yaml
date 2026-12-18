@@ -13,11 +13,11 @@ variables:
   WORKLOAD: 'wlen'  # wlen | slurm — the workload engine that places its work
   KIND: 'all'  # The rows: all, node, vm, container — all | node | vm | container
   NODE: ''  # Only the rows of this node; empty = every node
-  JSON: 'false'  # JSON instead of the table — true | false
+  OUTPUT: 'text'  # The form of the answer: text or json (json: jSON instead of the table)
   TIME_LIMIT: ''  # the step's time limit (90s, 30m, 2h); empty = none — wlen ends the step at it
   MEMORY_LIMIT: ''  # the step's memory limit (512MiB, 8GiB); empty = none
 tasks:
 - name: security
   command: >-
-    aoex invt list security --kind "${KIND}" --node "${NODE}" --json "${JSON}"
+    aoex invt list security --kind "${KIND}" --node "${NODE}" --output "${OUTPUT}"
   constraints: {time: '${TIME_LIMIT}', memory: '${MEMORY_LIMIT}'}

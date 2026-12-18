@@ -16,14 +16,14 @@ The gate `check-command-tests` reads the same model; the rules are in [`command-
 | CLI scenarios | `specs/test/cli/scenarios.tab` | 10 cases in 10 scenario files |
 | CLI scenarios, tier single | `specs/test/cli/scenarios.tab` | 4 |
 | CLI scenarios, tier single-fake | `specs/test/cli/scenarios.tab` | 6 |
-| unit tests | `#[test]` in the crates' `src/` | 63 |
+| unit tests | `#[test]` in the crates' `src/` | 64 |
 | integration tests | `#[test]` in the crates' `tests/` | 0 |
 
 ### Rust tests per crate
 
 | crate | unit | integration | ignored |
 |---|---|---|---|
-| `aoex-invt` | 7 | 0 | 0 |
+| `aoex-invt` | 8 | 0 | 0 |
 | `invt-lib` | 56 | 0 | 0 |
 
 ## 2. The commands and their tests
@@ -51,13 +51,13 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `collect node` | cli | `search-and-capacity` | exit | invt list workloads/capacity — a VM and a container found by the words of one text, no row for words nothing has |
 | `collect node` | cli | `security-table` | exit | invt list security — sudo NOPASSWD ALL flagged, ports against the public zone (open and listening, behind the firewall, opened with nothing listening) |
 | `collect node` | cli | `sudoers-helper` | exit | invt collect node + list security — sudoers not readable, read through the node's helper (sudo -n <helper>, no arguments): NOPASSWD ALL flagged, via said, visudo verdict kept |
+| `collect node` | unit | `aoex-invt` `the_former_forms_run_with_a_warning_until_their_release` | test | the former forms run with a warning until their release |
 | `collect node` | unit | `invt-lib` `what_is_free_is_read_per_node_over_vms_and_containers` | test | what is free is read per node over vms and containers |
 | `collect node` | unit | `invt-lib` `libvirt_reads_every_domain_read_only` | test | libvirt reads every domain read only |
 | `collect node` | unit | `invt-lib` `libvirt_not_there_is_an_unreached_platform` | test | libvirt not there is an unreached platform |
 | `collect node` | unit | `invt-lib` `podman_rootless_and_rootful_through_the_sudoers_rule` | test | podman rootless and rootful through the sudoers rule |
 | `collect node` | unit | `invt-lib` `podman_refused_is_said_and_off_is_not_read` | test | podman refused is said and off is not read |
-| `collect node` | unit | `invt-lib` `a_collection_with_every_collector_off_reads_nothing` | test | a collection with every collector off reads nothing |
-| `collect node` | unit | 8 more in `invt-lib` | test | |
+| `collect node` | unit | 9 more in `invt-lib` | test | |
 | `collect node` | integration | `estate-store` | exit | invt collect node on n1 and n2 into one estate store, list vms from either shows both |
 | `delete policy` | — | — | — | excluded by the test plan |
 | `get policy` | — | — | — | excluded by the test plan |
@@ -116,10 +116,10 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `list vms` | unit | `aoex-invt` `installed_is_the_install_stamp_rule` | test | installed is the install stamp rule |
 | `list vms` | unit | `aoex-invt` `filters_take_empty_for_every_row_and_none_for_the_rows_without` | test | filters take empty for every row and none for the rows without |
 | `list vms` | unit | `aoex-invt` `the_actions_cell_lists_the_offers_then_the_needs` | test | the actions cell lists the offers then the needs |
+| `list vms` | unit | `aoex-invt` `the_former_forms_run_with_a_warning_until_their_release` | test | the former forms run with a warning until their release |
 | `list vms` | unit | `invt-lib` `a_missing_family_is_one_needs_entry_with_its_install_hint` | test | a missing family is one needs entry with its install hint |
 | `list vms` | unit | `invt-lib` `the_lab_and_its_owner` | test | the lab and its owner |
-| `list vms` | unit | `invt-lib` `the_merge_keeps_the_best_source_of_a_row` | test | the merge keeps the best source of a row |
-| `list vms` | unit | 4 more in `invt-lib` | test | |
+| `list vms` | unit | 5 more in `invt-lib` | test | |
 | `list vms` | integration | `estate-store` | asserted | invt collect node on n1 and n2 into one estate store, list vms from either shows both |
 | `list vms` | integration | `import-findings` | asserted | invt import findings + list platforms/vms/containers — disc findings (vCenter, Docker host) and a vvft export imported |
 | `list workloads` | cli | `search-and-capacity` | asserted | invt list workloads/capacity — a VM and a container found by the words of one text, no row for words nothing has |

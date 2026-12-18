@@ -43,13 +43,16 @@ commands:
           finding is said with its severity (WARN, FAIL); exit 0 none, 1
           findings, 3 the store does not hold.
         parameters:
-          json:
+          output:
             help: |-
-              JSON instead of lines
-            value: JSON
+              The form of the answer: text or json (json: jSON instead
+              of lines)
+            type: enum
+            value: OUTPUT
+            default: text
             possible_values:
-            - 'true'
-            - 'false'
+            - text
+            - json
   collect:
     about: |-
       Collect: node — this node's collectors (libvirt, Podman,
@@ -72,8 +75,9 @@ commands:
           read-only sudoers rule or its socket), security (the sudoers,
           `ss -Htlnu`, `firewall-cmd`). A collector that cannot read makes
           its platform `unreached` with the reason. The node's file
-          `invt/collected/<node>.yaml` is written whole. `--dry-run`: what
-          it read, nothing written. Exit 0; 3 the store does not hold.
+          `invt/collected/<node>.yaml` is written whole. `--dry-run true`:
+          what it read, nothing written. Exit 0; 3 the store does not
+          hold.
         parameters:
           dry-run:
             help: |-
@@ -84,13 +88,16 @@ commands:
             possible_values:
             - 'true'
             - 'false'
-          json:
+          output:
             help: |-
-              JSON instead of lines
-            value: JSON
+              The form of the answer: text or json (json: jSON instead
+              of lines)
+            type: enum
+            value: OUTPUT
+            default: text
             possible_values:
-            - 'true'
-            - 'false'
+            - text
+            - json
   delete:
     about: Delete a named policy (`delete policy`)
     compiled: true
@@ -164,12 +171,22 @@ commands:
             value: COMMAND
           json:
             help: |-
-              Machine-readable: one JSON object (`{family, policies:
-              […]}`)
+              `--output json` in its former spelling (still taken)
             value: JSON
+            hidden: true
             possible_values:
             - 'true'
             - 'false'
+          output:
+            help: |-
+              The form of the answer: text, or json — one JSON
+              object (`{family, policies: […]}`)
+            type: enum
+            value: OUTPUT
+            default: text
+            possible_values:
+            - text
+            - json
   import:
     about: |-
       Import: findings — disc's findings or a family's export into
@@ -190,8 +207,8 @@ commands:
           --json`), vcft (`aoex vcft list containers|platforms --json`);
           auto names it from the file. Written whole to
           `invt/imports/<name>.yaml` — a second import of the same name
-          replaces the first. `--dry-run`: what it would write. Exit 0; 3
-          the file or the format does not hold.
+          replaces the first. `--dry-run true`: what it would write. Exit
+          0; 3 the file or the format does not hold.
         parameters:
           file:
             help: |-
@@ -228,13 +245,16 @@ commands:
             possible_values:
             - 'true'
             - 'false'
-          json:
+          output:
             help: |-
-              JSON instead of lines
-            value: JSON
+              The form of the answer: text or json (json: jSON instead
+              of lines)
+            type: enum
+            value: OUTPUT
+            default: text
             possible_values:
-            - 'true'
-            - 'false'
+            - text
+            - json
       registry:
         about: |-
           A family's old platform registry (vvft, vcft) into the estate's
@@ -253,8 +273,8 @@ commands:
           platform not in the registry yet is added, one there already
           stays as the registry has it (said when its values differ); the
           import is noted in the registry, the old file is left as it is.
-          Credentials stay where they are, named by reference.
-          `--dry-run`: what it would add. Exit 0; 3 the store or the old
+          Credentials stay where they are, named by reference. `--dry-run
+          true`: what it would add. Exit 0; 3 the store or the old
           registry does not hold.
         parameters:
           from:
@@ -284,13 +304,16 @@ commands:
             possible_values:
             - 'true'
             - 'false'
-          json:
+          output:
             help: |-
-              JSON instead of lines
-            value: JSON
+              The form of the answer: text or json (json: jSON instead
+              of lines)
+            type: enum
+            value: OUTPUT
+            default: text
             possible_values:
-            - 'true'
-            - 'false'
+            - text
+            - json
   list:
     about: |-
       List: vms, containers, platforms — the estate's rows; security
@@ -320,13 +343,16 @@ commands:
             type: string
             value: NODE
             default: ''
-          json:
+          output:
             help: |-
-              JSON instead of the table
-            value: JSON
+              The form of the answer: text or json (json: jSON instead
+              of the table)
+            type: enum
+            value: OUTPUT
+            default: text
             possible_values:
-            - 'true'
-            - 'false'
+            - text
+            - json
       containers:
         about: |-
           The estate's containers: node, engine, image, state, ports,
@@ -368,13 +394,16 @@ commands:
             type: string
             value: STATE
             default: ''
-          json:
+          output:
             help: |-
-              JSON instead of the table
-            value: JSON
+              The form of the answer: text or json (json: jSON instead
+              of the table)
+            type: enum
+            value: OUTPUT
+            default: text
             possible_values:
-            - 'true'
-            - 'false'
+            - text
+            - json
       platforms:
         about: |-
           The estate's platforms: hypervisors and container engines, how
@@ -400,13 +429,16 @@ commands:
             - all
             - vm
             - container
-          json:
+          output:
             help: |-
-              JSON instead of the table
-            value: JSON
+              The form of the answer: text or json (json: jSON instead
+              of the table)
+            type: enum
+            value: OUTPUT
+            default: text
             possible_values:
-            - 'true'
-            - 'false'
+            - text
+            - json
       security:
         about: |-
           The security state of every node, VM and container:
@@ -443,13 +475,16 @@ commands:
             type: string
             value: NODE
             default: ''
-          json:
+          output:
             help: |-
-              JSON instead of the table
-            value: JSON
+              The form of the answer: text or json (json: jSON instead
+              of the table)
+            type: enum
+            value: OUTPUT
+            default: text
             possible_values:
-            - 'true'
-            - 'false'
+            - text
+            - json
       vms:
         about: |-
           The estate's VMs: node, platform, state, vCPU, memory, disks,
@@ -500,13 +535,16 @@ commands:
             type: string
             value: STATE
             default: ''
-          json:
+          output:
             help: |-
-              JSON instead of the table
-            value: JSON
+              The form of the answer: text or json (json: jSON instead
+              of the table)
+            type: enum
+            value: OUTPUT
+            default: text
             possible_values:
-            - 'true'
-            - 'false'
+            - text
+            - json
       workloads:
         about: |-
           The estate's VMs and containers in one list, found by a text:
@@ -529,13 +567,16 @@ commands:
             type: string
             value: TEXT
             default: ''
-          json:
+          output:
             help: |-
-              JSON instead of the table
-            value: JSON
+              The form of the answer: text or json (json: jSON instead
+              of the table)
+            type: enum
+            value: OUTPUT
+            default: text
             possible_values:
-            - 'true'
-            - 'false'
+            - text
+            - json
   set:
     about: Set a parameter policy (`set policy`)
     compiled: true
@@ -606,14 +647,14 @@ commands:
               nodes a service may run on, service VMs never on one node alone,
               infra containers read only
             parameters:
-            - json
+            - output
           collect node:
             about: |-
               This node's collectors into the store: libvirt, Podman (rootless
               and rootful), the node's security state — read only on the
               node
             parameters:
-            - json
+            - output
           import findings:
             about: |-
               Disc's findings or a family's export into the store: platforms,
@@ -621,7 +662,7 @@ commands:
             parameters:
             - file
             - format
-            - json
+            - output
           import registry:
             about: |-
               A family's old platform registry (vvft, vcft) into the estate's
@@ -630,14 +671,14 @@ commands:
             parameters:
             - from
             - file
-            - json
+            - output
           list capacity:
             about: |-
               What each node has and what is free, over its VMs and containers
               together: CPU, memory, storage
             parameters:
             - node
-            - json
+            - output
           list containers:
             about: |-
               The estate's containers: node, engine, image, state, ports,
@@ -647,14 +688,14 @@ commands:
             - class
             - owner
             - state
-            - json
+            - output
           list platforms:
             about: |-
               The estate's platforms: hypervisors and container engines, how
               each is connected, and what it holds
             parameters:
             - kind
-            - json
+            - output
           list security:
             about: |-
               The security state of every node, VM and container:
@@ -663,7 +704,7 @@ commands:
             parameters:
             - kind
             - node
-            - json
+            - output
           list vms:
             about: |-
               The estate's VMs: node, platform, state, vCPU, memory, disks,
@@ -674,11 +715,11 @@ commands:
             - owner
             - platform
             - state
-            - json
+            - output
           list workloads:
             about: |-
               The estate's VMs and containers in one list, found by a text:
               name, label, image, port, node, owner, state
             parameters:
             - text
-            - json
+            - output

@@ -4,7 +4,7 @@
 .SH NAME
 aoex\-invt\-list\-vms \- The estate\*(Aqs VMs: node, platform, state, vCPU, memory, disks, class, lab owner, and the actions of the installed families
 .SH SYNOPSIS
-\fBaoex\-invt\-list\-vms\fR [\fB\-\-node\fR] [\fB\-\-class\fR] [\fB\-\-owner\fR] [\fB\-\-platform\fR] [\fB\-\-state\fR] [\fB\-\-json\fR] [\fB\-h\fR|\fB\-\-help\fR] 
+\fBaoex\-invt\-list\-vms\fR [\fB\-\-node\fR] [\fB\-\-class\fR] [\fB\-\-owner\fR] [\fB\-\-platform\fR] [\fB\-\-state\fR] [\fB\-\-output\fR] [\fB\-h\fR|\fB\-\-help\fR] 
 .SH DESCRIPTION
 The estate\*(Aqs VMs: node, platform, state, vCPU, memory, disks, class, lab owner, and the actions of the installed families.
 .PP
@@ -26,8 +26,18 @@ Only the VMs of this platform (its URI or name); empty = every platform
 \fB\-\-state\fR \fI<STATE>\fR [default: ]
 Only the VMs in this state (running, shut off, …); empty = every state
 .TP
-\fB\-\-json\fR
-JSON instead of the table
+\fB\-\-output\fR \fI<OUTPUT>\fR [default: text]
+The form of the answer: text or json (json: jSON instead of the table)
+.br
+
+.br
+\fIPossible values:\fR
+.RS 14
+.IP \(bu 2
+text
+.IP \(bu 2
+json
+.RE
 .TP
 \fB\-h\fR, \fB\-\-help\fR
 Print help (see a summary with \*(Aq\-h\*(Aq)
@@ -35,5 +45,5 @@ Print help (see a summary with \*(Aq\-h\*(Aq)
 Examples:
   aoex invt list vms
   aoex invt list vms \-\-class service
-  aoex invt list vms \-\-node ao02 \-\-json
+  aoex invt list vms \-\-node ao02 \-\-output json
   aoex invt list vms \-\-owner anna

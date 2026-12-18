@@ -4,7 +4,7 @@
 .SH NAME
 aoex\-invt\-list\-platforms \- The estate\*(Aqs platforms: hypervisors and container engines, how each is connected, and what it holds
 .SH SYNOPSIS
-\fBaoex\-invt\-list\-platforms\fR [\fB\-\-kind\fR] [\fB\-\-json\fR] [\fB\-h\fR|\fB\-\-help\fR] 
+\fBaoex\-invt\-list\-platforms\fR [\fB\-\-kind\fR] [\fB\-\-output\fR] [\fB\-h\fR|\fB\-\-help\fR] 
 .SH DESCRIPTION
 The estate\*(Aqs platforms: hypervisors and container engines, how each is connected, and what it holds.
 .PP
@@ -26,12 +26,22 @@ vm
 container
 .RE
 .TP
-\fB\-\-json\fR
-JSON instead of the table
+\fB\-\-output\fR \fI<OUTPUT>\fR [default: text]
+The form of the answer: text or json (json: jSON instead of the table)
+.br
+
+.br
+\fIPossible values:\fR
+.RS 14
+.IP \(bu 2
+text
+.IP \(bu 2
+json
+.RE
 .TP
 \fB\-h\fR, \fB\-\-help\fR
 Print help (see a summary with \*(Aq\-h\*(Aq)
 .SH EXTRA
 Examples:
   aoex invt list platforms
-  aoex invt list platforms \-\-kind vm \-\-json
+  aoex invt list platforms \-\-kind vm \-\-output json

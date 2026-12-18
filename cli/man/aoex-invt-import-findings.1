@@ -4,11 +4,11 @@
 .SH NAME
 aoex\-invt\-import\-findings \- Disc\*(Aqs findings or a family\*(Aqs export into the store: platforms, VMs, containers — an imported platform is not connected
 .SH SYNOPSIS
-\fBaoex\-invt\-import\-findings\fR <\fB\-\-file\fR> [\fB\-\-format\fR] [\fB\-\-name\fR] [\fB\-\-dry\-run\fR] [\fB\-\-json\fR] [\fB\-h\fR|\fB\-\-help\fR] 
+\fBaoex\-invt\-import\-findings\fR <\fB\-\-file\fR> [\fB\-\-format\fR] [\fB\-\-name\fR] [\fB\-\-dry\-run\fR] [\fB\-\-output\fR] [\fB\-h\fR|\fB\-\-help\fR] 
 .SH DESCRIPTION
 Disc\*(Aqs findings or a family\*(Aqs export into the store: platforms, VMs, containers — an imported platform is not connected.
 .PP
-The formats: invt (an inventory), disc (asset records and their relationships), vvft (`aoex vvft list vms|platforms|hosts \-\-json`), vcft (`aoex vcft list containers|platforms \-\-json`); auto names it from the file. Written whole to `invt/imports/<name>.yaml` — a second import of the same name replaces the first. `\-\-dry\-run`: what it would write. Exit 0; 3 the file or the format does not hold.
+The formats: invt (an inventory), disc (asset records and their relationships), vvft (`aoex vvft list vms|platforms|hosts \-\-json`), vcft (`aoex vcft list containers|platforms \-\-json`); auto names it from the file. Written whole to `invt/imports/<name>.yaml` — a second import of the same name replaces the first. `\-\-dry\-run true`: what it would write. Exit 0; 3 the file or the format does not hold.
 .SH OPTIONS
 .TP
 \fB\-\-file\fR \fI<FILE>\fR
@@ -49,8 +49,18 @@ true
 false
 .RE
 .TP
-\fB\-\-json\fR
-JSON instead of lines
+\fB\-\-output\fR \fI<OUTPUT>\fR [default: text]
+The form of the answer: text or json (json: jSON instead of lines)
+.br
+
+.br
+\fIPossible values:\fR
+.RS 14
+.IP \(bu 2
+text
+.IP \(bu 2
+json
+.RE
 .TP
 \fB\-h\fR, \fB\-\-help\fR
 Print help (see a summary with \*(Aq\-h\*(Aq)
@@ -58,4 +68,4 @@ Print help (see a summary with \*(Aq\-h\*(Aq)
 Examples:
   aoex invt import findings \-\-file disc\-dc1.json
   aoex invt import findings \-\-file vms.json \-\-format vvft \-\-name vvft\-ao01
-  aoex invt import findings \-\-file disc\-dc1.json \-\-dry\-run
+  aoex invt import findings \-\-file disc\-dc1.json \-\-dry\-run true

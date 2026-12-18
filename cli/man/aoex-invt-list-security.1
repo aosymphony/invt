@@ -4,7 +4,7 @@
 .SH NAME
 aoex\-invt\-list\-security \- The security state of every node, VM and container: certificates, secrets not in safe, sudo, ports against the firewall zone, four eyes, break\-glass
 .SH SYNOPSIS
-\fBaoex\-invt\-list\-security\fR [\fB\-\-kind\fR] [\fB\-\-node\fR] [\fB\-\-json\fR] [\fB\-h\fR|\fB\-\-help\fR] 
+\fBaoex\-invt\-list\-security\fR [\fB\-\-kind\fR] [\fB\-\-node\fR] [\fB\-\-output\fR] [\fB\-h\fR|\fB\-\-help\fR] 
 .SH DESCRIPTION
 The security state of every node, VM and container: certificates, secrets not in safe, sudo, ports against the firewall zone, four eyes, break\-glass.
 .PP
@@ -31,8 +31,18 @@ container
 \fB\-\-node\fR \fI<NODE>\fR [default: ]
 Only the rows of this node; empty = every node
 .TP
-\fB\-\-json\fR
-JSON instead of the table
+\fB\-\-output\fR \fI<OUTPUT>\fR [default: text]
+The form of the answer: text or json (json: jSON instead of the table)
+.br
+
+.br
+\fIPossible values:\fR
+.RS 14
+.IP \(bu 2
+text
+.IP \(bu 2
+json
+.RE
 .TP
 \fB\-h\fR, \fB\-\-help\fR
 Print help (see a summary with \*(Aq\-h\*(Aq)
@@ -40,4 +50,4 @@ Print help (see a summary with \*(Aq\-h\*(Aq)
 Examples:
   aoex invt list security
   aoex invt list security \-\-kind node
-  aoex invt list security \-\-node ao02 \-\-json
+  aoex invt list security \-\-node ao02 \-\-output json
