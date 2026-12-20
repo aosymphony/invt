@@ -8,7 +8,7 @@
 # container needs vcft until vcft is installed.
 name: actions-needs
 description: |-
-  Scenario: invt list vms|containers — only invt installed: the tables are there, each row {family, needs: true, hint: aoex install <fam>}; vvft installed: show/start/restart/stop vm with TARGET = the row, prot needed; prot installed: vvft backup vm offered; vcft installed: show/logs/restart container.
+  Scenario: invt list vms|containers — only invt installed: the tables are there, each row {family, needs: true, hint: aoex install --family <fam>}; vvft installed: show/start/restart/stop vm with TARGET = the row, prot needed; prot installed: vvft backup vm offered; vcft installed: show/logs/restart container.
 runner: shell
 variables:
   WORK: ''      # the scratch for the captures. Required.

@@ -25,7 +25,7 @@ pub fn is_installed(installed: &Option<Vec<String>>, family: &str) -> bool {
 
 /// The hint of a family that is not installed.
 pub fn install_hint(family: &str) -> String {
-    format!("aoex install {family}")
+    format!("aoex install --family {family}")
 }
 
 fn act(family: &str, command: &str, params: &[(&str, &str)], ask: &[&str], read: bool) -> Value {
@@ -229,12 +229,12 @@ mod tests {
         assert_eq!(n.len(), 1);
         assert_eq!(
             (n[0]["family"].as_str(), n[0]["hint"].as_str()),
-            (Some("prot"), Some("aoex install prot"))
+            (Some("prot"), Some("aoex install --family prot"))
         );
         let c = for_container(&only_vvft, "podman+node://ao02/system/x", "running", "all");
         assert_eq!(
             c,
-            vec![json!({ "family": "vcft", "needs": true, "hint": "aoex install vcft" })]
+            vec![json!({ "family": "vcft", "needs": true, "hint": "aoex install --family vcft" })]
         );
     }
 

@@ -1481,7 +1481,7 @@ mod tests {
     fn the_actions_cell_lists_the_offers_then_the_needs() {
         let a = vec![
             json!({"family": "vvft", "command": "show vm"}),
-            json!({"family": "prot", "needs": true, "hint": "aoex install prot"}),
+            json!({"family": "prot", "needs": true, "hint": "aoex install --family prot"}),
         ];
         assert_eq!(actions_text(&a), "vvft show vm, needs prot");
     }
