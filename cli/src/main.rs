@@ -1513,7 +1513,7 @@ mod former_forms {
     #[test]
     fn the_former_forms_run_with_a_warning_until_their_release() {
         let cases: &[(&[&str], &[&str], bool)] = &[
-        (&["list", "vms", "--json"][..], &["list", "vms", "--output", "json"][..], false),
+        (&["list", "vms", "--json"][..], &["list", "vms", "--output", "json"][..], true),
         (&["collect", "node", "--dry-run", "--json"][..], &["collect", "node", "--dry-run", "true", "--output", "json"][..], true),
         ];
         for (old, new, warned) in cases {
