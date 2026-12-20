@@ -41,7 +41,7 @@ tasks:
     assert n["sudo"]["state"] == "flagged" and n["sudo"]["nopasswd_all"] == ["aoadm"], n["sudo"];
     p=n["ports"]; assert p["open_and_listening"] == ["22/tcp", "7899/tcp"] and p["behind_firewall"] == ["323/udp", "4000/tcp"] and p["open_not_listening"] == ["8443/tcp"], p;
     needs={a["family"]: a["hint"] for a in n["actions"] if a.get("needs")};
-    assert needs == {"cert": "aoex install cert", "safe": "aoex install safe", "idpr": "aoex install idpr", "usrm": "aoex install usrm"}, needs' "${WORK}/n.json";
+    assert needs == {"cert": "aoex install --family cert", "safe": "aoex install --family safe", "idpr": "aoex install --family idpr", "usrm": "aoex install --family usrm"}, needs' "${WORK}/n.json";
     out=$(aoex invt list security --kind node); grep -q 'NOPASSWD ALL: aoadm' <<<"$out"
 - name: families-installed
   depends_on: [families-missing]

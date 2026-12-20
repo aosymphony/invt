@@ -28,7 +28,7 @@ aoex wfen schedule run --schedule invt-collect    # fire it now
 ## The interval and the age
 
 - `invt.collect.interval` (default `5m`) is the interval the tables judge a collection by: older than 3 × it (15 minutes) is stale — the node's rows are marked, the listing says it (INVT1015W), the GUI's Inventory window shows each node's age.
-- A different cadence is both: the schedule (`aoex wfen schedule define invt-collect --calendar 'every 10m'`) and the setting (`aoex cfgs set kv invt.collect.interval 10m`).
+- A different cadence is both: the schedule (`aoex wfen schedule define invt-collect --calendar 'every 10m'`) and the setting (`aoex cfgs set key --key invt.collect.interval --value 10m`).
 
 ## Why the workflow engine and not a systemd timer
 

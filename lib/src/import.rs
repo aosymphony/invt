@@ -5,8 +5,8 @@
 //! |---|---|---|
 //! | `invt` | an inventory: `platforms`, `vms`, `containers` (invt's own shape) | each as it is |
 //! | `disc` | disc's asset records (`assets` and `relationships`, or a list of assets) | a hypervisor, a cluster, a container engine, a physical host something is `hosted_on` → a platform; a virtual machine, a cloud instance → a VM; a container, a pod → a container |
-//! | `vvft` | `aoex vvft list vms --json`, `list platforms --json` | its VMs and platforms |
-//! | `vcft` | `aoex vcft list containers --json`, `list platforms --json` | its containers and engines |
+//! | `vvft` | `aoex vvft list vms --output json`, `list platforms --json` | its VMs and platforms |
+//! | `vcft` | `aoex vcft list containers --output json`, `list platforms --json` | its containers and engines |
 //!
 //! `auto` names the format from the file. An imported platform is not
 //! connected: no collector and no family reaches it until vvft, vcft or a

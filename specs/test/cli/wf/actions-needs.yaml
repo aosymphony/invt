@@ -33,8 +33,8 @@ tasks:
     aoex invt import findings --file "${WORK}/inv.yaml" --name estate 2> /dev/null;
     aoex invt list vms --output json > "${WORK}/v.json"; aoex invt list containers --output json > "${WORK}/c.json";
     python3 -c 'import json,sys; v=json.load(open(sys.argv[1]))["vms"][0]; c=json.load(open(sys.argv[2]))["containers"][0];
-    assert v["actions"] == [{"family": "vvft", "needs": True, "hint": "aoex install vvft"}, {"family": "prot", "needs": True, "hint": "aoex install prot"}], v["actions"];
-    assert c["actions"] == [{"family": "vcft", "needs": True, "hint": "aoex install vcft"}], c["actions"]' "${WORK}/v.json" "${WORK}/c.json";
+    assert v["actions"] == [{"family": "vvft", "needs": True, "hint": "aoex install --family vvft"}, {"family": "prot", "needs": True, "hint": "aoex install --family prot"}], v["actions"];
+    assert c["actions"] == [{"family": "vcft", "needs": True, "hint": "aoex install --family vcft"}], c["actions"]' "${WORK}/v.json" "${WORK}/c.json";
     out=$(aoex invt list vms); grep -q 'needs vvft, needs prot' <<<"$out"
 - name: families-installed
   depends_on: [only-invt]
@@ -44,7 +44,7 @@ tasks:
     python3 -c 'import json,sys; a=json.load(open(sys.argv[1]))["vms"][0]["actions"]; c={x.get("command"): x for x in a};
     assert {"show vm", "restart vm", "stop vm", "open console", "create snapshot"} <= set(c), a;
     assert c["restart vm"]["params"] == {"TARGET": "libvirt+node://n1/system/web01"} and c["restart vm"]["family"] == "vvft";
-    assert [x for x in a if x.get("needs")] == [{"family": "prot", "needs": True, "hint": "aoex install prot"}], a' "${WORK}/v2.json";
+    assert [x for x in a if x.get("needs")] == [{"family": "prot", "needs": True, "hint": "aoex install --family prot"}], a' "${WORK}/v2.json";
     mkdir -p "$AO_HOME/prot" "$AO_HOME/vcft"; touch "$AO_HOME/prot/.install-stamp" "$AO_HOME/vcft/.install-stamp";
     aoex invt list vms --output json > "${WORK}/v3.json"; aoex invt list containers --output json > "${WORK}/c3.json";
     python3 -c 'import json,sys; a=json.load(open(sys.argv[1]))["vms"][0]["actions"]; c=json.load(open(sys.argv[2]))["containers"][0]["actions"];
