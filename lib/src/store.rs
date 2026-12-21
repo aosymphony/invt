@@ -118,12 +118,29 @@ pub fn legacy_files(roots: &Roots, estate: Option<&Path>) -> BTreeMap<String, Pa
     out
 }
 
+/// The family's directory in the estate store. The store is shared by the
+/// estate's nodes, and the family had another name: while a node of the
+/// estate still runs a release that knows only the old name, every node
+/// works in the directory of that name — it is used as long as it is there
+/// and the one of today's name is not. An operator moves it once, when the
+/// last node is upgraded (`mv <estate store>/<old> <estate store>/<new>`);
+/// a new estate store starts under today's name.
+fn shared_dir(estate: &Path) -> PathBuf {
+    let today = estate.join(crate::FAMILY);
+    let old = estate.join("invt"); // RENAME-KEEP: the directory of the family's old name
+    if !today.is_dir() && old.is_dir() {
+        old
+    } else {
+        today
+    }
+}
+
 impl Store {
     /// The store the settings name (see [`estate_store`]).
     pub fn resolve(roots: &Roots, s: &Settings) -> Result<Store, String> {
         match estate_store(roots, s) {
             Some(e) if !e.is_dir() => Err(format!("the estate store {} is not there — is the estate's shared filesystem mounted on this node? (an operator makes the directory once; invt never does)", e.display())),
-            Some(e) => Ok(Store { dir: e.join("invt"), legacy: legacy_files(roots, Some(&e)), estate: Some(e) }),
+            Some(e) => Ok(Store { dir: shared_dir(&e), legacy: legacy_files(roots, Some(&e)), estate: Some(e) }),
             None => Ok(Store { estate: None, dir: roots.data.join("invt"), legacy: legacy_files(roots, None) }),
         }
     }
