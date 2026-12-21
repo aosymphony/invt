@@ -1,14 +1,14 @@
-//! THE SETTINGS of invt (specs/configs/settings.yaml): every one lives in
-//! `$AO_HOME/config/invt/invt.env`; a value in the process environment
+//! THE SETTINGS of estm (specs/configs/settings.yaml): every one lives in
+//! `$AO_HOME/config/estm/estm.env`; a value in the process environment
 //! wins; else the catalogue's default.
 //!
 //! THE OLD NAMES (one release): the settings vvft and vcft kept of their own
-//! for the estate store, the classes and the rootful Podman are invt's now
-//! ([`ALIASES`]). Where the invt setting is not set (neither in the
-//! environment nor in invt.env) and the old one is — in the environment or
+//! for the estate store, the classes and the rootful Podman are estm's now
+//! ([`ALIASES`]). Where the estm setting is not set (neither in the
+//! environment nor in estm.env) and the old one is — in the environment or
 //! in its family's env file — the old value is in force and the use is
 //! noted ([`Settings::deprecated`]); every command says it
-//! (INVT1018W). The next release reads only the invt names.
+//! (ESTM1018W). The next release reads only the estm names.
 
 use std::collections::BTreeMap;
 use std::path::Path;
@@ -50,11 +50,11 @@ fn word(v: &serde_yaml::Value) -> String {
     }
 }
 
-/// One old name of an invt setting: the family's key, its environment
+/// One old name of an estm setting: the family's key, its environment
 /// variable and its env file under $AO_HOME.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Alias {
-    /// the invt setting
+    /// the estm setting
     pub key: &'static str,
     /// the old setting (`vvft.class.lab.nodes`)
     pub old: &'static str,
@@ -84,122 +84,122 @@ const fn al(key: &'static str, old: &'static str, env: &'static str, file: &'sta
 /// (vvft's before vcft's).
 pub const ALIASES: &[Alias] = &[
     Alias {
-        key: "invt.estate.store",
+        key: "estm.estate.store",
         old: "vvft.estate.store",
         env: "AO_ESTATE_STORE",
         file: VV,
         file_only: true,
     },
     al(
-        "invt.estate.store",
+        "estm.estate.store",
         "vcft.estate.store",
         "AO_VCFT_ESTATE_STORE",
         VC,
     ),
     al(
-        "invt.collect.system-podman",
+        "estm.collect.system-podman",
         "vcft.estate.system-podman",
         "AO_VCFT_ESTATE_SYSTEM_PODMAN",
         VC,
     ),
     al(
-        "invt.class.lab.nodes",
+        "estm.class.lab.nodes",
         "vvft.class.lab.nodes",
         "AO_VVFT_CLASS_LAB_NODES",
         VV,
     ),
     al(
-        "invt.class.test.nodes",
+        "estm.class.test.nodes",
         "vvft.class.test.nodes",
         "AO_VVFT_CLASS_TEST_NODES",
         VV,
     ),
     al(
-        "invt.class.service.nodes",
+        "estm.class.service.nodes",
         "vvft.class.service.nodes",
         "AO_VVFT_CLASS_SERVICE_NODES",
         VV,
     ),
     al(
-        "invt.class.lab.spread",
+        "estm.class.lab.spread",
         "vvft.class.lab.spread",
         "AO_VVFT_CLASS_LAB_SPREAD",
         VV,
     ),
     al(
-        "invt.class.test.spread",
+        "estm.class.test.spread",
         "vvft.class.test.spread",
         "AO_VVFT_CLASS_TEST_SPREAD",
         VV,
     ),
     al(
-        "invt.class.service.spread",
+        "estm.class.service.spread",
         "vvft.class.service.spread",
         "AO_VVFT_CLASS_SERVICE_SPREAD",
         VV,
     ),
     al(
-        "invt.class.infra.nodes",
+        "estm.class.infra.nodes",
         "vcft.class.infra.nodes",
         "AO_VCFT_CLASS_INFRA_NODES",
         VC,
     ),
     al(
-        "invt.class.service.nodes",
+        "estm.class.service.nodes",
         "vcft.class.service.nodes",
         "AO_VCFT_CLASS_SERVICE_NODES",
         VC,
     ),
     al(
-        "invt.class.lab.nodes",
+        "estm.class.lab.nodes",
         "vcft.class.lab.nodes",
         "AO_VCFT_CLASS_LAB_NODES",
         VC,
     ),
     al(
-        "invt.class.test.nodes",
+        "estm.class.test.nodes",
         "vcft.class.test.nodes",
         "AO_VCFT_CLASS_TEST_NODES",
         VC,
     ),
     al(
-        "invt.class.infra.acts",
+        "estm.class.infra.acts",
         "vcft.class.infra.acts",
         "AO_VCFT_CLASS_INFRA_ACTS",
         VC,
     ),
     al(
-        "invt.class.service.acts",
+        "estm.class.service.acts",
         "vcft.class.service.acts",
         "AO_VCFT_CLASS_SERVICE_ACTS",
         VC,
     ),
     al(
-        "invt.class.lab.acts",
+        "estm.class.lab.acts",
         "vcft.class.lab.acts",
         "AO_VCFT_CLASS_LAB_ACTS",
         VC,
     ),
     al(
-        "invt.class.test.acts",
+        "estm.class.test.acts",
         "vcft.class.test.acts",
         "AO_VCFT_CLASS_TEST_ACTS",
         VC,
     ),
     al(
-        "invt.class.infra.match",
+        "estm.class.infra.match",
         "vcft.class.infra.match",
         "AO_VCFT_CLASS_INFRA_MATCH",
         VC,
     ),
     al(
-        "invt.class.service.match",
+        "estm.class.service.match",
         "vcft.class.service.match",
         "AO_VCFT_CLASS_SERVICE_MATCH",
         VC,
     ),
     al(
-        "invt.class.test.match",
+        "estm.class.test.match",
         "vcft.class.test.match",
         "AO_VCFT_CLASS_TEST_MATCH",
         VC,
@@ -232,7 +232,7 @@ fn env_file(path: &Path) -> BTreeMap<String, String> {
 #[derive(Debug, Clone, Default)]
 pub struct Settings {
     values: BTreeMap<String, String>,
-    /// the keys set in the environment or in invt.env
+    /// the keys set in the environment or in estm.env
     explicit: std::collections::BTreeSet<String>,
     /// the old names in force
     deprecated: Vec<Deprecated>,
@@ -249,13 +249,13 @@ impl Settings {
         let cat: Catalogue = serde_yaml::from_str(CATALOGUE).unwrap_or(Catalogue {
             settings: Vec::new(),
         });
-        let file = env_file(&home.join("config/invt/invt.env"));
+        let file = env_file(&home.join("config/estm/estm.env"));
         let mut values = BTreeMap::new();
         let mut explicit = std::collections::BTreeSet::new();
         for e in cat.settings {
             // a renamed variable: the derived name first, its former one after
             // until its release, with a warning (`aoex cfgs migrate envs`
-            // renames it in invt.env)
+            // renames it in estm.env)
             let one = |k: &str| env(k).or_else(|| file.get(k).cloned());
             let set = match &e.env_legacy {
                 Some(f) => fndn_prim::envname::lookup_renamed(one, &e.env, &f.name, &f.until),
@@ -267,7 +267,7 @@ impl Settings {
             let v = set.unwrap_or_else(|| word(&e.default));
             values.insert(e.key, v.trim().to_string());
         }
-        // the old names, where the invt name is not set
+        // the old names, where the estm name is not set
         let mut files: BTreeMap<&str, BTreeMap<String, String>> = BTreeMap::new();
         let mut deprecated: Vec<Deprecated> = Vec::new();
         for a in ALIASES {
@@ -318,7 +318,7 @@ impl Settings {
         &self.deprecated
     }
 
-    /// Is the setting set by its invt name (environment or invt.env)?
+    /// Is the setting set by its estm name (environment or estm.env)?
     pub fn explicit(&self, key: &str) -> bool {
         self.explicit.contains(key)
     }
@@ -339,7 +339,7 @@ impl Settings {
                     format!(" (not read: {})", d.overruled.join(", "))
                 };
                 format!(
-                    "the setting {} ({}) is deprecated — it is read as {} = {} this release only; set {} in $AO_HOME/config/invt/invt.env{over}",
+                    "the setting {} ({}) is deprecated — it is read as {} = {} this release only; set {} in $AO_HOME/config/estm/estm.env{over}",
                     d.old, d.found, d.key, d.value, d.key
                 )
             })
@@ -426,48 +426,48 @@ mod tests {
     fn the_defaults_stand_the_file_and_the_environment_win() {
         let d = tempfile::tempdir().unwrap();
         let s = Settings::load_with(d.path(), &|_| None);
-        assert!(s.on("invt.collect.libvirt") && s.on("invt.collect.podman"));
-        assert_eq!(s.get("invt.collect.system-podman"), "sudo");
-        assert_eq!(s.get("invt.class.infra.acts"), "none");
-        assert_eq!(s.int("invt.security.cert-warn-days", 0), 30);
-        assert_eq!(s.duration_secs("invt.collect.interval", 0), 300);
-        assert_eq!(s.list("invt.class.service.single-node-fail"), vec!["ao02"]);
+        assert!(s.on("estm.collect.libvirt") && s.on("estm.collect.podman"));
+        assert_eq!(s.get("estm.collect.system-podman"), "sudo");
+        assert_eq!(s.get("estm.class.infra.acts"), "none");
+        assert_eq!(s.int("estm.security.cert-warn-days", 0), 30);
+        assert_eq!(s.duration_secs("estm.collect.interval", 0), 300);
+        assert_eq!(s.list("estm.class.service.single-node-fail"), vec!["ao02"]);
         assert_eq!(
-            s.get("invt.collect.sudoers-helper"),
+            s.get("estm.collect.sudoers-helper"),
             "/usr/local/libexec/ao-invt-sudoers-read"
         );
-        std::fs::create_dir_all(d.path().join("config/invt")).unwrap();
+        std::fs::create_dir_all(d.path().join("config/estm")).unwrap();
         std::fs::write(
-            d.path().join("config/invt/invt.env"),
-            "AO_INVT_COLLECT_LIBVIRT=false\nAO_INVT_CLASS_SERVICE_NODES=!ao02\n",
+            d.path().join("config/estm/estm.env"),
+            "AO_ESTM_COLLECT_LIBVIRT=false\nAO_ESTM_CLASS_SERVICE_NODES=!ao02\n",
         )
         .unwrap();
         let s = Settings::load_with(d.path(), &|k| {
-            (k == "AO_INVT_CLASS_SERVICE_NODES").then(|| "ao01,ao03".to_string())
+            (k == "AO_ESTM_CLASS_SERVICE_NODES").then(|| "ao01,ao03".to_string())
         });
-        assert!(!s.on("invt.collect.libvirt"));
-        assert_eq!(s.get("invt.class.service.nodes"), "ao01,ao03");
+        assert!(!s.on("estm.collect.libvirt"));
+        assert_eq!(s.get("estm.class.service.nodes"), "ao01,ao03");
     }
 
     #[test]
     fn a_retired_variable_is_not_read_under_its_former_name() {
         let d = tempfile::tempdir().unwrap();
-        std::fs::create_dir_all(d.path().join("config/invt")).unwrap();
-        std::fs::write(d.path().join("config/invt/invt.env"), "AO_INVT_CERT_WARN_DAYS=12\nAO_INVT_READINGS=/r\nAO_INVT_COLLECT_READINGS=/new\n").unwrap();
+        std::fs::create_dir_all(d.path().join("config/estm")).unwrap();
+        std::fs::write(d.path().join("config/estm/estm.env"), "AO_ESTM_CERT_WARN_DAYS=12\nAO_ESTM_READINGS=/r\nAO_ESTM_COLLECT_READINGS=/new\n").unwrap();
         let s = Settings::load_with(d.path(), &|_| None);
-        assert_ne!(s.int("invt.security.cert-warn-days", 0), 12, "the former name is not read");
-        assert_eq!(s.get("invt.collect.readings"), "/new", "the variable is read");
-        let s = Settings::load_with(d.path(), &|k| (k == "AO_INVT_LIBVIRT_URI").then(|| "test:///default".to_string()));
-        assert_ne!(s.get("invt.collect.libvirt-uri"), "test:///default", "the former name in the environment is not read");
+        assert_ne!(s.int("estm.security.cert-warn-days", 0), 12, "the former name is not read");
+        assert_eq!(s.get("estm.collect.readings"), "/new", "the variable is read");
+        let s = Settings::load_with(d.path(), &|k| (k == "AO_ESTM_LIBVIRT_URI").then(|| "test:///default".to_string()));
+        assert_ne!(s.get("estm.collect.libvirt-uri"), "test:///default", "the former name in the environment is not read");
         let cat: serde_yaml::Value = serde_yaml::from_str(CATALOGUE).unwrap();
         let settings = cat["settings"].as_sequence().unwrap();
-        assert_eq!(settings.iter().filter(|e| e["env_legacy"].is_mapping()).count(), 0, "no former name of invt is still read");
-        assert_eq!(settings.iter().filter(|e| e["env_retired"].is_mapping()).count(), 5, "the five retired variables of invt");
+        assert_eq!(settings.iter().filter(|e| e["env_legacy"].is_mapping()).count(), 0, "no former name of estm is still read");
+        assert_eq!(settings.iter().filter(|e| e["env_retired"].is_mapping()).count(), 5, "the five retired variables of estm");
     }
 
     // tests: list vms, list containers, check classes, collect node
     #[test]
-    fn the_old_names_of_vvft_and_vcft_are_read_one_release_where_invt_says_nothing() {
+    fn the_old_names_of_vvft_and_vcft_are_read_one_release_where_estm_says_nothing() {
         let d = tempfile::tempdir().unwrap();
         let h = d.path();
         std::fs::create_dir_all(h.join("config/vvft")).unwrap();
@@ -483,15 +483,15 @@ mod tests {
         )
         .unwrap();
         let s = Settings::load_with(h, &|_| None);
-        assert_eq!(s.get("invt.estate.store"), "/est");
-        assert_eq!(s.get("invt.collect.system-podman"), "socket");
-        assert_eq!(s.get("invt.class.infra.acts"), "restart");
+        assert_eq!(s.get("estm.estate.store"), "/est");
+        assert_eq!(s.get("estm.collect.system-podman"), "socket");
+        assert_eq!(s.get("estm.class.infra.acts"), "restart");
         assert_eq!(
-            s.get("invt.class.lab.nodes"),
+            s.get("estm.class.lab.nodes"),
             "ao02",
             "vvft's before vcft's"
         );
-        let lab = s.aliased("invt.class.lab.nodes").unwrap();
+        let lab = s.aliased("estm.class.lab.nodes").unwrap();
         assert_eq!(lab.old, "vvft.class.lab.nodes");
         assert_eq!(lab.overruled, vec!["vcft.class.lab.nodes=ao03"]);
         assert_eq!(s.deprecated().len(), 4);
@@ -499,21 +499,21 @@ mod tests {
             .deprecation_lines()
             .iter()
             .any(|l| l.contains("vcft.estate.system-podman")
-                && l.contains("invt.collect.system-podman = socket")));
-        assert!(!s.explicit("invt.estate.store"));
+                && l.contains("estm.collect.system-podman = socket")));
+        assert!(!s.explicit("estm.estate.store"));
         // AO_ESTATE_STORE in the environment is the estate's own, no old name
         let s = Settings::load_with(d.path().join("none").as_path(), &|k| {
             (k == "AO_ESTATE_STORE" || k == "AO_VVFT_CLASS_TEST_SPREAD")
                 .then(|| "nodes".to_string())
         });
-        assert_eq!(s.get("invt.estate.store"), "");
-        assert_eq!(s.get("invt.class.test.spread"), "nodes");
-        // the invt name set: the old one is not read
+        assert_eq!(s.get("estm.estate.store"), "");
+        assert_eq!(s.get("estm.class.test.spread"), "nodes");
+        // the estm name set: the old one is not read
         let s = Settings::load_with(h, &|k| {
-            (k == "AO_INVT_CLASS_LAB_NODES").then(|| "all".to_string())
+            (k == "AO_ESTM_CLASS_LAB_NODES").then(|| "all".to_string())
         });
-        assert_eq!(s.get("invt.class.lab.nodes"), "all");
-        assert!(s.aliased("invt.class.lab.nodes").is_none());
+        assert_eq!(s.get("estm.class.lab.nodes"), "all");
+        assert!(s.aliased("estm.class.lab.nodes").is_none());
         // every alias names a setting of the catalogue
         let cat: serde_yaml::Value = serde_yaml::from_str(CATALOGUE).unwrap();
         for a in ALIASES {
@@ -547,9 +547,9 @@ mod tests {
         assert_eq!(say_secs(7800), "2h 10m");
         assert_eq!(say_secs(90_000), "1d 1h");
         let mut s = Settings::default();
-        s.set("invt.collect.interval", "ten minutes");
+        s.set("estm.collect.interval", "ten minutes");
         assert_eq!(
-            s.duration_secs("invt.collect.interval", 300),
+            s.duration_secs("estm.collect.interval", 300),
             300,
             "a value that does not hold is the default"
         );
@@ -561,7 +561,7 @@ mod tests {
         let card: serde_yaml::Value =
             serde_yaml::from_str(include_str!("../../specs/run/wf/base/collect.yaml")).unwrap();
         let sched: serde_yaml::Value =
-            serde_yaml::from_str(include_str!("../../specs/run/schedules/invt-collect.yaml"))
+            serde_yaml::from_str(include_str!("../../specs/run/schedules/estm-collect.yaml"))
                 .unwrap();
         assert_eq!(card["name"], "collect");
         assert_eq!(
@@ -578,7 +578,7 @@ mod tests {
         assert!(card["tasks"][0]["command"]
             .as_str()
             .unwrap()
-            .starts_with("aoex invt collect \"${SUBCOMMAND}\""));
+            .starts_with("aoex estm collect \"${SUBCOMMAND}\""));
         // the schedule fires at the interval the tables judge the age by
         let every = sched["calendar"]
             .as_str()
@@ -588,7 +588,7 @@ mod tests {
         let s = Settings::load_with(Path::new("/nonexistent"), &|_| None);
         assert_eq!(
             parse_duration(every),
-            Some(s.duration_secs("invt.collect.interval", 0))
+            Some(s.duration_secs("estm.collect.interval", 0))
         );
     }
 
@@ -597,8 +597,8 @@ mod tests {
         let cat: serde_yaml::Value = serde_yaml::from_str(CATALOGUE).unwrap();
         for s in cat["settings"].as_sequence().unwrap() {
             let k = s["key"].as_str().unwrap();
-            assert!(k.starts_with("invt."), "{k}");
-            assert!(s["env"].as_str().unwrap().starts_with("AO_INVT_"), "{k}");
+            assert!(k.starts_with("estm."), "{k}");
+            assert!(s["env"].as_str().unwrap().starts_with("AO_ESTM_"), "{k}");
             assert_eq!(
                 s["scope"].as_str(),
                 Some("estate"),

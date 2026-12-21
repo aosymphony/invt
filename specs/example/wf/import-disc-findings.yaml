@@ -1,5 +1,5 @@
 # AO example workflow — the example IS this file.
-# Run it with: scripts/aoex.sh invt example import-disc-findings
+# Run it with: scripts/aoex.sh estm example import-disc-findings
 #
 # A DATA CENTRE DISC FOUND, INTO THE INVENTORY: the findings of a vCenter
 # with two VMs and a Docker host with one container (a fixture,
@@ -19,15 +19,15 @@ variables:
 tasks:
 - name: import
   command: >-
-    fx="${FIXTURES:-}"; [ -d "$fx" ] || fx="${AO_REPO_ROOT:-}/specs/example/fixtures"; [ -d "$fx" ] || fx="${AO_HOME:-/appl/ao}/invt/specs/example/fixtures";
-    aoex util check file --file "$fx/disc-dc1.json" --exists true || { echo "specs/example/fixtures not found — the runner names them (FIXTURES), else a checkout (AO_REPO_ROOT) or the installed invt" >&2; exit 2; };
-    aoex invt import findings --file "$fx/disc-dc1.json" --name "${NAME}" --dry-run true && aoex invt import findings --file "$fx/disc-dc1.json" --name "${NAME}"
+    fx="${FIXTURES:-}"; [ -d "$fx" ] || fx="${AO_REPO_ROOT:-}/specs/example/fixtures"; [ -d "$fx" ] || fx="${AO_HOME:-/appl/ao}/estm/specs/example/fixtures";
+    aoex util check file --file "$fx/disc-dc1.json" --exists true || { echo "specs/example/fixtures not found — the runner names them (FIXTURES), else a checkout (AO_REPO_ROOT) or the installed estm" >&2; exit 2; };
+    aoex estm import findings --file "$fx/disc-dc1.json" --name "${NAME}" --dry-run true && aoex estm import findings --file "$fx/disc-dc1.json" --name "${NAME}"
 - name: platforms
   command: >-
-    aoex invt list platforms --kind vm
+    aoex estm list platforms --kind vm
 - name: classes
   command: >-
-    aoex invt check classes || test $? -eq 1
+    aoex estm check classes || test $? -eq 1
 edges:
 - from: import
   to: platforms

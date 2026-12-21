@@ -2,7 +2,7 @@
 #
 # THE SECURITY TABLE, READ ONLY: the fixture node (stand-ins: a sudoers
 # with aoadm NOPASSWD ALL, a public zone opening 22, 7899 and 8443 while
-# 8443 has no listener) collected. With only invt installed every cell of
+# 8443 has no listener) collected. With only estm installed every cell of
 # another family says what it needs and the row offers its install; with
 # cert, safe and usrm installed the certificate naming the node expires in
 # 5 days (cert's renew offered), one secret of the configuration is a value
@@ -12,7 +12,7 @@
 # the firewall; with firewalld stopped every outside listener is reachable.
 name: security-table
 description: |-
-  Scenario: invt list security — sudo NOPASSWD ALL flagged, ports against the public zone (open and listening, behind the firewall, opened with nothing listening); without cert/safe/usrm "unknown — needs <fam>" with the install hint; with them a certificate expiring in 5 days (renew certificate offered), a secret value in the configuration named not shown, four eyes off (production false), break-glass sealed then open (user's store); firewalld stopped = exposed.
+  Scenario: estm list security — sudo NOPASSWD ALL flagged, ports against the public zone (open and listening, behind the firewall, opened with nothing listening); without cert/safe/usrm "unknown — needs <fam>" with the install hint; with them a certificate expiring in 5 days (renew certificate offered), a secret value in the configuration named not shown, four eyes off (production false), break-glass sealed then open (user's store); firewalld stopped = exposed.
 runner: shell
 variables:
   WORK: ''      # the scratch for the captures. Required.
@@ -23,17 +23,17 @@ sandbox:
     AO_HOME: $CASE_TMP/appl
     AO_DATA: $CASE_TMP/data
     AO_NODE: n1
-    AO_INVT_ESTATE_STORE: none
-    INVT_FIX: $CASE_TMP/estate
-    AO_INVT_SUDOERS: $CASE_TMP/estate/sudoers
+    AO_ESTM_ESTATE_STORE: none
+    ESTM_FIX: $CASE_TMP/estate
+    AO_ESTM_SUDOERS: $CASE_TMP/estate/sudoers
 tier: single-fake
 audience: quick
 tasks:
 - name: families-missing
   command: >-
-    set -e; mkdir -p "${WORK}" "$INVT_FIX" "$AO_HOME/invt" "$AO_HOME/config"; touch "$AO_HOME/invt/.install-stamp"; cp -r "${FIXTURES}/estate/." "$INVT_FIX/"; export PATH="${FIXTURES}/standins:$PATH";
-    aoex invt collect node 2> /dev/null;
-    aoex invt list security --kind node --output json > "${WORK}/n.json";
+    set -e; mkdir -p "${WORK}" "$ESTM_FIX" "$AO_HOME/estm" "$AO_HOME/config"; touch "$AO_HOME/estm/.install-stamp"; cp -r "${FIXTURES}/estate/." "$ESTM_FIX/"; export PATH="${FIXTURES}/standins:$PATH";
+    aoex estm collect node 2> /dev/null;
+    aoex estm list security --kind node --output json > "${WORK}/n.json";
     python3 -c 'import json,sys; r=json.load(open(sys.argv[1]))["rows"]; assert len(r) == 1, r; n=r[0];
     assert (n["kind"], n["name"]) == ("node", "n1");
     assert n["certificates"]["text"] == "unknown — needs cert" and n["secrets"]["text"] == "unknown — needs safe", n;
@@ -42,7 +42,7 @@ tasks:
     p=n["ports"]; assert p["open_and_listening"] == ["22/tcp", "7899/tcp"] and p["behind_firewall"] == ["323/udp", "4000/tcp"] and p["open_not_listening"] == ["8443/tcp"], p;
     needs={a["family"]: a["hint"] for a in n["actions"] if a.get("needs")};
     assert needs == {"cert": "aoex install --family cert", "safe": "aoex install --family safe", "idpr": "aoex install --family idpr", "usrm": "aoex install --family usrm"}, needs' "${WORK}/n.json";
-    out=$(aoex invt list security --kind node); grep -q 'NOPASSWD ALL: aoadm' <<<"$out"
+    out=$(aoex estm list security --kind node); grep -q 'NOPASSWD ALL: aoadm' <<<"$out"
 - name: families-installed
   depends_on: [families-missing]
   command: >-
@@ -54,7 +54,7 @@ tasks:
     printf 'production: false\n' > "$AO_HOME/config/requirements.yaml";
     mkdir -p "$AO_DATA/ao";
     printf '[[users]]\nname = "aoroot"\npassword = "x"\ntotp = "x"\nroles = ["admin"]\n\n[break_glass]\naccount = "aoroot"\nsealed = true\nsealed_at = 1764000000\nsealed_by = "root"\nopened_at = 0\n' > "$AO_DATA/ao/users.toml";
-    aoex invt list security --kind node --output json > "${WORK}/i.json";
+    aoex estm list security --kind node --output json > "${WORK}/i.json";
     python3 -c 'import json,sys; t=open(sys.argv[1]).read(); n=json.loads(t)["rows"][0];
     assert "Kq7-not-a-reference-0" not in t, "a secret value is never shown";
     c=n["certificates"]; assert (c["state"], c["certificate"], c["days"]) == ("expiring", "gui-n1", 5), c;
@@ -65,22 +65,22 @@ tasks:
     assert acts["safe move secrets"]["params"] == {"DRY_RUN": "true"}, acts;
     assert not [a for a in n["actions"] if a.get("needs")], n["actions"]' "${WORK}/i.json";
     sed -i 's/^sealed = true$/sealed = false/; s/^opened_at = 0$/opened_at = 1764300000/' "$AO_DATA/ao/users.toml";
-    aoex invt list security --kind node --output json > "${WORK}/o.json";
+    aoex estm list security --kind node --output json > "${WORK}/o.json";
     python3 -c 'import json,sys; b=json.load(open(sys.argv[1]))["rows"][0]["break_glass"];
     assert b["state"] == "open" and b["opened_at"] == 1764300000 and "the seal is broken" in b["text"], b' "${WORK}/o.json"
 - name: containers-and-firewall
   depends_on: [families-installed]
   command: >-
     set -e; export PATH="${FIXTURES}/standins:$PATH";
-    aoex invt list security --kind container --output json > "${WORK}/c.json";
+    aoex estm list security --kind container --output json > "${WORK}/c.json";
     python3 -c 'import json,sys; r={x["name"]: x for x in json.load(open(sys.argv[1]))["rows"]};
     assert set(r) == {"ao-greptime", "ceph-eae8-mon-n1", "keycloak-pg"}, r.keys();
     g=r["ao-greptime"]["ports"]; assert g["state"] == "ok" and g["reachable"] == [], g;
     assert r["keycloak-pg"]["ports"]["text"] == "1 published, none reachable from outside"' "${WORK}/c.json";
-    touch "$INVT_FIX/firewall/off"; aoex invt collect node 2> /dev/null;
-    aoex invt list security --kind node --output json > "${WORK}/off.json";
+    touch "$ESTM_FIX/firewall/off"; aoex estm collect node 2> /dev/null;
+    aoex estm list security --kind node --output json > "${WORK}/off.json";
     python3 -c 'import json,sys; p=json.load(open(sys.argv[1]))["rows"][0]["ports"]; assert p["state"] == "exposed" and p["firewall"] == "not running" and "4000/tcp" in p["open_and_listening"], p' "${WORK}/off.json";
-    aoex invt list security --kind container --output json > "${WORK}/c2.json";
+    aoex estm list security --kind container --output json > "${WORK}/c2.json";
     python3 -c 'import json,sys; r={x["name"]: x for x in json.load(open(sys.argv[1]))["rows"]}; assert r["ao-greptime"]["ports"]["reachable"] == ["4000/tcp"], r["ao-greptime"]' "${WORK}/c2.json"
 edges:
 - from: families-missing

@@ -5,14 +5,14 @@ topic: inventory
 
 # The estate inventory
 
-*What invt holds, where it keeps it, how it is filled, and how the action families stand on it. The commands: [`commands.md`](commands.md); the security table: [`security.md`](security.md).*
+*What estm holds, where it keeps it, how it is filled, and how the action families stand on it. The commands: [`commands.md`](commands.md); the security table: [`security.md`](security.md).*
 
 ## What it is for
 
-- The VM, container and security tables of an estate are invt's: they are there on every estate, with or without vvft and vcft.
-- invt owns the one inventory of the estate; the action families keep no registry of their own beside it: vvft and vcft read and write their platforms through invt's library.
+- The VM, container and security tables of an estate are estm's: they are there on every estate, with or without vvft and vcft.
+- estm owns the one inventory of the estate; the action families keep no registry of their own beside it: vvft and vcft read and write their platforms through estm's library.
 - The action families (vvft, vcft, prot, cert, safe, idpr, idra, usrm) add commands on its rows.
-- invt is read only towards the estate: it reads and records, it never changes a platform, a VM or a container.
+- estm is read only towards the estate: it reads and records, it never changes a platform, a VM or a container.
 
 ## The rows
 
@@ -31,44 +31,44 @@ topic: inventory
 
 ## The store
 
-- The store is the `invt/` directory of the estate store: the shared filesystem every node mounts at the same path (on ao01–ao03 CephFS, `$AO_DATA/cephfs/estate`).
-- The setting `invt.estate.store` names it; empty = the estate's store (`AO_ESTATE_STORE`, else the store this node was written into — `$AO_DATA/invt/estate-store`, vvft's note `$AO_DATA/vvft/estate-store` beside it —, else `$AO_DATA/cephfs/estate` where it is there), else this node alone (`$AO_DATA/invt`).
-- The old names `vvft.estate.store` (`AO_ESTATE_STORE` in `vvft.env`) and `vcft.estate.store` are read as `invt.estate.store` this release only (INVT1018W); the next release reads only `invt.estate.store`.
-- invt never makes the estate store's directory: a node whose shared filesystem is not mounted says so (INVT1001E) instead of starting an inventory of its own.
+- The store is the `estm/` directory of the estate store: the shared filesystem every node mounts at the same path (on ao01–ao03 CephFS, `$AO_DATA/cephfs/estate`).
+- The setting `estm.estate.store` names it; empty = the estate's store (`AO_ESTATE_STORE`, else the store this node was written into — `$AO_DATA/estm/estate-store`, vvft's note `$AO_DATA/vvft/estate-store` beside it —, else `$AO_DATA/cephfs/estate` where it is there), else this node alone (`$AO_DATA/estm`).
+- The old names `vvft.estate.store` (`AO_ESTATE_STORE` in `vvft.env`) and `vcft.estate.store` are read as `estm.estate.store` this release only (ESTM1018W); the next release reads only `estm.estate.store`.
+- estm never makes the estate store's directory: a node whose shared filesystem is not mounted says so (ESTM1001E) instead of starting an inventory of its own.
 
 | File | What | Written by |
 |---|---|---|
-| `invt/collected/<node>.yaml` | one node's collection: platforms, VMs, containers, capacity, security state | `collect node` on that node — each node its own file |
-| `invt/imports/<name>.yaml` | one import | `import findings` |
-| `invt/platforms.yaml` | THE ESTATE'S PLATFORM REGISTRY: the VM platforms (kind `vm`) and the container engines (kind `container`), and which families' old registries were imported (`imported`) | vvft and vcft through invt's library (`invt-lib`, module `registry`), `import registry` |
-| `invt/platforms.yaml.lock` | held for one change of the registry (`flock`) — by vvft and vcft alike, on every node | the writer |
-| `nodes/<node>.yaml` (in the estate store) | the estate's nodes: name, the address its GUI daemon answers its peers at, its libvirt (`system`: a VM platform by itself) | `aoex vvft add node` through invt's library (module `estate`) |
+| `estm/collected/<node>.yaml` | one node's collection: platforms, VMs, containers, capacity, security state | `collect node` on that node — each node its own file |
+| `estm/imports/<name>.yaml` | one import | `import findings` |
+| `estm/platforms.yaml` | THE ESTATE'S PLATFORM REGISTRY: the VM platforms (kind `vm`) and the container engines (kind `container`), and which families' old registries were imported (`imported`) | vvft and vcft through estm's library (`estm-lib`, module `registry`), `import registry` |
+| `estm/platforms.yaml.lock` | held for one change of the registry (`flock`) — by vvft and vcft alike, on every node | the writer |
+| `nodes/<node>.yaml` (in the estate store) | the estate's nodes: name, the address its GUI daemon answers its peers at, its libvirt (`system`: a VM platform by itself) | `aoex vvft add node` through estm's library (module `estate`) |
 
 - Every write is a whole file renamed into place: a reader never sees half a file, two nodes never write the same one.
-- Read beside it until imported, never written by invt: the registries the families kept before — vvft's `vvft/platforms.yaml`, vcft's `vcft/platforms.yaml` (a single node's under `$AO_HOME`: `vvft.platforms.file`, `vcft.engines.file`).
+- Read beside it until imported, never written by estm: the registries the families kept before — vvft's `vvft/platforms.yaml`, vcft's `vcft/platforms.yaml` (a single node's under `$AO_HOME`: `vvft.platforms.file`, `vcft.engines.file`).
 
 ## The collectors
 
 | Collector | Reads | Setting |
 |---|---|---|
-| libvirt | `virsh -c <uri> list --all --name`, `domstate`, `dumpxml` | `invt.collect.libvirt`, `invt.collect.libvirt-uri` |
-| Podman, rootless | `podman ps --all --format json` as the account | `invt.collect.podman` |
-| Podman, rootful | `sudo -n <podman> ps --all --format json` (the node's read-only sudoers rule `/etc/sudoers.d/ao-vcft-podman-ro`) or the rootful socket | `invt.collect.system-podman` |
+| libvirt | `virsh -c <uri> list --all --name`, `domstate`, `dumpxml` | `estm.collect.libvirt`, `estm.collect.libvirt-uri` |
+| Podman, rootless | `podman ps --all --format json` as the account | `estm.collect.podman` |
+| Podman, rootful | `sudo -n <podman> ps --all --format json` (the node's read-only sudoers rule `/etc/sudoers.d/ao-vcft-podman-ro`) or the rootful socket | `estm.collect.system-podman` |
 | capacity | `/proc` (CPUs, load, memory), `virsh pool-list`, `pool-info`, `df` of the containers' storage | with libvirt's and Podman's settings |
-| security | the sudoers (the files, else the node's read helper's published answer), `ss -Htlnu`, `firewall-cmd` queries | `invt.collect.security`, `invt.collect.sudoers-helper`, `invt.collect.readings` |
+| security | the sudoers (the files, else the node's read helper's published answer), `ss -Htlnu`, `firewall-cmd` queries | `estm.collect.security`, `estm.collect.sudoers-helper`, `estm.collect.readings` |
 
 - Every collector is on by default and can be switched off.
 - A VM's labels are vvft's labels in the domain's `<metadata>` (namespace `https://aomation.de/ns/vvft/1`): they stay with the VM.
 - A collector that cannot read makes its platform `unreached` with the tool's reason.
 - A listing on a node not collected yet reads that node now, without storing it.
-- Every node collects itself every 5 minutes: the card `collect` carries the schedule `invt-collect`, fired by each node's workflow engine as its service account ([`schedules.md`](schedules.md)).
-- Every listing says each node's collection age (`collected`); a collection older than 3 × invt.collect.interval is stale: its node's rows carry `stale: true` and the listing says it (INVT1015W).
+- Every node collects itself every 5 minutes: the card `collect` carries the schedule `estm-collect`, fired by each node's workflow engine as its service account ([`schedules.md`](schedules.md)).
+- Every listing says each node's collection age (`collected`); a collection older than 3 × estm.collect.interval is stale: its node's rows carry `stale: true` and the listing says it (ESTM1015W).
 
 ## The imports
 
 | Format | The document | What becomes a row |
 |---|---|---|
-| `invt` | `platforms`, `vms`, `containers` in invt's own shape | each as it is |
+| `estm` | `platforms`, `vms`, `containers` in estm's own shape | each as it is |
 | `disc` | disc's asset records (`assets`, `relationships`) or a list of assets | a hypervisor, cluster, engine, or a host something is `hosted_on` → a platform; a virtual machine or cloud instance → a VM; a container or pod → a container |
 | `vvft` | `aoex vvft list vms --output json`, `list platforms --output json`, `list hosts --output json` | its VMs (with their address), its platforms, and its platforms' hosts — the hosts beyond the own nodes `list capacity` shows |
 | `vcft` | `aoex vcft list containers --output json`, `list platforms --output json` | its containers and engines |
@@ -81,28 +81,28 @@ topic: inventory
 
 | Class | What | Its rules |
 |---|---|---|
-| `lab` | a user's lab VM or container | an owner (`lab=<owner>`); only on the nodes `invt.class.lab.nodes` allows |
-| `test` | a provider test lab | an owner; only on the nodes `invt.class.test.nodes` allows |
-| `service` | what AO delivers or runs for the estate | only on the nodes `invt.class.service.nodes` allows (`!ao02`: never on the public front door); the service VMs spread over the nodes (`invt.class.service.spread`); each service placed on a second node (rule `single-node`) |
-| `infra` | AO's own infrastructure: Ceph, the login cluster, Pomerium, RustFS | read only: its rows offer no act (`invt.class.infra.acts`) |
+| `lab` | a user's lab VM or container | an owner (`lab=<owner>`); only on the nodes `estm.class.lab.nodes` allows |
+| `test` | a provider test lab | an owner; only on the nodes `estm.class.test.nodes` allows |
+| `service` | what AO delivers or runs for the estate | only on the nodes `estm.class.service.nodes` allows (`!ao02`: never on the public front door); the service VMs spread over the nodes (`estm.class.service.spread`); each service placed on a second node (rule `single-node`) |
+| `infra` | AO's own infrastructure: Ceph, the login cluster, Pomerium, RustFS | read only: its rows offer no act (`estm.class.infra.acts`) |
 
-- A row's class: its label `class=`, else its platform's, else `lab` for a lab row, else (a container) the class its name or image is recognised as (`invt.class.<class>.match`), else none.
+- A row's class: its label `class=`, else its platform's, else `lab` for a lab row, else (a container) the class its name or image is recognised as (`estm.class.<class>.match`), else none.
 - `class=none` on a row says it has none.
 - A lab row: `lab=<owner>` on the row or its platform, `env=lab` with `owner=`, a user's own rootless Podman.
 - `check classes` names every row that breaks its class's rules, each finding a WARN or a FAIL.
-- THE CLASSES ARE THE ESTATE'S, ONE SET: vvft places and gates VMs by them (`invt.class.<class>.nodes`, `.spread`), vcft gates containers by them (`invt.class.<class>.acts`, `.match`, `.nodes`); vvft's own gates `vvft.class.<class>.caps`, `.protect`, `.reset`, `.move` stay vvft's.
+- THE CLASSES ARE THE ESTATE'S, ONE SET: vvft places and gates VMs by them (`estm.class.<class>.nodes`, `.spread`), vcft gates containers by them (`estm.class.<class>.acts`, `.match`, `.nodes`); vvft's own gates `vvft.class.<class>.caps`, `.protect`, `.reset`, `.move` stay vvft's.
 
 | Rule | Finding | Severity |
 |---|---|---|
 | `owner` | a lab or test row without an owner | WARN |
-| `nodes` | a row on a node its class may not run on (`invt.class.<class>.nodes`) | WARN |
-| `spread` | every VM of a class that spreads (`invt.class.<class>.spread nodes`; service by default) on one node | WARN |
-| `single-node` | a service with no placement on another node | WARN; FAIL on a node of `invt.class.service.single-node-fail` (`ao02`) |
+| `nodes` | a row on a node its class may not run on (`estm.class.<class>.nodes`) | WARN |
+| `spread` | every VM of a class that spreads (`estm.class.<class>.spread nodes`; service by default) on one node | WARN |
+| `single-node` | a service with no placement on another node | WARN; FAIL on a node of `estm.class.service.single-node-fail` (`ao02`) |
 | `read-only` | an infra container that offers acts | WARN |
 
 - A service's placements are its VMs labelled with the same `service=<name>` (vvft's labels, a disc tag, an import); a VM without the label is a service of its own, so a lone service VM is a `single-node` finding until a second placement on another node carries the same label.
 - A VM whose node is not known (an import without it) is no placement finding.
-- `invt.class.service.spread any` switches off `spread` and `single-node`.
+- `estm.class.service.spread any` switches off `spread` and `single-node`.
 
 ## The actions
 
@@ -123,50 +123,50 @@ topic: inventory
 | security, node | idpr | show assurance |
 | security, node | user | check break-glass |
 
-- An infra row offers reads only; with `invt.class.infra.acts restart` it offers start and restart too.
+- An infra row offers reads only; with `estm.class.infra.acts restart` it offers start and restart too.
 
 ## In the GUI
 
-- Estate › Inventory opens VMs, Containers and Security; a click on one opens that one (op/fgui: the route `GET /api/v1/invt/<table>` runs `aoex invt list <table> --output json`, `GET /api/v1/invt/findings` runs `aoex invt check classes --output json`).
+- Estate › Inventory opens VMs, Containers and Security; a click on one opens that one (op/fgui: the route `GET /api/v1/estm/<table>` runs `aoex estm list <table> --output json`, `GET /api/v1/estm/findings` runs `aoex estm check classes --output json`).
 - Each table says every node's collection age: `collected: ao01 2m ago · ao02 20m ago (stale)`; the rows of a stale node are greyed, their title says the age and the schedule to look at.
 - The class findings show above the VMs and the containers, the FAILs first: FAIL red, WARN amber; a row with a finding is marked on its left edge by its worst severity.
 - Each row's buttons run the installed families' commands as their cards (rights, four eyes and the dry run the family's).
 
 ## The families' registries on the inventory
 
-vvft and vcft keep no registry of their own: their platforms are the estate registry's rows, read and written through invt's library (`invt-lib`); the dependency runs vvft → invt and vcft → invt, never back. One estate inventory, no two truths.
+vvft and vcft keep no registry of their own: their platforms are the estate registry's rows, read and written through estm's library (`estm-lib`); the dependency runs vvft → estm and vcft → estm, never back. One estate inventory, no two truths.
 
 | What | Where | Written by |
 |---|---|---|
-| vvft's VM platforms | `invt/platforms.yaml`, rows of kind `vm`: `uri`, `name`, `cluster`, `labels` (`class`, `lab`), `added`, `by`, `reach`, `credentials` (by reference), `type` from the URI | `aoex vvft add platform`, `update platform`, `remove platform`, `import platforms` |
-| vcft's container engines | `invt/platforms.yaml`, rows of kind `container`: `uri`, `name`, `labels`, `added`, `by`, `reach`, `type` from the URI, `engine` (oci · orchestrator · system · hpc · sandboxed · wasm · non-linux) | `aoex vcft add platform`, `add engine`, `remove platform`, `import platforms` |
+| vvft's VM platforms | `estm/platforms.yaml`, rows of kind `vm`: `uri`, `name`, `cluster`, `labels` (`class`, `lab`), `added`, `by`, `reach`, `credentials` (by reference), `type` from the URI | `aoex vvft add platform`, `update platform`, `remove platform`, `import platforms` |
+| vcft's container engines | `estm/platforms.yaml`, rows of kind `container`: `uri`, `name`, `labels`, `added`, `by`, `reach`, `type` from the URI, `engine` (oci · orchestrator · system · hpc · sandboxed · wasm · non-linux) | `aoex vcft add platform`, `add engine`, `remove platform`, `import platforms` |
 | the estate's nodes | `nodes/<node>.yaml`: `node`, `api`, `libvirt`, `seen`, `by` | `aoex vvft add node`, `remove node` |
 | a node's own libvirt, its own Podman | a platform by itself (`libvirt+node://<node>/system`, `podman+node://<node>/system`), never written | — |
 | the platforms' credentials | `vvft/credentials/`, `vcft/credentials/` (0600), or safe; the row names them by reference | vvft, vcft |
 | the live state (power, uptime, CPU and memory use, workloads) | not held: vvft and vcft read it from the platforms | — |
 
-- A change is read, changed and written whole while the registry is held (`invt/platforms.yaml.lock`): two changes at once, on two nodes or by vvft and vcft, never lose one another; each family writes only its kind.
+- A change is read, changed and written whole while the registry is held (`estm/platforms.yaml.lock`): two changes at once, on two nodes or by vvft and vcft, never lose one another; each family writes only its kind.
 - The library's write API: `Store::hold`, `platforms_of(kind)`, `put_platforms(kind, rows, by)`, `add_platform`, `update_platform`, `remove_platform` (`added` and `by` kept when a row is replaced), `estate::write_node`, `estate::remove_node`.
 
 ### The families' old registries
 
-- `aoex invt import registry --from vvft|vcft` takes over a registry a family kept before: the estate store's `vvft/platforms.yaml` or `vcft/platforms.yaml`, a single node's `$AO_HOME/config/vvft/platforms.yaml` or `$AO_HOME/config/vcft/engines.yaml` (`--file` names another).
-- Every platform not in the registry yet is added; one there already stays as the registry has it (INVT1021W when its values differ); the import is noted in the registry (`imported.<family>`: when, by whom, from which file, how many).
+- `aoex estm import registry --from vvft|vcft` takes over a registry a family kept before: the estate store's `vvft/platforms.yaml` or `vcft/platforms.yaml`, a single node's `$AO_HOME/config/vvft/platforms.yaml` or `$AO_HOME/config/vcft/engines.yaml` (`--file` names another).
+- Every platform not in the registry yet is added; one there already stays as the registry has it (ESTM1021W when its values differ); the import is noted in the registry (`imported.<family>`: when, by whom, from which file, how many).
 - A second run adds nothing: the import is idempotent.
 - `--dry-run` reads and says what it would add, writes nothing and takes no lock.
 - Until the import, the old registry is read as it stands (vvft says VVFT1085W, vcft VCFT1094W); the family's first change carries every row over and notes it (`how: first change`).
-- The old file is never written or deleted by invt; remove it once `import registry --dry-run` adds nothing and the family's `list platforms` names what it named before.
+- The old file is never written or deleted by estm; remove it once `import registry --dry-run` adds nothing and the family's `list platforms` names what it named before.
 
 ### The old setting names
 
-| Old name (read this release only, INVT1018W / VVFT1084W / VCFT1093W) | invt's setting |
+| Old name (read this release only, ESTM1018W / VVFT1084W / VCFT1093W) | estm's setting |
 |---|---|
-| `vvft.estate.store` (`AO_ESTATE_STORE` in `vvft.env`), `vcft.estate.store` | `invt.estate.store` |
-| `vvft.class.<class>.nodes`, `vcft.class.<class>.nodes` | `invt.class.<class>.nodes` |
-| `vvft.class.<class>.spread` | `invt.class.<class>.spread` |
-| `vcft.class.<class>.acts` | `invt.class.<class>.acts` |
-| `vcft.class.<class>.match` | `invt.class.<class>.match` |
-| `vcft.estate.system-podman` (socket · sudo) | `invt.collect.system-podman` (sudo · socket · off; default sudo) |
+| `vvft.estate.store` (`AO_ESTATE_STORE` in `vvft.env`), `vcft.estate.store` | `estm.estate.store` |
+| `vvft.class.<class>.nodes`, `vcft.class.<class>.nodes` | `estm.class.<class>.nodes` |
+| `vvft.class.<class>.spread` | `estm.class.<class>.spread` |
+| `vcft.class.<class>.acts` | `estm.class.<class>.acts` |
+| `vcft.class.<class>.match` | `estm.class.<class>.match` |
+| `vcft.estate.system-podman` (socket · sudo) | `estm.collect.system-podman` (sudo · socket · off; default sudo) |
 
-- An old name is read where invt's setting is not set (neither in the environment nor in `invt.env`): from the environment or the family's env file; vvft's before vcft's; a second old name with another value is named, not read.
-- The next release reads only the invt names: the old keys leave vvft's and vcft's catalogues then (`vvft.platforms.file`, `vcft.engines.file` with them).
+- An old name is read where estm's setting is not set (neither in the environment nor in `estm.env`): from the environment or the family's env file; vvft's before vcft's; a second old name with another value is named, not read.
+- The next release reads only the estm names: the old keys leave vvft's and vcft's catalogues then (`vvft.platforms.file`, `vcft.engines.file` with them).

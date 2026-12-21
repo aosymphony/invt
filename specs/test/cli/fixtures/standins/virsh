@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# STAND-IN for virsh (invt's scenarios): answers the read-only calls of
-# `aoex invt collect node` from $INVT_FIX/libvirt (<name>.xml, <name>.state);
-# every call is logged to $INVT_FIX_LOG; any other verb fails loudly.
+# STAND-IN for virsh (estm's scenarios): answers the read-only calls of
+# `aoex estm collect node` from $ESTM_FIX/libvirt (<name>.xml, <name>.state);
+# every call is logged to $ESTM_FIX_LOG; any other verb fails loudly.
 set -u
-[ -n "${INVT_FIX_LOG:-}" ] && echo "virsh $*" >> "$INVT_FIX_LOG"
+[ -n "${ESTM_FIX_LOG:-}" ] && echo "virsh $*" >> "$ESTM_FIX_LOG"
 [ "${1:-}" = "-c" ] && shift 2
-d="${INVT_FIX:?}/libvirt"
+d="${ESTM_FIX:?}/libvirt"
 [ -e "$d/down" ] && { echo "error: failed to connect to the hypervisor" >&2; exit 1; }
 case "${1:-}" in
   pool-list) echo default; echo ;;

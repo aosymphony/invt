@@ -1,16 +1,16 @@
 [package]
-name = "aoex-invt"
+name = "aoex-estm"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 authors.workspace = true
 readme.workspace = true
-description = "aoex invt — the estate inventory: list vms | containers | platforms | security, check classes, collect, import findings"
+description = "aoex estm — the estate inventory: list vms | containers | platforms | security, check classes, collect, import findings"
 publish = false
 
 [[bin]]
-name = "aoex-invt"
+name = "aoex-estm"
 path = "src/main.rs"
 
 [dependencies]
@@ -18,7 +18,7 @@ path = "src/main.rs"
 fndn-prim = { git = "https://github.com/aosymphony/fndn.git", tag = "v1.1.69" }
 # the message catalogue's one parse and render (msgh_lib::Catalog)
 msgh-lib = { git = "https://github.com/aosymphony/msgh.git", tag = "v1.1.69" }
-invt-lib = { path = "../lib" }
+estm-lib = { path = "../lib" }
 # THE FLEET POLICY and the CLI surface spec (gen-specs-cli), as every family
 command-spec = { git = "https://github.com/aosymphony/clap.git", tag = "v1.1.69", features = ["clap-bridge"] }
 clap = { version = "4", features = ["derive", "env", "string"] }

@@ -1,5 +1,5 @@
 [package]
-name = "invt-lib"
+name = "estm-lib"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -9,7 +9,7 @@ readme.workspace = true
 description = "AO Platform — the estate inventory: platforms, nodes, VMs, containers, classes, owners, placement and the security state of each row; read-only collectors (libvirt, Podman, sudoers, listening ports, firewalld), imports of disc findings and family exports, the class checks and the actions of the installed families"
 
 [lib]
-name = "invt_lib"
+name = "estm_lib"
 path = "src/lib.rs"
 
 [dependencies]

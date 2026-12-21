@@ -89,9 +89,9 @@ pub struct NodeSecurity {
 
 // ── sudoers ─────────────────────────────────────────────────────────────
 
-/// Where the sudoers are (AO_INVT_SUDOERS names another file: a test's).
+/// Where the sudoers are (AO_ESTM_SUDOERS names another file: a test's).
 pub fn sudoers_path() -> PathBuf {
-    std::env::var_os("AO_INVT_SUDOERS")
+    std::env::var_os("AO_ESTM_SUDOERS")
         .filter(|v| !v.is_empty())
         .map(PathBuf::from)
         .unwrap_or_else(|| PathBuf::from("/etc/sudoers"))
@@ -988,7 +988,7 @@ pub fn rows(
         let (sudo, ports, at) = match ns {
             Some(s) => (sudo_cell(&s.sudo), ports_cell(&s.ports), s.at.clone()),
             None => {
-                let c = json!({ "state": "unknown", "text": format!("not collected — aoex invt collect on {n}") });
+                let c = json!({ "state": "unknown", "text": format!("not collected — aoex estm collect on {n}") });
                 (c.clone(), c, String::new())
             }
         };
@@ -1086,9 +1086,9 @@ mod tests {
         let mut names: Vec<String> = fixtures::secret_names().iter().map(|n| n.to_ascii_lowercase()).collect();
         names.sort();
         names.dedup();
-        fixtures::assert_divergences("secret-names", "op/invt security.rs", &names, legacy::secret_named, secret_named, &expected);
+        fixtures::assert_divergences("secret-names", "op/estm security.rs", &names, legacy::secret_named, secret_named, &expected);
         let values: Vec<String> = ["", "safe://bao/kv/x#pw", "env:A", "file:/x", "file:rel", "vault:c/p#f", "credential:db", "keyfile:x", "$X", "/p", "<x>", "{{ x }}", "changeme", "1234", "hunter2", "s3cr3t-value", "env", "ldap:x"].iter().map(|s| s.to_string()).collect();
-        fixtures::assert_divergences("secret-ref", "op/invt security.rs not_a_value", &values, legacy::not_a_value, not_a_value, &[("credential:db", "credential: is a value")]);
+        fixtures::assert_divergences("secret-ref", "op/estm security.rs not_a_value", &values, legacy::not_a_value, not_a_value, &[("credential:db", "credential: is a value")]);
     }
     use crate::collect::fake::Fake;
 
@@ -1375,7 +1375,7 @@ mod tests {
             .as_str()
             .unwrap()
             .contains("1 rule(s)"));
-        // invt never reads $AO_HOME/config/users.toml (the old, wrong file)
+        // estm never reads $AO_HOME/config/users.toml (the old, wrong file)
         std::fs::write(
             roots.config("users.toml"),
             "[break_glass]\naccount = \"aoroot\"\nsealed = true\nbroken_at = 0\n",

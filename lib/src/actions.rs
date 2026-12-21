@@ -214,7 +214,7 @@ mod tests {
     fn a_missing_family_is_one_needs_entry_with_its_install_hint() {
         let only_vvft = Some(vec![
             "ao".to_string(),
-            "invt".to_string(),
+            "estm".to_string(),
             "vvft".to_string(),
         ]);
         let a = for_vm(
@@ -268,7 +268,7 @@ mod tests {
     #[test]
     fn a_platform_not_connected_offers_its_registration_and_discovery() {
         let p = for_platform(
-            &Some(vec!["ao".into(), "invt".into()]),
+            &Some(vec!["ao".into(), "estm".into()]),
             "vsphere://vc1/dc1",
             "vm",
             "vsphere",

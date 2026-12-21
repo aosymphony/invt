@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# STAND-IN for firewall-cmd (invt's scenarios): the read-only queries,
-# answered from $INVT_FIX/firewall ($INVT_FIX/firewall/off: not running).
+# STAND-IN for firewall-cmd (estm's scenarios): the read-only queries,
+# answered from $ESTM_FIX/firewall ($ESTM_FIX/firewall/off: not running).
 set -u
-[ -n "${INVT_FIX_LOG:-}" ] && echo "firewall-cmd $*" >> "$INVT_FIX_LOG"
-d="${INVT_FIX:?}/firewall"
+[ -n "${ESTM_FIX_LOG:-}" ] && echo "firewall-cmd $*" >> "$ESTM_FIX_LOG"
+d="${ESTM_FIX:?}/firewall"
 case "$*" in
   --state) [ -e "$d/off" ] && { echo "not running" >&2; exit 252; }; echo running ;;
   --get-active-zones) cat "$d/zones" ;;

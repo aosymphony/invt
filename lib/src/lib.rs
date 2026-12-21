@@ -1,8 +1,8 @@
-//! THE ESTATE INVENTORY (family invt): the one table of what runs where.
+//! THE ESTATE INVENTORY (family estm): the one table of what runs where.
 //!
 //! - [`model`]: the rows — platforms, nodes, VMs, containers — and the
 //!   inventory they make together.
-//! - [`store`]: the estate store's `invt/` directory: one file per node's
+//! - [`store`]: the estate store's `estm/` directory: one file per node's
 //!   collection, one per import, the registered platforms; read merged.
 //! - [`registry`]: THE ESTATE'S PLATFORM REGISTRY — vvft and vcft add,
 //!   change and remove their platforms here; their old registries imported.
@@ -14,7 +14,7 @@
 //! - [`actions`]: what the installed families offer on a row.
 //! - [`security`]: the security table — certificates, secrets, sudo,
 //!   ports against the firewall zone, four eyes and break-glass.
-//! - [`settings`]: the family's settings (catalogue defaults, invt.env,
+//! - [`settings`]: the family's settings (catalogue defaults, estm.env,
 //!   the environment).
 
 pub mod actions;
@@ -37,7 +37,7 @@ pub mod xml;
 use std::path::PathBuf;
 
 /// The family's name.
-pub const FAMILY: &str = "invt";
+pub const FAMILY: &str = "estm";
 
 /// This node's name in the estate: AO_NODE, else the short host name.
 pub fn this_node() -> String {

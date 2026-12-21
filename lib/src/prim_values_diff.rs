@@ -2,7 +2,7 @@
 //! this crate carried (module `legacy`, verbatim) against the reader on
 //! `fndn_prim::value::Duration`, over `fndn_prim::fixtures::duration_inputs()`.
 //! They may differ only by the expected divergences of op/fndn
-//! `fixtures/expected-divergences.tsv` (class duration, copy `op/invt lib settings.rs parse_duration`).
+//! `fixtures/expected-divergences.tsv` (class duration, copy `op/estm lib settings.rs parse_duration`).
 
 #[allow(dead_code, clippy::all)]
 mod legacy {
@@ -39,7 +39,7 @@ pub(super) fn parse_duration(v: &str) -> Option<u64> {
 #[test]
 fn parse_duration_old_vs_new() {
     fndn_prim::fixtures::assert_duration_divergences(
-        "op/invt lib settings.rs parse_duration",
+        "op/estm lib settings.rs parse_duration",
         |s| legacy::parse_duration(s),
         |s| crate::settings::parse_duration(s),
         &[("week", "w is no unit"), ("blank", "a blank inside"), ("case", "upper-case unit"), ("fraction", "a fraction is refused"), ("millis", "ms is no unit")],

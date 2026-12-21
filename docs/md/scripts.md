@@ -3,7 +3,7 @@ kind: reference
 topic: scripts
 ---
 
-# INVT scripts
+# ESTM scripts
 
 *The shell entry point of the inventory family and the shell forms of its cards. The commands themselves are in [`commands.md`](commands.md).*
 
@@ -12,8 +12,8 @@ topic: scripts
 - `scripts/aoex.sh` delegates every verb to the fleet driver: [the entry point](../../../ao/docs/md/scripts.md#the-entry-point).
 
 ```sh
-aoex sdlc run test --family invt          # the shell scenario suite
-aoex sdlc run example --family invt --name estate-tables
+aoex sdlc run test --family estm          # the shell scenario suite
+aoex sdlc run example --family estm --name estate-tables
 ```
 
 ## The shell forms of the cards
@@ -38,7 +38,7 @@ aoex sdlc run example --family invt --name estate-tables
 ## The node's read helper
 
 - `specs/deploy/host/ao-invt-sudoers-read` — the root-owned read-only sudoers helper the node kit installs as `/usr/local/libexec/ao-invt-sudoers-read` (op/ao `fleet/nodes/install/invt-sudoers-ro.sh`); what it prints: [`security.md`](security.md#sudo-through-the-read-helper).
-- Run by an account other than root it reads `AO_INVT_SUDOERS_READ_MAIN` instead of `/etc/sudoers` (the scenario `sudoers-helper`); root ignores the variable.
+- Run by an account other than root it reads `AO_ESTM_SUDOERS_READ_MAIN` instead of `/etc/sudoers` (the scenario `sudoers-helper`); root ignores the variable.
 
 ## The stand-ins of the scenarios
 

@@ -3,10 +3,10 @@
 //!
 //! | collector | reads | setting |
 //! |---|---|---|
-//! | libvirt | `virsh -c <uri> list --all --name`, `dumpxml`, `domstate` | invt.collect.libvirt, invt.collect.libvirt-uri |
-//! | Podman, rootless | `podman ps --all --format json` as this account | invt.collect.podman |
-//! | Podman, rootful | `sudo -n <podman> ps --all --format json` (the node's read-only sudoers rule), or the rootful socket | invt.collect.system-podman |
-//! | security | the sudoers (the files, else the answer of the node's root-owned read helper as the node publishes it), `ss -Htlnu`, `firewall-cmd` | invt.collect.security, invt.collect.sudoers-helper, invt.collect.readings |
+//! | libvirt | `virsh -c <uri> list --all --name`, `dumpxml`, `domstate` | estm.collect.libvirt, estm.collect.libvirt-uri |
+//! | Podman, rootless | `podman ps --all --format json` as this account | estm.collect.podman |
+//! | Podman, rootful | `sudo -n <podman> ps --all --format json` (the node's read-only sudoers rule), or the rootful socket | estm.collect.system-podman |
+//! | security | the sudoers (the files, else the answer of the node's root-owned read helper as the node publishes it), `ss -Htlnu`, `firewall-cmd` | estm.collect.security, estm.collect.sudoers-helper, estm.collect.readings |
 //!
 //! A collector that cannot read says so: its platform is a row with state
 //! `unreached` and the tool's reason — never silently missing.
@@ -154,7 +154,7 @@ fn platform(uri: String, node: &str, kind: &str, ptype: &str, at: &str) -> Platf
 
 /// The node's libvirt, as virsh takes it.
 fn libvirt_uri(s: &Settings) -> String {
-    let conn = s.get("invt.collect.libvirt-uri");
+    let conn = s.get("estm.collect.libvirt-uri");
     if conn.is_empty() {
         "qemu:///system".to_string()
     } else {
@@ -208,7 +208,7 @@ pub fn libvirt(r: &dyn Runner, roots: &Roots, s: &Settings, at: &str) -> (Platfo
                 vm.labels = d.labels;
             }
             Err(e) => {
-                vm.labels.insert("invt.unread".into(), e);
+                vm.labels.insert("estm.unread".into(), e);
             }
         }
         // its addresses inside: the network's leases, else the host's ARP table (read only)
@@ -345,7 +345,7 @@ pub fn podman(
         "podman",
         ps.clone(),
     );
-    match s.get("invt.collect.system-podman").as_str() {
+    match s.get("estm.collect.system-podman").as_str() {
         "off" => {}
         "socket" => one(
             platform(node_podman_system(node), node, "container", "podman", at),
@@ -393,27 +393,27 @@ pub fn collect(r: &dyn Runner, roots: &Roots, s: &Settings) -> Part {
         node: node.clone(),
         at: at.clone(),
         by: crate::account(),
-        capacity: Some(crate::capacity::read(r, s.on("invt.collect.libvirt").then(|| libvirt_uri(s)).as_deref(), s.on("invt.collect.podman"))),
+        capacity: Some(crate::capacity::read(r, s.on("estm.collect.libvirt").then(|| libvirt_uri(s)).as_deref(), s.on("estm.collect.podman"))),
         ..Part::default()
     };
-    if s.on("invt.collect.libvirt") {
+    if s.on("estm.collect.libvirt") {
         let (p, vms) = libvirt(r, roots, s, &at);
         part.platforms.push(p);
         part.vms = vms;
     }
-    if s.on("invt.collect.podman") {
+    if s.on("estm.collect.podman") {
         for (p, rows) in podman(r, roots, s, &at, is_root()) {
             part.platforms.push(p);
             part.containers.extend(rows);
         }
     }
-    if s.on("invt.collect.security") {
+    if s.on("estm.collect.security") {
         part.security = Some(crate::security::collect_node(
             r,
             roots,
             &at,
-            &s.get("invt.collect.sudoers-helper"),
-            &s.get("invt.collect.readings"),
+            &s.get("estm.collect.sudoers-helper"),
+            &s.get("estm.collect.readings"),
         ));
     }
     part
@@ -511,7 +511,7 @@ mod tests {
         assert!(vms[1].addresses.is_empty(), "a shut-off VM is not asked");
         assert_eq!(vms[1].state, "shut off");
         assert!(
-            vms[1].labels.contains_key("invt.unread"),
+            vms[1].labels.contains_key("estm.unread"),
             "a domain whose XML does not read says so"
         );
     }
@@ -569,9 +569,9 @@ mod tests {
             (got[1].0.state.as_str(), got[1].0.reason.as_str()),
             ("unreached", "sudo -n: a password is required")
         );
-        s.set("invt.collect.system-podman", "off");
+        s.set("estm.collect.system-podman", "off");
         assert_eq!(podman(&r, &roots(), &s, "t", false).len(), 1);
-        s.set("invt.collect.system-podman", "socket");
+        s.set("estm.collect.system-podman", "socket");
         let r = r.on(
             "podman --remote --url unix:///run/podman/podman.sock ps --all --format json",
             PS,
@@ -584,9 +584,9 @@ mod tests {
     fn a_collection_with_every_collector_off_reads_nothing() {
         let mut s = Settings::load_with(std::path::Path::new("/nonexistent"), &|_| None);
         for k in [
-            "invt.collect.libvirt",
-            "invt.collect.podman",
-            "invt.collect.security",
+            "estm.collect.libvirt",
+            "estm.collect.podman",
+            "estm.collect.security",
         ] {
             s.set(k, "false");
         }

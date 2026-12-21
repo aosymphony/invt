@@ -1,12 +1,12 @@
-//! `aoex invt` — THE ESTATE INVENTORY (family invt): what runs where.
+//! `aoex estm` — THE ESTATE INVENTORY (family estm): what runs where.
 //!
-//! - `aoex invt list vms | containers | platforms | security` — the tables,
+//! - `aoex estm list vms | containers | platforms | security` — the tables,
 //!   each row with what the installed families offer on it (`--output json`).
-//! - `aoex invt check classes` — the rows held to their classes' rules.
-//! - `aoex invt collect node` — this node's collectors into the store.
-//! - `aoex invt import findings --file F` — disc findings or a family's
+//! - `aoex estm check classes` — the rows held to their classes' rules.
+//! - `aoex estm collect node` — this node's collectors into the store.
+//! - `aoex estm import findings --file F` — disc findings or a family's
 //!   export into the store.
-//! - `aoex invt import registry --from vvft|vcft` — a family's old platform
+//! - `aoex estm import registry --from vvft|vcft` — a family's old platform
 //!   registry into the estate's registry, once.
 //!
 //! Exit: 0 · 1 class findings (check classes) · 2 usage · 3 the store, a
@@ -16,15 +16,15 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 use clap::{Parser, Subcommand, ValueEnum};
-use invt_lib::actions;
-use invt_lib::collect::{self, Sys};
-use invt_lib::model::{Inventory, Part};
-use invt_lib::settings::Settings;
-use invt_lib::store::Store;
-use invt_lib::{classes, import, security, table, Roots};
+use estm_lib::actions;
+use estm_lib::collect::{self, Sys};
+use estm_lib::model::{Inventory, Part};
+use estm_lib::settings::Settings;
+use estm_lib::store::Store;
+use estm_lib::{classes, import, security, table, Roots};
 use serde_json::{json, Value};
 
-/// The family's message catalog (INVT<NNNN><severity>).
+/// The family's message catalog (ESTM<NNNN><severity>).
 const MESSAGES: &str = include_str!("../../specs/msgs/messages.yaml");
 
 /// The estate inventory: the one table of what runs where — platforms,
@@ -36,8 +36,8 @@ const MESSAGES: &str = include_str!("../../specs/msgs/messages.yaml");
 /// names the family a missing one needs
 #[derive(Parser)]
 #[command(
-    name = "aoex-invt",
-    bin_name = "aoex invt",
+    name = "aoex-estm",
+    bin_name = "aoex estm",
     version,
     disable_help_subcommand = true
 )]
@@ -68,7 +68,7 @@ enum Top {
         #[command(subcommand)]
         cmd: ImportCmd,
     },
-    /// Write the man pages (`aoex-invt.1`, `aoex-invt-<verb>.1`).
+    /// Write the man pages (`aoex-estm.1`, `aoex-estm-<verb>.1`).
     #[command(hide = true)]
     GenMan {
         #[arg(long, default_value = "cli/man")]
@@ -100,7 +100,7 @@ enum RowKind {
 #[derive(Clone, Copy, ValueEnum, PartialEq, Eq)]
 enum Format {
     Auto,
-    Invt,
+    Estm,
     Disc,
     Vvft,
     Vcft,
@@ -117,7 +117,7 @@ enum ListCmd {
     /// the installed families (vvft, prot) for it; a family not installed
     /// is `{family, needs: true, hint}`. Exit 0; 3 the store does not hold.
     #[command(
-        after_long_help = "Examples:\n  aoex invt list vms\n  aoex invt list vms --class service\n  aoex invt list vms --node ao02 --output json\n  aoex invt list vms --owner anna"
+        after_long_help = "Examples:\n  aoex estm list vms\n  aoex estm list vms --class service\n  aoex estm list vms --node ao02 --output json\n  aoex estm list vms --owner anna"
     )]
     Vms {
         /// Only the VMs on this node; empty = every node.
@@ -144,9 +144,9 @@ enum ListCmd {
     /// Every container the store knows — each node's collection (Podman,
     /// rootless and rootful), the imports, the families' registries. An
     /// infra container is read only: its row offers show and logs only
-    /// (invt.class.infra.acts). Exit 0; 3 the store does not hold.
+    /// (estm.class.infra.acts). Exit 0; 3 the store does not hold.
     #[command(
-        after_long_help = "Examples:\n  aoex invt list containers\n  aoex invt list containers --class infra\n  aoex invt list containers --node ao02 --output json"
+        after_long_help = "Examples:\n  aoex estm list containers\n  aoex estm list containers --class infra\n  aoex estm list containers --node ao02 --output json"
     )]
     Containers {
         /// Only the containers on this node; empty = every node.
@@ -173,7 +173,7 @@ enum ListCmd {
     /// network's leases or the host's ARP table; a family's row's address).
     /// Empty = every VM and container. Exit 0; 3 the store does not hold.
     #[command(
-        after_long_help = "Examples:\n  aoex invt list workloads --text nginx\n  aoex invt list workloads --text 192.168.122.47\n  aoex invt list workloads --text 'tier=web ao02'\n  aoex invt list workloads --text postgres --output json"
+        after_long_help = "Examples:\n  aoex estm list workloads --text nginx\n  aoex estm list workloads --text 192.168.122.47\n  aoex estm list workloads --text 'tier=web ao02'\n  aoex estm list workloads --text postgres --output json"
     )]
     Workloads {
         /// The words to find, in any order; empty = every VM and container.
@@ -193,7 +193,7 @@ enum ListCmd {
     /// have, and as free what their running VMs are not given (marked `*`,
     /// `measured: false`). Exit 0; 3 the store does not hold.
     #[command(
-        after_long_help = "Examples:\n  aoex invt list capacity\n  aoex invt list capacity --node ao02 --output json"
+        after_long_help = "Examples:\n  aoex estm list capacity\n  aoex estm list capacity --node ao02 --output json"
     )]
     Capacity {
         /// Only this node; empty = every node.
@@ -212,7 +212,7 @@ enum ListCmd {
     /// containers): a platform is never silently missing. Exit 0; 3 the
     /// store does not hold.
     #[command(
-        after_long_help = "Examples:\n  aoex invt list platforms\n  aoex invt list platforms --kind vm --output json"
+        after_long_help = "Examples:\n  aoex estm list platforms\n  aoex estm list platforms --kind vm --output json"
     )]
     Platforms {
         /// The kind: all, vm (hypervisors), container (engines).
@@ -233,7 +233,7 @@ enum ListCmd {
     /// from user's requirements and account store. Exit 0; 3 the store does
     /// not hold.
     #[command(
-        after_long_help = "Examples:\n  aoex invt list security\n  aoex invt list security --kind node\n  aoex invt list security --node ao02 --output json"
+        after_long_help = "Examples:\n  aoex estm list security\n  aoex estm list security --kind node\n  aoex estm list security --node ao02 --output json"
     )]
     Security {
         /// The rows: all, node, vm, container.
@@ -253,16 +253,16 @@ enum CheckCmd {
     /// Every VM and container held to its class's rules: owners, the nodes a service may run on, service VMs never on one node alone, infra containers read only.
     ///
     /// The rules: a lab or test row has an owner (lab=<owner>); a service
-    /// row runs only where invt.class.service.nodes allows (`!ao02`); the
-    /// service VMs spread over the nodes (invt.class.service.spread); each
+    /// row runs only where estm.class.service.nodes allows (`!ao02`); the
+    /// service VMs spread over the nodes (estm.class.service.spread); each
     /// service has a placement on a second node (single-node — its VMs are
     /// those labelled service=<name>, a VM without it a service of its own:
-    /// WARN, FAIL on a node of invt.class.service.single-node-fail, ao02);
-    /// an infra container offers no act (invt.class.infra.acts none). Each
+    /// WARN, FAIL on a node of estm.class.service.single-node-fail, ao02);
+    /// an infra container offers no act (estm.class.infra.acts none). Each
     /// finding is said with its severity (WARN, FAIL); exit 0 none, 1
     /// findings, 3 the store does not hold.
     #[command(
-        after_long_help = "Examples:\n  aoex invt check classes\n  aoex invt check classes --output json"
+        after_long_help = "Examples:\n  aoex estm check classes\n  aoex estm check classes --output json"
     )]
     Classes {
         /// The form of the answer: text or json (json: jSON instead of lines).
@@ -275,16 +275,16 @@ enum CheckCmd {
 enum CollectCmd {
     /// This node's collectors into the store: libvirt, Podman (rootless and rootful), the node's security state — read only on the node.
     ///
-    /// Each collector its setting (invt.collect.*, on by default): libvirt
+    /// Each collector its setting (estm.collect.*, on by default): libvirt
     /// (`virsh` list, dumpxml, domstate), Podman (`podman ps --all --format
     /// json` — the rootful one through the node's read-only sudoers rule
     /// or its socket), security (the sudoers, `ss -Htlnu`, `firewall-cmd`).
     /// A collector that cannot read makes its platform `unreached` with the
-    /// reason. The node's file `invt/collected/<node>.yaml` is written
+    /// reason. The node's file `estm/collected/<node>.yaml` is written
     /// whole. `--dry-run true`: what it read, nothing written. Exit 0; 3 the
     /// store does not hold.
     #[command(
-        after_long_help = "Examples:\n  aoex invt collect node\n  aoex invt collect node --dry-run true\n  aoex invt collect node --output json"
+        after_long_help = "Examples:\n  aoex estm collect node\n  aoex estm collect node --dry-run true\n  aoex estm collect node --output json"
     )]
     Node {
         /// true = read, say what would be written, write nothing.
@@ -306,20 +306,20 @@ enum RegistryFamily {
 enum ImportCmd {
     /// Disc's findings or a family's export into the store: platforms, VMs, containers — an imported platform is not connected.
     ///
-    /// The formats: invt (an inventory), disc (asset records and their
+    /// The formats: estm (an inventory), disc (asset records and their
     /// relationships), vvft (`aoex vvft list vms|platforms|hosts --json`), vcft
     /// (`aoex vcft list containers|platforms --json`); auto names it from
-    /// the file. Written whole to `invt/imports/<name>.yaml` — a second
+    /// the file. Written whole to `estm/imports/<name>.yaml` — a second
     /// import of the same name replaces the first. `--dry-run true`: what it
     /// would write. Exit 0; 3 the file or the format does not hold.
     #[command(
-        after_long_help = "Examples:\n  aoex invt import findings --file disc-dc1.json\n  aoex invt import findings --file vms.json --format vvft --name vvft-ao01\n  aoex invt import findings --file disc-dc1.json --dry-run true"
+        after_long_help = "Examples:\n  aoex estm import findings --file disc-dc1.json\n  aoex estm import findings --file vms.json --format vvft --name vvft-ao01\n  aoex estm import findings --file disc-dc1.json --dry-run true"
     )]
     Findings {
         /// The file (JSON or YAML).
         #[arg(value_hint = clap::ValueHint::AnyPath, long, value_name = "FILE", required = true)]
         file: String,
-        /// The format: auto, invt, disc, vvft, vcft.
+        /// The format: auto, estm, disc, vvft, vcft.
         #[arg(long, value_enum, value_name = "FORMAT", default_value = "auto")]
         format: Format,
         /// The import's name (its file in the store); empty = the file's name without its extension.
@@ -332,7 +332,7 @@ enum ImportCmd {
         #[arg(long = "output", value_name = "OUTPUT", default_value = "text", action = clap::ArgAction::Set, value_parser = crate::output_json())]
         json: bool,
     },
-    /// A family's old platform registry (vvft, vcft) into the estate's registry `invt/platforms.yaml` — once; a second run adds nothing.
+    /// A family's old platform registry (vvft, vcft) into the estate's registry `estm/platforms.yaml` — once; a second run adds nothing.
     ///
     /// vvft and vcft keep no registry of their own: their platforms are the
     /// estate's registry's rows (kind vm, kind container). This takes over
@@ -345,7 +345,7 @@ enum ImportCmd {
     /// are, named by reference. `--dry-run true`: what it would add. Exit 0; 3
     /// the store or the old registry does not hold.
     #[command(
-        after_long_help = "Examples:\n  aoex invt import registry --from vvft --dry-run true\n  aoex invt import registry --from vvft\n  aoex invt import registry --from vcft --file /app/aoadm/config/vcft/engines.yaml"
+        after_long_help = "Examples:\n  aoex estm import registry --from vvft --dry-run true\n  aoex estm import registry --from vvft\n  aoex estm import registry --from vcft --file /app/aoadm/config/vcft/engines.yaml"
     )]
     Registry {
         /// The family whose registry is taken over: vvft, vcft.
@@ -371,7 +371,7 @@ fn msg(n: u32, args: &[(&str, &str)]) -> String {
     // the catalogue's one parse and render: msgh_lib::Catalog
     match u16::try_from(n).ok().and_then(|n| msgh_lib::Catalog::from_yaml(MESSAGES).ok()?.render(n, args).ok()) {
         Some((id, text)) => format!("{id} {text}"),
-        None => format!("INVT{n:04}E (no text)"),
+        None => format!("ESTM{n:04}E (no text)"),
     }
 }
 
@@ -397,7 +397,7 @@ fn main() -> ExitCode {
 }
 
 /// The settings in force; an old name of a setting still read is said
-/// (INVT1018W, one release).
+/// (ESTM1018W, one release).
 fn load_settings(home: &Path) -> Settings {
     let s = Settings::load(home);
     for l in s.deprecation_lines() {
@@ -412,7 +412,7 @@ fn roots() -> Roots {
     Roots::new(
         home,
         command_spec::access_token::ao_data_here(),
-        &invt_lib::this_node(),
+        &estm_lib::this_node(),
     )
 }
 
@@ -439,7 +439,7 @@ impl Ctx {
     }
     /// What every list answer carries about the collections' ages.
     fn freshness(&self) -> Value {
-        json!({ "collected": self.ages, "interval_s": self.interval_s, "stale_after_s": self.interval_s * invt_lib::model::STALE_FACTOR })
+        json!({ "collected": self.ages, "interval_s": self.interval_s, "stale_after_s": self.interval_s * estm_lib::model::STALE_FACTOR })
     }
 }
 
@@ -461,9 +461,9 @@ fn ctx(read_here: bool) -> Result<Ctx, Fail> {
     let here = roots.node.clone();
     let collected_here = parts.iter().any(|p| p.source == format!("collect:{here}"));
     let any_on = [
-        "invt.collect.libvirt",
-        "invt.collect.podman",
-        "invt.collect.security",
+        "estm.collect.libvirt",
+        "estm.collect.podman",
+        "estm.collect.security",
     ]
     .iter()
     .any(|k| settings.on(k));
@@ -487,8 +487,8 @@ fn ctx(read_here: bool) -> Result<Ctx, Fail> {
         .collect();
     // the fleet's one installed rule (command-spec over fndn_prim::place)
     let installed = command_spec::rights::installed_families(&roots.home);
-    let interval_s = settings.duration_secs("invt.collect.interval", 300);
-    let ages = invt_lib::model::collected_ages_now(&inv.nodes, interval_s);
+    let interval_s = settings.duration_secs("estm.collect.interval", 300);
+    let ages = estm_lib::model::collected_ages_now(&inv.nodes, interval_s);
     for a in ages.iter().filter(|a| a["stale"] == true) {
         say(
             1015,
@@ -497,7 +497,7 @@ fn ctx(read_here: bool) -> Result<Ctx, Fail> {
                 ("age", &cell(a, "age")),
                 (
                     "stale",
-                    &invt_lib::settings::say_secs(interval_s * invt_lib::model::STALE_FACTOR),
+                    &estm_lib::settings::say_secs(interval_s * estm_lib::model::STALE_FACTOR),
                 ),
             ],
         );
@@ -533,7 +533,7 @@ fn class_hit(want: &str, have: Option<&str>) -> bool {
 }
 
 fn check_class(c: &str) -> Result<(), Fail> {
-    if c.is_empty() || c == "none" || invt_lib::model::CLASSES.contains(&c) {
+    if c.is_empty() || c == "none" || estm_lib::model::CLASSES.contains(&c) {
         Ok(())
     } else {
         Err(Fail(3, msg(1014, &[("value", c)])))
@@ -667,7 +667,7 @@ fn container_rows(c: &Ctx) -> Vec<Value> {
 }
 
 /// How a platform is connected, in words — or what it needs.
-fn connection(p: &invt_lib::model::Platform, installed: &Option<Vec<String>>) -> (bool, String) {
+fn connection(p: &estm_lib::model::Platform, installed: &Option<Vec<String>>) -> (bool, String) {
     let fam = if p.kind == "container" {
         "vcft"
     } else {
@@ -788,7 +788,7 @@ fn run(cli: Cli) -> Result<ExitCode, Fail> {
                 say(
                     8120,
                     &[
-                        ("command", "aoex invt collect node"),
+                        ("command", "aoex estm collect node"),
                         (
                             "summary",
                             &format!(
@@ -863,7 +863,7 @@ fn run(cli: Cli) -> Result<ExitCode, Fail> {
             } else {
                 fmt.clone()
             };
-            let part: Part = import::to_part(&doc, &detected, &name, &invt_lib::now())
+            let part: Part = import::to_part(&doc, &detected, &name, &estm_lib::now())
                 .map_err(|e| Fail(3, msg(1008, &[("format", &detected), ("reason", &e)])))?;
             let out = store.import_file(&name);
             let summary = format!(
@@ -877,7 +877,7 @@ fn run(cli: Cli) -> Result<ExitCode, Fail> {
                 say(
                     8120,
                     &[
-                        ("command", "aoex invt import findings"),
+                        ("command", "aoex estm import findings"),
                         (
                             "summary",
                             &format!("{summary} from {file} — {} would be written", out.display()),
@@ -930,7 +930,7 @@ fn run(cli: Cli) -> Result<ExitCode, Fail> {
                 Some(store.hold().map_err(fail)?)
             };
             let o = store
-                .import_registry(family, given.as_deref(), &invt_lib::account(), dry_run)
+                .import_registry(family, given.as_deref(), &estm_lib::account(), dry_run)
                 .map_err(fail)?;
             for u in &o.differ {
                 say(1021, &[("uri", u), ("family", family)]);
@@ -945,7 +945,7 @@ fn run(cli: Cli) -> Result<ExitCode, Fail> {
                 say(
                     8120,
                     &[
-                        ("command", "aoex invt import registry"),
+                        ("command", "aoex estm import registry"),
                         (
                             "summary",
                             &format!(
@@ -1163,7 +1163,7 @@ fn list(cmd: ListCmd) -> Result<ExitCode, Fail> {
         }
         ListCmd::Capacity { node, json: j } => {
             let c = ctx(true)?;
-            let mut rows = invt_lib::capacity::rows(&c.inv);
+            let mut rows = estm_lib::capacity::rows(&c.inv);
             rows.retain(|r| node.is_empty() || r["node"] == node.as_str());
             for r in rows.iter_mut() {
                 r["stale"] = json!(c.stale(&cell(r, "node")));
@@ -1271,7 +1271,7 @@ fn list(cmd: ListCmd) -> Result<ExitCode, Fail> {
         } => {
             let c = ctx(true)?;
             let inst = |f: &str| actions::is_installed(&c.installed, f);
-            let warn = c.settings.int("invt.security.cert-warn-days", 30);
+            let warn = c.settings.int("estm.security.cert-warn-days", 30);
             let mut rows = security::rows(&c.inv, &c.roots, warn, &inst);
             rows.retain(|r| {
                 let k = cell(r, "kind");
@@ -1332,10 +1332,10 @@ fn list(cmd: ListCmd) -> Result<ExitCode, Fail> {
 
 fn gen_specs_cli(out: &Path) -> Result<(), String> {
     use clap::CommandFactory;
-    let cmd = command_spec::clap_bridge::with_policy(Cli::command(), "invt");
-    let spec = command_spec::clap_bridge::dump(&cmd, "invt", "aoex-invt", false);
+    let cmd = command_spec::clap_bridge::with_policy(Cli::command(), "estm");
+    let spec = command_spec::clap_bridge::dump(&cmd, "estm", "aoex-estm", false);
     let head = "\
-# `invt` — CLI surface spec: the valid commands at every level (a
+# `estm` — CLI surface spec: the valid commands at every level (a
 # level's children live under its `commands:` wrapper) and every
 # parameter (help/type/default/env/possible values).
 # Generated by the binary's gen-specs-cli verb from the live clap tree —
@@ -1367,8 +1367,8 @@ fn gen_man(out: &Path) -> Result<(), String> {
         Ok(())
     }
     write(
-        &command_spec::clap_bridge::with_policy(Cli::command(), "invt"),
-        "aoex-invt",
+        &command_spec::clap_bridge::with_policy(Cli::command(), "estm"),
+        "aoex-estm",
         out,
     )
 }
@@ -1386,7 +1386,7 @@ mod tests {
         }
         assert!(!found(&r, "web ao01") && !found(&r, "delete"));
     }
-    use invt_lib::model::Platform;
+    use estm_lib::model::Platform;
 
     /// THE INSTALLED FAMILIES are the fleet's one rule (command-spec over
     /// fndn_prim::place): an install stamp, not a family-shaped directory
@@ -1395,18 +1395,18 @@ mod tests {
     // tests: list vms
     #[test]
     fn installed_is_the_install_stamp_rule() {
-        let d = std::env::temp_dir().join(format!("invt-installed-{}", std::process::id()));
+        let d = std::env::temp_dir().join(format!("estm-installed-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&d);
         std::fs::create_dir_all(d.join("bin")).unwrap();
         std::fs::create_dir_all(d.join("config")).unwrap();
         std::fs::create_dir_all(d.join("vcft")).unwrap();
         assert_eq!(command_spec::rights::installed_families(&d), None, "nothing installed: a development estate");
-        for f in ["invt", "vvft"] {
+        for f in ["estm", "vvft"] {
             std::fs::create_dir_all(d.join(f)).unwrap();
             std::fs::write(d.join(f).join(".install-stamp"), "commit=test\n").unwrap();
         }
         let installed = command_spec::rights::installed_families(&d);
-        assert_eq!(installed.clone().unwrap(), ["ao", "invt", "vvft"], "vcft has a subtree, no stamp");
+        assert_eq!(installed.clone().unwrap(), ["ao", "estm", "vvft"], "vcft has a subtree, no stamp");
         assert!(actions::is_installed(&installed, "vvft") && !actions::is_installed(&installed, "vcft"));
         let _ = std::fs::remove_dir_all(&d);
     }
@@ -1418,9 +1418,9 @@ mod tests {
             1001, 1002, 1003, 1004, 1005, 1006, 1007, 1008, 1009, 1010, 1011, 1012, 1013, 1014,
             1015, 1016, 1017, 1018, 1019, 1020, 1021, 8120, 8121, 8122,
         ] {
-            assert!(!msg(n, &[]).contains("(no text)"), "INVT{n}");
+            assert!(!msg(n, &[]).contains("(no text)"), "ESTM{n}");
         }
-        assert!(msg(1014, &[("value", "prod")]).starts_with("INVT1014E --class prod"));
+        assert!(msg(1014, &[("value", "prod")]).starts_with("ESTM1014E --class prod"));
     }
 
     // tests: list platforms
@@ -1434,7 +1434,7 @@ mod tests {
             reason: "why".into(),
             ..Platform::default()
         };
-        let only = Some(vec!["ao".to_string(), "invt".to_string()]);
+        let only = Some(vec!["ao".to_string(), "estm".to_string()]);
         assert_eq!(
             connection(&p("collect:ao01", "vm", "connected"), &only),
             (true, "connected — the collector of ao01".to_string())
@@ -1504,9 +1504,9 @@ mod former_forms {
     }
 
     fn judge(call: &[&str], release: &str) -> Result<(Vec<String>, Vec<String>), String> {
-        let argv: Vec<String> = std::iter::once("aoex-invt").chain(call.iter().copied()).map(String::from).collect();
+        let argv: Vec<String> = std::iter::once("aoex-estm").chain(call.iter().copied()).map(String::from).collect();
         let cmd = crate::Cli::command();
-        let r = rewrite(&argv, "invt", Some(&table()), &command_spec::command_path::ClapShape(&cmd), Some(release))?;
+        let r = rewrite(&argv, "estm", Some(&table()), &command_spec::command_path::ClapShape(&cmd), Some(release))?;
         Ok((r.argv, r.warnings))
     }
 

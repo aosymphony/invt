@@ -1,5 +1,5 @@
 # AO example workflow — the example IS this file.
-# Run it with: scripts/aoex.sh invt example estate-tables
+# Run it with: scripts/aoex.sh estm example estate-tables
 #
 # THE ESTATE'S TABLES, as they stand: the platforms (how each is connected,
 # or what it needs), the VMs and the containers with their classes, owners
@@ -18,16 +18,16 @@ variables:
 tasks:
 - name: platforms
   command: >-
-    aoex invt list platforms
+    aoex estm list platforms
 - name: vms
   command: >-
-    aoex invt list vms --node "${NODE}"
+    aoex estm list vms --node "${NODE}"
 - name: containers
   command: >-
-    aoex invt list containers --node "${NODE}"
+    aoex estm list containers --node "${NODE}"
 - name: security
   command: >-
-    aoex invt list security --node "${NODE}"
+    aoex estm list security --node "${NODE}"
 edges:
 - from: platforms
   to: vms

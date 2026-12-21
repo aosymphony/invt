@@ -1,39 +1,39 @@
-# THE SETTINGS CATALOGUE of the family invt — the format is the fleet's
-# (owned by ao-cfgs, `cfgs-lib`). `aoex cfgs help invt` shows it; `aoex cfgs
+# THE SETTINGS CATALOGUE of the family estm — the format is the fleet's
+# (owned by ao-cfgs, `cfgs-lib`). `aoex cfgs help estm` shows it; `aoex cfgs
 # set kv <key> <value>` changes a setting in the file it lives in.
 #
-# Every setting lives in `$AO_HOME/config/invt/invt.env` (store env-file:
-# NAME=value lines read by every aoex-invt process; a value in the process
+# Every setting lives in `$AO_HOME/config/estm/estm.env` (store env-file:
+# NAME=value lines read by every aoex-estm process; a value in the process
 # environment wins). A change applies at the next command.
-family: invt
+family: estm
 settings:
-  - key: invt.estate.store
+  - key: estm.estate.store
     group: storage
     scope: estate
     store: env-file
-    file: config/invt/invt.env
-    env: AO_INVT_ESTATE_STORE
+    file: config/estm/estm.env
+    env: AO_ESTM_ESTATE_STORE
     label: estate store
     type: path
     default: ""
     help: >-
       The directory of the estate store on the shared filesystem every node
-      mounts at the same path; the inventory is its `invt/` directory. Empty
+      mounts at the same path; the inventory is its `estm/` directory. Empty
       = the estate's store (AO_ESTATE_STORE), else `$AO_DATA/cephfs/estate`
       where that directory is there, else this node alone
-      (`$AO_DATA/invt`); `none` = this node alone. Old names (read this
+      (`$AO_DATA/estm`); `none` = this node alone. Old names (read this
       release only): vvft.estate.store (AO_ESTATE_STORE in vvft.env),
       vcft.estate.store.
     examples:
       - { value: "", gives: "the estate's store, else this node alone" }
       - { value: /dat/ao/cephfs/estate, gives: "that directory" }
     applies: [next-command]
-  - key: invt.collect.libvirt
+  - key: estm.collect.libvirt
     group: connections
     scope: estate
     store: env-file
-    file: config/invt/invt.env
-    env: AO_INVT_COLLECT_LIBVIRT
+    file: config/estm/estm.env
+    env: AO_ESTM_COLLECT_LIBVIRT
     label: read the node's libvirt
     type: bool
     default: true
@@ -42,13 +42,13 @@ settings:
       vCPU, memory and disks; read only). false = the node's VMs come from
       imports and the families only.
     applies: [next-command]
-  - key: invt.collect.libvirt-uri
+  - key: estm.collect.libvirt-uri
     group: connections
     scope: estate
     store: env-file
-    file: config/invt/invt.env
-    env: AO_INVT_COLLECT_LIBVIRT_URI
-    env_retired: {name: AO_INVT_LIBVIRT_URI, until: v1.1.40}
+    file: config/estm/estm.env
+    env: AO_ESTM_COLLECT_LIBVIRT_URI
+    env_retired: {name: AO_ESTM_LIBVIRT_URI, until: v1.1.40}
     label: libvirt connection
     type: string
     default: qemu:///system
@@ -57,28 +57,28 @@ settings:
       libvirt+node://<node>/system). A test names libvirt's mock driver here
       (test:///default).
     applies: [next-command]
-  - key: invt.collect.podman
+  - key: estm.collect.podman
     group: connections
     scope: estate
     store: env-file
-    file: config/invt/invt.env
-    env: AO_INVT_COLLECT_PODMAN
+    file: config/estm/estm.env
+    env: AO_ESTM_COLLECT_PODMAN
     label: read the node's Podman
     type: bool
     default: true
     help: >-
       `collect` reads the node's Podman: the account's own rootless one and
-      the rootful one (invt.collect.system-podman); `podman ps --all --format
+      the rootful one (estm.collect.system-podman); `podman ps --all --format
       json`, read only. false = the node's containers come from imports and
       the families only.
     applies: [next-command]
-  - key: invt.collect.system-podman
+  - key: estm.collect.system-podman
     group: connections
     scope: estate
     store: env-file
-    file: config/invt/invt.env
-    env: AO_INVT_COLLECT_SYSTEM_PODMAN
-    env_retired: {name: AO_INVT_SYSTEM_PODMAN, until: v1.1.40}
+    file: config/estm/estm.env
+    env: AO_ESTM_COLLECT_SYSTEM_PODMAN
+    env_retired: {name: AO_ESTM_SYSTEM_PODMAN, until: v1.1.40}
     label: node rootful Podman
     type: enum
     values:
@@ -94,12 +94,12 @@ settings:
       lists the platform as not connected with podman's reason. Old name
       (read this release only): vcft.estate.system-podman.
     applies: [next-command]
-  - key: invt.collect.security
+  - key: estm.collect.security
     group: connections
     scope: estate
     store: env-file
-    file: config/invt/invt.env
-    env: AO_INVT_COLLECT_SECURITY
+    file: config/estm/estm.env
+    env: AO_ESTM_COLLECT_SECURITY
     label: read the node's security state
     type: bool
     default: true
@@ -109,35 +109,35 @@ settings:
       firewall zone (firewall-cmd). false = the security table says
       "not collected" for the node.
     applies: [next-command]
-  - key: invt.collect.interval
+  - key: estm.collect.interval
     group: connections
     scope: estate
     store: env-file
-    file: config/invt/invt.env
-    env: AO_INVT_COLLECT_INTERVAL
+    file: config/estm/estm.env
+    env: AO_ESTM_COLLECT_INTERVAL
     label: collect interval
     type: string
     default: 5m
     help: >-
-      How often every node collects itself (`aoex invt collect node`, fired by
+      How often every node collects itself (`aoex estm collect node`, fired by
       the workflow engine on each node through the shipped schedule
-      invt-collect): a duration — 300 (seconds), 90s, 5m, 1h, 1h30m. The
+      estm-collect): a duration — 300 (seconds), 90s, 5m, 1h, 1h30m. The
       tables say each node's collection age; a node whose collection is older
-      than 3 × the interval is stale (its rows marked, INVT1015W). A value
+      than 3 × the interval is stale (its rows marked, ESTM1015W). A value
       that does not hold counts as 5m. The engine's schedule says when it
-      fires: set both (`aoex wfen schedule define invt-collect --calendar
+      fires: set both (`aoex wfen schedule define estm-collect --calendar
       'every 10m'` with 10m here).
     examples:
       - { value: 5m, gives: "collected every 5 minutes, stale after 15" }
       - { value: 15m, gives: "stale after 45 minutes (with the schedule every 15m)" }
     applies: [next-command]
-  - key: invt.collect.sudoers-helper
+  - key: estm.collect.sudoers-helper
     group: security
     scope: estate
     store: env-file
-    file: config/invt/invt.env
-    env: AO_INVT_COLLECT_SUDOERS_HELPER
-    env_retired: {name: AO_INVT_SUDOERS_HELPER, until: v1.1.40}
+    file: config/estm/estm.env
+    env: AO_ESTM_COLLECT_SUDOERS_HELPER
+    env_retired: {name: AO_ESTM_SUDOERS_HELPER, until: v1.1.40}
     label: sudoers read helper
     type: path
     default: /usr/local/libexec/ao-invt-sudoers-read
@@ -146,19 +146,19 @@ settings:
       when the sudoers (/etc/sudoers, /etc/sudoers.d) are not readable by the
       account it runs as. The node kit installs it with a root unit and timer
       that publish its answer (op/ao fleet/nodes/install/invt-sudoers-ro.sh;
-      invt.collect.readings): the collector runs as a step of the engine,
+      estm.collect.readings): the collector runs as a step of the engine,
       whose units have NoNewPrivileges, and gets no privilege. A login shell
       on a host that still has an older kit's sudoers rule runs `sudo -n
       <helper>`. Nothing published and no helper, or sudo refusing: the sudo
       cell is unknown with the hint. Empty = no helper.
     applies: [next-command]
-  - key: invt.collect.readings
+  - key: estm.collect.readings
     group: security
     scope: estate
     store: env-file
-    file: config/invt/invt.env
-    env: AO_INVT_COLLECT_READINGS
-    env_retired: {name: AO_INVT_READINGS, until: v1.1.40}
+    file: config/estm/estm.env
+    env: AO_ESTM_COLLECT_READINGS
+    env_retired: {name: AO_ESTM_READINGS, until: v1.1.40}
     label: published readings
     type: path
     default: /run/ao-read
@@ -171,12 +171,12 @@ settings:
     examples:
       - { value: /run/ao-read, gives: "the kit's directory" }
     applies: [next-command]
-  - key: invt.class.service.nodes
+  - key: estm.class.service.nodes
     group: resources
     scope: estate
     store: env-file
-    file: config/invt/invt.env
-    env: AO_INVT_CLASS_SERVICE_NODES
+    file: config/estm/estm.env
+    env: AO_ESTM_CLASS_SERVICE_NODES
     label: service nodes
     type: string
     default: all
@@ -189,12 +189,12 @@ settings:
       - { value: all, gives: "every node" }
       - { value: "!ao02", gives: "every node but ao02" }
     applies: [next-command]
-  - key: invt.class.service.spread
+  - key: estm.class.service.spread
     group: resources
     scope: estate
     store: env-file
-    file: config/invt/invt.env
-    env: AO_INVT_CLASS_SERVICE_SPREAD
+    file: config/estm/estm.env
+    env: AO_ESTM_CLASS_SERVICE_SPREAD
     label: service spread
     type: enum
     values:
@@ -205,12 +205,12 @@ settings:
       Whether the service VMs of the estate must spread over the nodes — a
       node's maintenance or loss must not take them all.
     applies: [next-command]
-  - key: invt.class.service.single-node-fail
+  - key: estm.class.service.single-node-fail
     group: resources
     scope: estate
     store: env-file
-    file: config/invt/invt.env
-    env: AO_INVT_CLASS_SERVICE_SINGLE_NODE_FAIL
+    file: config/estm/estm.env
+    env: AO_ESTM_CLASS_SERVICE_SINGLE_NODE_FAIL
     label: service on one node — fail on
     type: string
     default: ao02
@@ -224,12 +224,12 @@ settings:
       - { value: ao02, gives: "a service VM on ao02 alone fails, elsewhere it warns" }
       - { value: "", gives: "a warning on every node" }
     applies: [next-command]
-  - key: invt.class.lab.nodes
+  - key: estm.class.lab.nodes
     group: resources
     scope: estate
     store: env-file
-    file: config/invt/invt.env
-    env: AO_INVT_CLASS_LAB_NODES
+    file: config/estm/estm.env
+    env: AO_ESTM_CLASS_LAB_NODES
     label: lab nodes
     type: string
     default: all
@@ -242,12 +242,12 @@ settings:
       - { value: all, gives: "every node" }
       - { value: ao02, gives: "ao02 only" }
     applies: [next-command]
-  - key: invt.class.test.nodes
+  - key: estm.class.test.nodes
     group: resources
     scope: estate
     store: env-file
-    file: config/invt/invt.env
-    env: AO_INVT_CLASS_TEST_NODES
+    file: config/estm/estm.env
+    env: AO_ESTM_CLASS_TEST_NODES
     label: test nodes
     type: string
     default: all
@@ -260,12 +260,12 @@ settings:
       - { value: all, gives: "every node" }
       - { value: ao02, gives: "ao02 only" }
     applies: [next-command]
-  - key: invt.class.infra.nodes
+  - key: estm.class.infra.nodes
     group: resources
     scope: estate
     store: env-file
-    file: config/invt/invt.env
-    env: AO_INVT_CLASS_INFRA_NODES
+    file: config/estm/estm.env
+    env: AO_ESTM_CLASS_INFRA_NODES
     label: infra nodes
     type: string
     default: all
@@ -278,12 +278,12 @@ settings:
       - { value: all, gives: "every node" }
       - { value: ao02, gives: "ao02 only" }
     applies: [next-command]
-  - key: invt.class.lab.spread
+  - key: estm.class.lab.spread
     group: resources
     scope: estate
     store: env-file
-    file: config/invt/invt.env
-    env: AO_INVT_CLASS_LAB_SPREAD
+    file: config/estm/estm.env
+    env: AO_ESTM_CLASS_LAB_SPREAD
     label: lab spread
     type: enum
     values:
@@ -294,12 +294,12 @@ settings:
       Whether the lab VMs of the estate must spread over the nodes. Old
       name (read this release only): vvft.class.lab.spread.
     applies: [next-command]
-  - key: invt.class.test.spread
+  - key: estm.class.test.spread
     group: resources
     scope: estate
     store: env-file
-    file: config/invt/invt.env
-    env: AO_INVT_CLASS_TEST_SPREAD
+    file: config/estm/estm.env
+    env: AO_ESTM_CLASS_TEST_SPREAD
     label: test spread
     type: enum
     values:
@@ -310,12 +310,12 @@ settings:
       Whether the test VMs of the estate must spread over the nodes. Old
       name (read this release only): vvft.class.test.spread.
     applies: [next-command]
-  - key: invt.class.service.acts
+  - key: estm.class.service.acts
     group: resources
     scope: estate
     store: env-file
-    file: config/invt/invt.env
-    env: AO_INVT_CLASS_SERVICE_ACTS
+    file: config/estm/estm.env
+    env: AO_ESTM_CLASS_SERVICE_ACTS
     label: acts on service containers
     type: enum
     values:
@@ -327,12 +327,12 @@ settings:
       What vcft does on a service container and what its rows offer. Old name
       (read this release only): vcft.class.service.acts.
     applies: [next-command]
-  - key: invt.class.lab.acts
+  - key: estm.class.lab.acts
     group: resources
     scope: estate
     store: env-file
-    file: config/invt/invt.env
-    env: AO_INVT_CLASS_LAB_ACTS
+    file: config/estm/estm.env
+    env: AO_ESTM_CLASS_LAB_ACTS
     label: acts on lab containers
     type: enum
     values:
@@ -344,12 +344,12 @@ settings:
       What vcft does on a lab container and what its rows offer. Old name
       (read this release only): vcft.class.lab.acts.
     applies: [next-command]
-  - key: invt.class.test.acts
+  - key: estm.class.test.acts
     group: resources
     scope: estate
     store: env-file
-    file: config/invt/invt.env
-    env: AO_INVT_CLASS_TEST_ACTS
+    file: config/estm/estm.env
+    env: AO_ESTM_CLASS_TEST_ACTS
     label: acts on test containers
     type: enum
     values:
@@ -361,12 +361,12 @@ settings:
       What vcft does on a test container and what its rows offer. Old name
       (read this release only): vcft.class.test.acts.
     applies: [next-command]
-  - key: invt.class.infra.acts
+  - key: estm.class.infra.acts
     group: resources
     scope: estate
     store: env-file
-    file: config/invt/invt.env
-    env: AO_INVT_CLASS_INFRA_ACTS
+    file: config/estm/estm.env
+    env: AO_ESTM_CLASS_INFRA_ACTS
     label: acts on infra containers
     type: enum
     values:
@@ -379,12 +379,12 @@ settings:
       names every infra container while it is not none (infra containers are
       read only).
     applies: [next-command]
-  - key: invt.class.infra.match
+  - key: estm.class.infra.match
     group: resources
     scope: estate
     store: env-file
-    file: config/invt/invt.env
-    env: AO_INVT_CLASS_INFRA_MATCH
+    file: config/estm/estm.env
+    env: AO_ESTM_CLASS_INFRA_MATCH
     label: infra names and images
     type: string
     default: "ceph-*,kc-*,keycloak*,pomerium*,rustfs*,pgaf*,*/ceph/ceph*,*/keycloak*,*/pomerium*,*/rustfs*"
@@ -393,12 +393,12 @@ settings:
       pattern with `/`) recognised as AO's infrastructure where no label says
       the class; `*` = any run of characters.
     applies: [next-command]
-  - key: invt.class.service.match
+  - key: estm.class.service.match
     group: resources
     scope: estate
     store: env-file
-    file: config/invt/invt.env
-    env: AO_INVT_CLASS_SERVICE_MATCH
+    file: config/estm/estm.env
+    env: AO_ESTM_CLASS_SERVICE_MATCH
     label: service names and images
     type: string
     default: "ao-*"
@@ -406,12 +406,12 @@ settings:
       The container names and image repositories recognised as a service AO
       delivers where no label says the class.
     applies: [next-command]
-  - key: invt.class.test.match
+  - key: estm.class.test.match
     group: resources
     scope: estate
     store: env-file
-    file: config/invt/invt.env
-    env: AO_INVT_CLASS_TEST_MATCH
+    file: config/estm/estm.env
+    env: AO_ESTM_CLASS_TEST_MATCH
     label: test names and images
     type: string
     default: "*-control-plane,*-worker,*-worker[0-9]*,aodb-*"
@@ -419,13 +419,13 @@ settings:
       The container names and image repositories recognised as a provider
       test lab where no label says the class.
     applies: [next-command]
-  - key: invt.security.cert-warn-days
+  - key: estm.security.cert-warn-days
     group: security
     scope: estate
     store: env-file
-    file: config/invt/invt.env
-    env: AO_INVT_SECURITY_CERT_WARN_DAYS
-    env_retired: {name: AO_INVT_CERT_WARN_DAYS, until: v1.1.40}
+    file: config/estm/estm.env
+    env: AO_ESTM_SECURITY_CERT_WARN_DAYS
+    env_retired: {name: AO_ESTM_CERT_WARN_DAYS, until: v1.1.40}
     label: certificate warn days
     type: int
     min: 1

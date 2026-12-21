@@ -5,7 +5,7 @@ topic: security
 
 # The security table
 
-*One row per node, VM and container of the estate: `aoex invt list security`, the GUI's Estate › Inventory › Security. Read only — no fixes; the rows offer the commands of the families that act.*
+*One row per node, VM and container of the estate: `aoex estm list security`, the GUI's Estate › Inventory › Security. Read only — no fixes; the rows offer the commands of the families that act.*
 
 ## The columns
 
@@ -22,7 +22,7 @@ topic: security
 
 ### certificates
 
-- `valid`, `expiring` (within `invt.security.cert-warn-days`, 30 by default), `expired`, `none recorded`.
+- `valid`, `expiring` (within `estm.security.cert-warn-days`, 30 by default), `expired`, `none recorded`.
 - A record names a row when its spec, its deploy targets or its served addresses carry the row's name.
 - An expiring or expired certificate offers `cert renew certificate --id <spec>`.
 
@@ -46,7 +46,7 @@ topic: security
 | the publishing | `ao-invt-sudoers-read.service` (root, oneshot) from `ao-invt-sudoers-read.timer` (every 5 minutes) | runs the helper and writes its answer to `/run/ao-read/ao-invt-sudoers-read.out` (directory 0750, file 0640, `root:<the owner's group>`), renamed into place |
 | the install | op/ao `fleet/nodes/install/invt-sudoers-ro.sh` | dry run by default, `--apply` as root; it starts the first reading, shows that the owner reads it and removes the sudoers rule an older kit wrote |
 
-- The collector reads the published answer (invt.collect.readings) only when the files are not readable by its account.
+- The collector reads the published answer (estm.collect.readings) only when the files are not readable by its account.
 - The collector gets no privilege: it runs as a step of the engine, whose units have `NoNewPrivileges` — `sudo` cannot work there, and no sudoers rule exists for it.
 - A published answer older than 20 minutes is not taken: the cell is `unknown` with its age and the timer to look at.
 - A login shell on a host that still has an older kit's rule falls back to `sudo -n <helper>`.

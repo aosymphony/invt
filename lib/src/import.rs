@@ -1,9 +1,9 @@
 //! THE IMPORTS — what disc found and what the families export, into the
-//! store as one part per import (`invt/imports/<name>.yaml`). The formats:
+//! store as one part per import (`estm/imports/<name>.yaml`). The formats:
 //!
 //! | format | the file | what becomes a row |
 //! |---|---|---|
-//! | `invt` | an inventory: `platforms`, `vms`, `containers` (invt's own shape) | each as it is |
+//! | `estm` | an inventory: `platforms`, `vms`, `containers` (estm's own shape) | each as it is |
 //! | `disc` | disc's asset records (`assets` and `relationships`, or a list of assets) | a hypervisor, a cluster, a container engine, a physical host something is `hosted_on` → a platform; a virtual machine, a cloud instance → a VM; a container, a pod → a container |
 //! | `vvft` | `aoex vvft list vms --output json`, `list platforms --json` | its VMs and platforms |
 //! | `vcft` | `aoex vcft list containers --output json`, `list platforms --json` | its containers and engines |
@@ -18,7 +18,7 @@ use serde_json::Value;
 
 use crate::model::{type_of, Container, Part, Platform, Vm};
 
-pub const FORMATS: &[&str] = &["auto", "invt", "disc", "vvft", "vcft"];
+pub const FORMATS: &[&str] = &["auto", "estm", "disc", "vvft", "vcft"];
 
 fn s(v: &Value, k: &str) -> String {
     match v.get(k) {
@@ -82,7 +82,7 @@ pub fn detect(v: &Value) -> &'static str {
     if first("containers").get("engine").is_some() || v.get("engines").is_some() {
         return "vcft";
     }
-    "invt"
+    "estm"
 }
 
 /// Read a document (JSON or YAML) as JSON.
@@ -116,7 +116,7 @@ pub fn to_part(v: &Value, format: &str, name: &str, at: &str) -> Result<Part, St
         ..Part::default()
     };
     match format {
-        "invt" => {
+        "estm" => {
             let p: Part =
                 serde_json::from_value(v.clone()).map_err(|e| format!("not an inventory: {e}"))?;
             part.platforms = p
@@ -560,9 +560,9 @@ mod tests {
 
     // tests: import findings
     #[test]
-    fn invt_shape_and_a_wrong_format() {
+    fn estm_shape_and_a_wrong_format() {
         let v = json!({"platforms": [{"uri": "xen://h1", "name": "h1", "kind": "vm"}], "vms": [{"uri": "xen://h1/a", "name": "a", "platform": "xen://h1"}]});
-        assert_eq!(detect(&v), "invt");
+        assert_eq!(detect(&v), "estm");
         let p = to_part(&v, "auto", "x", "t").unwrap();
         assert_eq!(
             (p.platforms[0].state.as_str(), p.vms[0].source.as_str()),

@@ -1,0 +1,14 @@
+# AO schedule — estm-collect
+#
+# A SCHEDULE SAYS WHEN, NOTHING ELSE. Shipped read-only beside estm's cards;
+# a schedule of the same name defined with `aoex wfen schedule define`
+# ($AO_DATA/wfen/schedules) takes its place. What runs is estm's `collect`
+# card, which carries it as its own schedule (`scheduled:` in
+# specs/run/wf/base/collect.yaml): `aoex estm collect node` on the node whose
+# workflow engine fires it — every node collects itself, as the engine's
+# service account. Keep the setting estm.collect.interval at the same
+# interval: the tables call a collection stale after 3 × it.
+name: estm-collect
+description: |-
+  Every 5 minutes
+calendar: 'every 5m'

@@ -3,14 +3,14 @@
 //!
 //! | class | what | its rules |
 //! |---|---|---|
-//! | `lab` | a user's lab VM or container | an owner (`lab=<owner>`); only on the nodes invt.class.lab.nodes allows |
-//! | `test` | a provider test lab | an owner; only on the nodes invt.class.test.nodes allows |
-//! | `service` | what AO delivers or runs for the estate | spread over the nodes; each service placed on a second node (`service=<name>` names its placements; one node alone: WARN, FAIL on invt.class.service.single-node-fail, ao02); only on the nodes invt.class.service.nodes allows (`!ao02`: never on the public front door) |
-//! | `infra` | AO's own infrastructure (Ceph, the login cluster, Pomerium …) | read only: its rows offer no act (invt.class.infra.acts) |
+//! | `lab` | a user's lab VM or container | an owner (`lab=<owner>`); only on the nodes estm.class.lab.nodes allows |
+//! | `test` | a provider test lab | an owner; only on the nodes estm.class.test.nodes allows |
+//! | `service` | what AO delivers or runs for the estate | spread over the nodes; each service placed on a second node (`service=<name>` names its placements; one node alone: WARN, FAIL on estm.class.service.single-node-fail, ao02); only on the nodes estm.class.service.nodes allows (`!ao02`: never on the public front door) |
+//! | `infra` | AO's own infrastructure (Ceph, the login cluster, Pomerium …) | read only: its rows offer no act (estm.class.infra.acts) |
 //!
-//! Every class has its nodes (invt.class.<class>.nodes) and its acts on
-//! containers (invt.class.<class>.acts: none · restart · all); the VM
-//! classes lab, test and service their spread (invt.class.<class>.spread).
+//! Every class has its nodes (estm.class.<class>.nodes) and its acts on
+//! containers (estm.class.<class>.acts: none · restart · all); the VM
+//! classes lab, test and service their spread (estm.class.<class>.spread).
 //! THEY ARE THE ESTATE'S CLASSES, one set: vvft places and gates VMs by
 //! them, vcft gates containers by them, `check classes` holds the rows to
 //! them.
@@ -18,7 +18,7 @@
 //! A row's class is its label `class=<class>`, else its platform's, else
 //! `lab` for a lab row (`lab=<owner>`, `env=lab`, a user's session), else
 //! for a container the class its name or image is recognised as
-//! (invt.class.<class>.match), else none. `class=none` says it has none.
+//! (estm.class.<class>.match), else none. `class=none` says it has none.
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -104,7 +104,7 @@ pub fn recognised(s: &Settings, name: &str, image: &str) -> Option<String> {
     };
     for c in ["infra", "service", "test"] {
         for p in s
-            .get(&format!("invt.class.{c}.match"))
+            .get(&format!("estm.class.{c}.match"))
             .split(',')
             .map(str::trim)
             .filter(|p| !p.is_empty())
@@ -145,9 +145,9 @@ pub fn class_of(
         .or_else(|| container.and_then(|(s, n, i)| recognised(s, n, i)))
 }
 
-/// The nodes a class may run on, from `invt.class.<class>.nodes`: (only, never).
+/// The nodes a class may run on, from `estm.class.<class>.nodes`: (only, never).
 pub fn nodes_rule(s: &Settings, class: &str) -> (Vec<String>, Vec<String>) {
-    let v = s.get(&format!("invt.class.{class}.nodes"));
+    let v = s.get(&format!("estm.class.{class}.nodes"));
     let names = |not: bool| {
         v.split(',')
             .map(str::trim)
@@ -168,12 +168,12 @@ pub fn default_acts(class: &str) -> &'static str {
     }
 }
 
-/// What the container rows of a class offer (invt.class.<class>.acts):
+/// What the container rows of a class offer (estm.class.<class>.acts):
 /// none · restart · all; no class = all.
 pub fn acts(s: &Settings, class: Option<&str>) -> String {
     match class {
         Some(c) => {
-            let v = s.get(&format!("invt.class.{c}.acts"));
+            let v = s.get(&format!("estm.class.{c}.acts"));
             if matches!(v.as_str(), "none" | "restart" | "all") {
                 v
             } else {
@@ -202,15 +202,15 @@ type Placements = (Vec<(String, String)>, BTreeSet<String>);
 /// | rule | finding | severity |
 /// |---|---|---|
 /// | `owner` | a lab or test row without an owner | warn |
-/// | `nodes` | a row on a node its class may not run on (invt.class.<class>.nodes) | warn |
-/// | `spread` | every VM of a class that spreads (invt.class.<class>.spread nodes; service by default) on one node | warn |
-/// | `single-node` | a service with no placement on another node: its VMs (the same `service=<name>` label; a VM without one is a service of its own) all on one node | warn; fail on a node of invt.class.service.single-node-fail (ao02) |
+/// | `nodes` | a row on a node its class may not run on (estm.class.<class>.nodes) | warn |
+/// | `spread` | every VM of a class that spreads (estm.class.<class>.spread nodes; service by default) on one node | warn |
+/// | `single-node` | a service with no placement on another node: its VMs (the same `service=<name>` label; a VM without one is a service of its own) all on one node | warn; fail on a node of estm.class.service.single-node-fail (ao02) |
 /// | `read-only` | an infra container that offers acts | warn |
 pub fn findings(rows: &[Value], s: &Settings) -> Vec<Value> {
     let mut out = Vec::new();
-    let spreads = |c: &str| s.get(&format!("invt.class.{c}.spread")) == "nodes";
+    let spreads = |c: &str| s.get(&format!("estm.class.{c}.spread")) == "nodes";
     let spread = spreads("service");
-    let fail_on = s.list("invt.class.service.single-node-fail");
+    let fail_on = s.list("estm.class.service.single-node-fail");
     // per class that spreads: its VMs counted and their nodes
     let mut class_nodes: BTreeMap<String, (usize, BTreeSet<String>)> = BTreeMap::new();
     // a service's placements: service name → (its VMs, their nodes)
@@ -237,13 +237,13 @@ pub fn findings(rows: &[Value], s: &Settings) -> Vec<Value> {
         } else if never.iter().any(|n| n == node) {
             say(
                 "nodes",
-                format!("a {c} {kind} may not run on {node} (invt.class.{c}.nodes)"),
+                format!("a {c} {kind} may not run on {node} (estm.class.{c}.nodes)"),
             );
         } else if !only.is_empty() && !only.iter().any(|n| n == node) {
             say(
                 "nodes",
                 format!(
-                    "a {c} {kind} runs on {} only, not on {node} (invt.class.{c}.nodes)",
+                    "a {c} {kind} runs on {} only, not on {node} (estm.class.{c}.nodes)",
                     only.join(", ")
                 ),
             );
@@ -268,7 +268,7 @@ pub fn findings(rows: &[Value], s: &Settings) -> Vec<Value> {
             e.1.insert(node.to_string());
         }
         if c == "infra" && kind == "container" && acts(s, Some("infra")) != "none" {
-            say("read-only", format!("an infra container offers acts ({}) — infra containers are read only (invt.class.infra.acts none)", acts(s, Some("infra"))));
+            say("read-only", format!("an infra container offers acts ({}) — infra containers are read only (estm.class.infra.acts none)", acts(s, Some("infra"))));
         }
     }
     for (c, (count, nodes)) in class_nodes {
@@ -289,7 +289,7 @@ pub fn findings(rows: &[Value], s: &Settings) -> Vec<Value> {
                 None => format!("service VM {} runs on {n} only — no second placement on another node (label the placements service=<name>)", vms[0].1),
             };
             let tail = if fail {
-                format!("; FAIL on {n} (invt.class.service.single-node-fail)")
+                format!("; FAIL on {n} (estm.class.service.single-node-fail)")
             } else {
                 String::new()
             };
@@ -453,7 +453,7 @@ mod tests {
     // tests: check classes
     #[test]
     fn a_service_vm_never_only_on_one_node_nor_on_a_node_it_may_not_run_on() {
-        let s = st(&[("invt.class.service.nodes", "!ao02")]);
+        let s = st(&[("estm.class.service.nodes", "!ao02")]);
         let rows = vec![
             row("vm", "a", "service", "ao02", None),
             row("vm", "b", "service", "ao02", None),
@@ -475,7 +475,7 @@ mod tests {
             "{f:?}"
         );
         assert!(f[3]["finding"].as_str().unwrap().contains("ao02 alone"));
-        let s = st(&[("invt.class.service.nodes", "ao01,ao03")]);
+        let s = st(&[("estm.class.service.nodes", "ao01,ao03")]);
         let f = findings(
             &[svc("a", "ao01", Some("web")), svc("b", "ao03", Some("web"))],
             &s,
@@ -492,7 +492,7 @@ mod tests {
         );
         assert!(findings(
             &[row("vm", "a", "service", "ao02", None)],
-            &st(&[("invt.class.service.spread", "any")])
+            &st(&[("estm.class.service.spread", "any")])
         )
         .is_empty());
     }
@@ -545,14 +545,14 @@ mod tests {
         assert!(f[2]["finding"]
             .as_str()
             .unwrap()
-            .contains("FAIL on ao02 (invt.class.service.single-node-fail)"));
+            .contains("FAIL on ao02 (estm.class.service.single-node-fail)"));
         assert_eq!(counts(&f), (3, 1));
         // the fail nodes are a setting: none = a warning everywhere, ao03 fails solo
-        let f = findings(&rows, &st(&[("invt.class.service.single-node-fail", "")]));
+        let f = findings(&rows, &st(&[("estm.class.service.single-node-fail", "")]));
         assert_eq!(counts(&f), (4, 0));
         let f = findings(
             &rows,
-            &st(&[("invt.class.service.single-node-fail", "ao03, ao02")]),
+            &st(&[("estm.class.service.single-node-fail", "ao03, ao02")]),
         );
         assert_eq!(counts(&f), (2, 2));
         // a VM with no node said (an import) is no placement finding
@@ -570,7 +570,7 @@ mod tests {
             None,
         )];
         assert!(findings(&rows, &st(&[])).is_empty());
-        let f = findings(&rows, &st(&[("invt.class.infra.acts", "restart")]));
+        let f = findings(&rows, &st(&[("estm.class.infra.acts", "restart")]));
         assert_eq!(f[0]["rule"], "read-only");
         assert_eq!(acts(&st(&[]), Some("infra")), "none");
         assert_eq!(acts(&st(&[]), Some("service")), "all");
@@ -593,9 +593,9 @@ mod tests {
             row("container", "c", "test", "ao03", Some("anna")),
         ];
         let s = st(&[
-            ("invt.class.lab.nodes", "ao02"),
-            ("invt.class.lab.spread", "nodes"),
-            ("invt.class.test.nodes", "!ao03"),
+            ("estm.class.lab.nodes", "ao02"),
+            ("estm.class.lab.spread", "nodes"),
+            ("estm.class.test.nodes", "!ao03"),
         ]);
         let f = findings(&rows, &s);
         let rules: Vec<(&str, &str)> = f
@@ -614,22 +614,22 @@ mod tests {
         assert!(f[0]["finding"]
             .as_str()
             .unwrap()
-            .contains("invt.class.lab.nodes"));
+            .contains("estm.class.lab.nodes"));
         assert!(
             findings(&rows, &st(&[])).is_empty(),
             "the defaults: every node, no lab spread"
         );
         assert_eq!(acts(&st(&[]), Some("lab")), "all");
         assert_eq!(
-            acts(&st(&[("invt.class.lab.acts", "restart")]), Some("lab")),
+            acts(&st(&[("estm.class.lab.acts", "restart")]), Some("lab")),
             "restart"
         );
         assert_eq!(
-            acts(&st(&[("invt.class.test.acts", "bogus")]), Some("test")),
+            acts(&st(&[("estm.class.test.acts", "bogus")]), Some("test")),
             "all"
         );
         assert_eq!(
-            vm_acts(&st(&[("invt.class.service.acts", "none")]), Some("service")),
+            vm_acts(&st(&[("estm.class.service.acts", "none")]), Some("service")),
             "all",
             "a VM's gates are vvft's"
         );

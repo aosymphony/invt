@@ -11,7 +11,7 @@ fn legacy(n: u32, args: &[(&str, &str)]) -> String {
     for (k, v) in args {
         text = text.replace(&format!("{{{k}}}"), v);
     }
-    format!("INVT{n:04}{sev} {text}")
+    format!("ESTM{n:04}{sev} {text}")
 }
 
 #[test]

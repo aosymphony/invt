@@ -1,18 +1,18 @@
-//! THE INVENTORY'S STORE — the `invt/` directory of the estate store (the
+//! THE INVENTORY'S STORE — the `estm/` directory of the estate store (the
 //! shared filesystem every node mounts at the same path), else this
-//! node's `$AO_DATA/invt`:
+//! node's `$AO_DATA/estm`:
 //!
 //! | file | what | written by |
 //! |---|---|---|
-//! | `invt/collected/<node>.yaml` | one node's collection: its platforms, VMs, containers, security state | `collect` on that node — each node writes its own file only |
-//! | `invt/imports/<name>.yaml` | one import: disc findings or a family's export | `import findings` |
-//! | `invt/platforms.yaml` | THE ESTATE'S PLATFORM REGISTRY (registry.rs): the VM platforms and the container engines | vvft and vcft through invt's library, `import registry` |
-//! | `nodes/<node>.yaml` | the estate's nodes (estate.rs) — every node's own libvirt is a platform | `aoex vvft add node` through invt's library |
+//! | `estm/collected/<node>.yaml` | one node's collection: its platforms, VMs, containers, security state | `collect` on that node — each node writes its own file only |
+//! | `estm/imports/<name>.yaml` | one import: disc findings or a family's export | `import findings` |
+//! | `estm/platforms.yaml` | THE ESTATE'S PLATFORM REGISTRY (registry.rs): the VM platforms and the container engines | vvft and vcft through estm's library, `import registry` |
+//! | `nodes/<node>.yaml` | the estate's nodes (estate.rs) — every node's own libvirt is a platform | `aoex vvft add node` through estm's library |
 //!
 //! Every write is a whole file, renamed into place: a reader never sees half
 //! a file, and two nodes never write the same one.
 //!
-//! READ BESIDE IT until imported (never written by invt): the families' old
+//! READ BESIDE IT until imported (never written by estm): the families' old
 //! registries — vvft's and vcft's `platforms.yaml` — as they stand.
 
 use std::collections::BTreeMap;
@@ -27,14 +27,14 @@ use crate::Roots;
 pub struct Store {
     /// the estate store (`None`: this node alone)
     pub estate: Option<PathBuf>,
-    /// the `invt/` directory
+    /// the `estm/` directory
     pub dir: PathBuf,
     /// the families' old registries, where they were kept (family → file)
     pub legacy: BTreeMap<String, PathBuf>,
 }
 
 /// The estate store the settings and this node name — the setting
-/// invt.estate.store set by its own name; else `AO_ESTATE_STORE`; else
+/// estm.estate.store set by its own name; else `AO_ESTATE_STORE`; else
 /// an old name of the setting (vvft.estate.store in vvft.env,
 /// vcft.estate.store); else the store this node was written into (its
 /// note); else the node's own tree `$AO_DATA/estate` (`aoex ao serve store`
@@ -46,12 +46,12 @@ pub fn estate_store(roots: &Roots, s: &Settings) -> Option<PathBuf> {
         let v = v.trim().to_string();
         (!v.is_empty()).then_some(v)
     };
-    let set = (s.explicit("invt.estate.store"))
-        .then(|| word(s.get("invt.estate.store")))
+    let set = (s.explicit("estm.estate.store"))
+        .then(|| word(s.get("estm.estate.store")))
         .flatten()
         .or_else(|| std::env::var("AO_ESTATE_STORE").ok().and_then(word))
         .or_else(|| {
-            s.aliased("invt.estate.store")
+            s.aliased("estm.estate.store")
                 .and_then(|a| word(a.value.clone()))
         });
     match set.as_deref() {
@@ -139,9 +139,9 @@ impl Store {
     /// The store the settings name (see [`estate_store`]).
     pub fn resolve(roots: &Roots, s: &Settings) -> Result<Store, String> {
         match estate_store(roots, s) {
-            Some(e) if !e.is_dir() => Err(format!("the estate store {} is not there — is the estate's shared filesystem mounted on this node? (an operator makes the directory once; invt never does)", e.display())),
+            Some(e) if !e.is_dir() => Err(format!("the estate store {} is not there — is the estate's shared filesystem mounted on this node? (an operator makes the directory once; estm never does)", e.display())),
             Some(e) => Ok(Store { dir: shared_dir(&e), legacy: legacy_files(roots, Some(&e)), estate: Some(e) }),
-            None => Ok(Store { estate: None, dir: roots.data.join("invt"), legacy: legacy_files(roots, None) }),
+            None => Ok(Store { estate: None, dir: roots.data.join("estm"), legacy: legacy_files(roots, None) }),
         }
     }
 
@@ -299,17 +299,17 @@ mod tests {
 
     // tests: collect node
     #[test]
-    fn the_store_is_the_estates_else_this_nodes_and_never_made_by_invt() {
+    fn the_store_is_the_estates_else_this_nodes_and_never_made_by_estm() {
         let d = tempfile::tempdir().unwrap();
         let roots = Roots::new(d.path().join("home"), d.path().join("data"), "n1");
         let mut s = Settings::load_with(&roots.home, &|_| None);
-        s.set("invt.estate.store", "none");
+        s.set("estm.estate.store", "none");
         assert_eq!(
             Store::resolve(&roots, &s).unwrap().dir,
-            roots.data.join("invt")
+            roots.data.join("estm")
         );
         s.set(
-            "invt.estate.store",
+            "estm.estate.store",
             &d.path().join("nowhere").display().to_string(),
         );
         assert!(Store::resolve(&roots, &s)
@@ -317,11 +317,11 @@ mod tests {
             .contains("is not there"));
         std::fs::create_dir_all(d.path().join("est")).unwrap();
         s.set(
-            "invt.estate.store",
+            "estm.estate.store",
             &d.path().join("est").display().to_string(),
         );
         let st = Store::resolve(&roots, &s).unwrap();
-        assert_eq!(st.dir, d.path().join("est").join("invt"));
+        assert_eq!(st.dir, d.path().join("est").join("estm"));
     }
 
     /// The estate store without a setting: the store this node was written
@@ -345,7 +345,7 @@ mod tests {
         std::fs::remove_dir_all(roots.data.join("cephfs")).unwrap();
         assert_eq!(estate_store(&roots, &s), Some(own));
         // negative: `none` says none, whatever is there
-        s.set("invt.estate.store", "none");
+        s.set("estm.estate.store", "none");
         assert_eq!(estate_store(&roots, &s), None);
     }
 
@@ -396,7 +396,7 @@ mod tests {
         .unwrap();
         let roots = Roots::new(d.path().join("home"), d.path().join("data"), "ao01");
         let mut s = Settings::load_with(&roots.home, &|_| None);
-        s.set("invt.estate.store", &e.display().to_string());
+        s.set("estm.estate.store", &e.display().to_string());
         let st = Store::resolve(&roots, &s).unwrap();
         let (parts, unread) = st.parts();
         assert!(unread.is_empty(), "{unread:?}");

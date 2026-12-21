@@ -1,4 +1,4 @@
-//! THE ESTATE'S PLATFORM REGISTRY — `invt/platforms.yaml`, one for the
+//! THE ESTATE'S PLATFORM REGISTRY — `estm/platforms.yaml`, one for the
 //! estate: every platform an action family registered, a hypervisor (kind
 //! `vm`, written by vvft) or a container engine (kind `container`, written
 //! by vcft). THE FAMILIES KEEP NO REGISTRY OF THEIR OWN: `aoex vvft add
@@ -7,16 +7,16 @@
 //! `list platforms` read here. One estate inventory, no two truths.
 //!
 //! A change is read, changed and written whole while the registry is held
-//! ([`Store::hold`]: an exclusive lock on `invt/platforms.yaml.lock`), so two
+//! ([`Store::hold`]: an exclusive lock on `estm/platforms.yaml.lock`), so two
 //! changes at once — on two nodes of the estate — never lose one another.
 //!
 //! THE FAMILIES' OLD REGISTRIES (`<estate>/vvft/platforms.yaml`,
 //! `<estate>/vcft/platforms.yaml`; a single node's under $AO_HOME) are
-//! taken over by `aoex invt import registry --from vvft|vcft` — once,
+//! taken over by `aoex estm import registry --from vvft|vcft` — once,
 //! idempotently; the registry notes it (`imported`). Until then a family's
 //! rows are read from its old registry as they stand, and the family's
 //! first change carries them over (and notes the import). The old file is
-//! never written or deleted by invt.
+//! never written or deleted by estm.
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -89,7 +89,7 @@ pub struct Kinded {
 /// The registry held for one change (dropped = released).
 pub struct Held(#[allow(dead_code)] std::fs::File);
 
-const HEAD: &str = "# THE ESTATE'S PLATFORMS (family invt) — the VM platforms vvft registers\n# (kind vm) and the container engines vcft registers (kind container),\n# written through invt's library by `aoex vvft add|update|remove platform`,\n# `aoex vcft add platform|engine`, `remove platform` and\n# `aoex invt import registry`; `aoex invt list platforms` reads it.\n";
+const HEAD: &str = "# THE ESTATE'S PLATFORMS (family estm) — the VM platforms vvft registers\n# (kind vm) and the container engines vcft registers (kind container),\n# written through estm's library by `aoex vvft add|update|remove platform`,\n# `aoex vcft add platform|engine`, `remove platform` and\n# `aoex estm import registry`; `aoex estm list platforms` reads it.\n";
 
 /// A family's old registry read as it stands: vvft's `platforms:` entries
 /// {uri, name, cluster, labels, added, by, reach, credentials}, vcft's
@@ -180,7 +180,7 @@ impl Store {
     }
 
     /// Hold the registry for one change: an exclusive lock, kept until the
-    /// value is dropped. The `invt/` directory is made inside the store
+    /// value is dropped. The `estm/` directory is made inside the store
     /// (the store itself is the operator's).
     pub fn hold(&self) -> Result<Held, String> {
         std::fs::create_dir_all(&self.dir).map_err(|e| format!("{}: {e}", self.dir.display()))?;
@@ -350,7 +350,7 @@ impl Store {
         Ok(true)
     }
 
-    /// TAKE OVER A FAMILY'S OLD REGISTRY (`aoex invt import registry`):
+    /// TAKE OVER A FAMILY'S OLD REGISTRY (`aoex estm import registry`):
     /// every platform of `file` (default: where the family kept it) not in
     /// the registry yet is added; one there already stays as the registry
     /// has it. The import is noted. Idempotent: a second run adds nothing.
@@ -431,7 +431,7 @@ mod tests {
     use super::*;
 
     fn store(d: &Path) -> Store {
-        let mut s = Store::at(&d.join("invt"));
+        let mut s = Store::at(&d.join("estm"));
         s.legacy
             .insert("vvft".into(), d.join("vvft/platforms.yaml"));
         s.legacy

@@ -1,10 +1,10 @@
-# INVT message catalog — the family's numbered messages (ao-msgh
+# ESTM message catalog — the family's numbered messages (ao-msgh
 # doctrine: the catalog IS the implementation). Message id:
-# INVT<NNNN><severity>.
+# ESTM<NNNN><severity>.
 #   1000-1099  the inventory commands (list, check, collect, import)
 #   8000-8099  the shared policy command (ao-clap policy-lib, every family)
 #   8120-8129  the dry run (ao-clap command-spec, every family)
-family: invt
+family: estm
 
 # EVERY MESSAGE IS PREFIXED BY ITS COMMAND AND SUB-COMMAND (msgh renders
 # `<command> <sub>: ` in front of the text).
@@ -18,10 +18,10 @@ messages:
     text: "{count} file(s) of the store not read — {files}"
   1003:
     severity: W
-    text: "{node}: never collected — its own libvirt and Podman are not in the table (`aoex invt collect node` on {node})"
+    text: "{node}: never collected — its own libvirt and Podman are not in the table (`aoex estm collect node` on {node})"
   1004:
     severity: I
-    text: "{node}: not collected yet — read now, not stored (`aoex invt collect node` stores it)"
+    text: "{node}: not collected yet — read now, not stored (`aoex estm collect node` stores it)"
   1005:
     severity: I
     text: "collected {node}: {summary} → {file}"
@@ -54,7 +54,7 @@ messages:
     text: "--class {value}: a class is lab, test, service, infra or none"
   1015:
     severity: W
-    text: "{node}: collected {age} ago — stale (older than {stale}, 3 × invt.collect.interval); is `aoex invt collect node` firing there (schedule invt-collect, `aoex wfen schedule list`)?"
+    text: "{node}: collected {age} ago — stale (older than {stale}, 3 × estm.collect.interval); is `aoex estm collect node` firing there (schedule estm-collect, `aoex wfen schedule list`)?"
   1016:
     severity: E
     text: "{target} [{class}] FAIL {finding}"

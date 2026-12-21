@@ -1,11 +1,11 @@
 //! THE ESTATE'S NODES — `<estate store>/nodes/<node>.yaml`, one file per
 //! node: its name, where its GUI daemon answers its peers, its libvirt.
 //! `aoex vvft add node` writes a node through this module (vvft serves the
-//! node API the families hand commands over with); vvft, vcft and invt read
+//! node API the families hand commands over with); vvft, vcft and estm read
 //! them here. Every node's own libvirt (`libvirt: system`) is a platform of
 //! the inventory by itself (`libvirt+node://<node>/system`).
 //!
-//! A node written into a store notes that store in `$AO_DATA/invt/estate-store`
+//! A node written into a store notes that store in `$AO_DATA/estm/estate-store`
 //! (read by [`crate::store::Store::resolve`]: the store stays this node's
 //! while the shared filesystem is away); the note vvft wrote before
 //! (`$AO_DATA/vvft/estate-store`) is read beside it.
@@ -41,7 +41,7 @@ pub fn name_ok(n: &str) -> bool {
 
 /// The note of the store this node was written into.
 pub fn note_file(data: &Path) -> PathBuf {
-    data.join("invt").join("estate-store")
+    data.join("estm").join("estate-store")
 }
 
 /// The note vvft wrote before (read only).
@@ -49,7 +49,7 @@ pub fn legacy_note_file(data: &Path) -> PathBuf {
     data.join("vvft").join("estate-store")
 }
 
-/// The store this node was written into, from its note (invt's, else vvft's).
+/// The store this node was written into, from its note (estm's, else vvft's).
 pub fn noted_store(data: &Path) -> Option<PathBuf> {
     [note_file(data), legacy_note_file(data)]
         .iter()
@@ -167,7 +167,7 @@ mod tests {
         assert!(remove_node(&est, "ao01", &data, "ao01").unwrap());
         assert!(!remove_node(&est, "ao01", &data, "ao01").unwrap());
         assert_eq!(noted_store(&data), None);
-        // vvft's note is read where invt has none
+        // vvft's note is read where estm has none
         std::fs::create_dir_all(data.join("vvft")).unwrap();
         std::fs::write(legacy_note_file(&data), "/old/store\n").unwrap();
         assert_eq!(noted_store(&data), Some(PathBuf::from("/old/store")));
