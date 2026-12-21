@@ -1,12 +1,12 @@
 .ie \n(.g .ds Aq \(aq
 .el .ds Aq '
-.TH aoex-invt-import-registry 1  "aoex-invt-import-registry " 
+.TH aoex-estm-import-registry 1  "aoex-estm-import-registry " 
 .SH NAME
-aoex\-invt\-import\-registry \- A family\*(Aqs old platform registry (vvft, vcft) into the estate\*(Aqs registry `invt/platforms.yaml` — once; a second run adds nothing
+aoex\-estm\-import\-registry \- A family\*(Aqs old platform registry (vvft, vcft) into the estate\*(Aqs registry `estm/platforms.yaml` — once; a second run adds nothing
 .SH SYNOPSIS
-\fBaoex\-invt\-import\-registry\fR <\fB\-\-from\fR> [\fB\-\-file\fR] [\fB\-\-dry\-run\fR] [\fB\-\-output\fR] [\fB\-h\fR|\fB\-\-help\fR] 
+\fBaoex\-estm\-import\-registry\fR <\fB\-\-from\fR> [\fB\-\-file\fR] [\fB\-\-dry\-run\fR] [\fB\-\-output\fR] [\fB\-h\fR|\fB\-\-help\fR] 
 .SH DESCRIPTION
-A family\*(Aqs old platform registry (vvft, vcft) into the estate\*(Aqs registry `invt/platforms.yaml` — once; a second run adds nothing.
+A family\*(Aqs old platform registry (vvft, vcft) into the estate\*(Aqs registry `estm/platforms.yaml` — once; a second run adds nothing.
 .PP
 vvft and vcft keep no registry of their own: their platforms are the estate\*(Aqs registry\*(Aqs rows (kind vm, kind container). This takes over the registry a family kept before — the estate store\*(Aqs `<family>/platforms.yaml`, a single node\*(Aqs under $AO_HOME (vvft.platforms.file, vcft.engines.file) — every platform not in the registry yet is added, one there already stays as the registry has it (said when its values differ); the import is noted in the registry, the old file is left as it is. Credentials stay where they are, named by reference. `\-\-dry\-run true`: what it would add. Exit 0; 3 the store or the old registry does not hold.
 .SH OPTIONS
@@ -57,6 +57,6 @@ json
 Print help (see a summary with \*(Aq\-h\*(Aq)
 .SH EXTRA
 Examples:
-  aoex invt import registry \-\-from vvft \-\-dry\-run true
-  aoex invt import registry \-\-from vvft
-  aoex invt import registry \-\-from vcft \-\-file /app/aoadm/config/vcft/engines.yaml
+  aoex estm import registry \-\-from vvft \-\-dry\-run true
+  aoex estm import registry \-\-from vvft
+  aoex estm import registry \-\-from vcft \-\-file /app/aoadm/config/vcft/engines.yaml

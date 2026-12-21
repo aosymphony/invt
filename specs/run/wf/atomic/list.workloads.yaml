@@ -18,5 +18,5 @@ variables:
 tasks:
 - name: workloads
   command: >-
-    aoex invt list workloads --text "${TEXT}" --output "${OUTPUT}"
+    aoex estm list workloads --text "${TEXT}" --output "${OUTPUT}"
   constraints: {time: '${TIME_LIMIT}', memory: '${MEMORY_LIMIT}'}

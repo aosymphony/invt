@@ -1,10 +1,10 @@
 .ie \n(.g .ds Aq \(aq
 .el .ds Aq '
-.TH aoex-invt-list-security 1  "aoex-invt-list-security " 
+.TH aoex-estm-list-security 1  "aoex-estm-list-security " 
 .SH NAME
-aoex\-invt\-list\-security \- The security state of every node, VM and container: certificates, secrets not in safe, sudo, ports against the firewall zone, four eyes, break\-glass
+aoex\-estm\-list\-security \- The security state of every node, VM and container: certificates, secrets not in safe, sudo, ports against the firewall zone, four eyes, break\-glass
 .SH SYNOPSIS
-\fBaoex\-invt\-list\-security\fR [\fB\-\-kind\fR] [\fB\-\-node\fR] [\fB\-\-output\fR] [\fB\-h\fR|\fB\-\-help\fR] 
+\fBaoex\-estm\-list\-security\fR [\fB\-\-kind\fR] [\fB\-\-node\fR] [\fB\-\-output\fR] [\fB\-h\fR|\fB\-\-help\fR] 
 .SH DESCRIPTION
 The security state of every node, VM and container: certificates, secrets not in safe, sudo, ports against the firewall zone, four eyes, break\-glass.
 .PP
@@ -48,6 +48,6 @@ json
 Print help (see a summary with \*(Aq\-h\*(Aq)
 .SH EXTRA
 Examples:
-  aoex invt list security
-  aoex invt list security \-\-kind node
-  aoex invt list security \-\-node ao02 \-\-output json
+  aoex estm list security
+  aoex estm list security \-\-kind node
+  aoex estm list security \-\-node ao02 \-\-output json

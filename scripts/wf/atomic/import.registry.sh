@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # import registry.sh — standalone shell form of ../../../specs/run/wf/atomic/import.registry.yaml.
 # A family's old platform registry (vvft, vcft) into the estate's
-# registry `invt/platforms.yaml` — once; a second run adds nothing
+# registry `estm/platforms.yaml` — once; a second run adds nothing
 # 1 step(s).
 # Required (export as environment variables): FROM
 # Optional (--flag, or environment variable): --workflow, --workload,
@@ -37,6 +37,6 @@ done
 log() { printf '[%s] %s\n' "$(date -u +%FT%TZ)" "$*" >&2; }
 
 log "Step 1/1: registry"
-${TIME_LIMIT:+timeout ${TIME_LIMIT}} aoex invt import registry --from "${FROM}" --file "${FILE}" --dry-run "${DRY_RUN}" --output "${OUTPUT}"
+${TIME_LIMIT:+timeout ${TIME_LIMIT}} aoex estm import registry --from "${FROM}" --file "${FILE}" --dry-run "${DRY_RUN}" --output "${OUTPUT}"
 
 log "import registry complete."

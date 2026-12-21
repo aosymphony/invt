@@ -39,6 +39,6 @@ done
 log() { printf '[%s] %s\n' "$(date -u +%FT%TZ)" "$*" >&2; }
 
 log "Step 1/1: findings"
-${TIME_LIMIT:+timeout ${TIME_LIMIT}} aoex invt import findings --file "${FILE}" --format "${FORMAT}" --name "${NAME}" --dry-run "${DRY_RUN}" --output "${OUTPUT}"
+${TIME_LIMIT:+timeout ${TIME_LIMIT}} aoex estm import findings --file "${FILE}" --format "${FORMAT}" --name "${NAME}" --dry-run "${DRY_RUN}" --output "${OUTPUT}"
 
 log "import findings complete."

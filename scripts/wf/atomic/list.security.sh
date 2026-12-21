@@ -35,6 +35,6 @@ done
 log() { printf '[%s] %s\n' "$(date -u +%FT%TZ)" "$*" >&2; }
 
 log "Step 1/1: security"
-${TIME_LIMIT:+timeout ${TIME_LIMIT}} aoex invt list security --kind "${KIND}" --node "${NODE}" --output "${OUTPUT}"
+${TIME_LIMIT:+timeout ${TIME_LIMIT}} aoex estm list security --kind "${KIND}" --node "${NODE}" --output "${OUTPUT}"
 
 log "list security complete."

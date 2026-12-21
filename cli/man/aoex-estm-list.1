@@ -1,10 +1,10 @@
 .ie \n(.g .ds Aq \(aq
 .el .ds Aq '
-.TH aoex-invt-list 1  "aoex-invt-list " 
+.TH aoex-estm-list 1  "aoex-estm-list " 
 .SH NAME
-aoex\-invt\-list \- List: vms, containers, platforms — the estate\*(Aqs rows; security — the security state of each node, VM and container
+aoex\-estm\-list \- List: vms, containers, platforms — the estate\*(Aqs rows; security — the security state of each node, VM and container
 .SH SYNOPSIS
-\fBaoex\-invt\-list\fR [\fB\-h\fR|\fB\-\-help\fR] <\fIsubcommands\fR>
+\fBaoex\-estm\-list\fR [\fB\-h\fR|\fB\-\-help\fR] <\fIsubcommands\fR>
 .SH DESCRIPTION
 List: vms, containers, platforms — the estate\*(Aqs rows; security — the security state of each node, VM and container
 .SH OPTIONS
@@ -13,23 +13,23 @@ List: vms, containers, platforms — the estate\*(Aqs rows; security — the sec
 Print help
 .SH SUBCOMMANDS
 .TP
-aoex\-invt\-list\-vms(1)
+aoex\-estm\-list\-vms(1)
 The estate\*(Aqs VMs: node, platform, state, vCPU, memory, disks, class, lab owner, and the actions of the installed families
 .TP
-aoex\-invt\-list\-containers(1)
+aoex\-estm\-list\-containers(1)
 The estate\*(Aqs containers: node, engine, image, state, ports, class, owner, and the actions of the installed families
 .TP
-aoex\-invt\-list\-workloads(1)
+aoex\-estm\-list\-workloads(1)
 The estate\*(Aqs VMs and containers in one list, found by a text: name, label, image, port, node, owner, state
 .TP
-aoex\-invt\-list\-capacity(1)
+aoex\-estm\-list\-capacity(1)
 What each node has and what is free, over its VMs and containers together: CPU, memory, storage
 .TP
-aoex\-invt\-list\-platforms(1)
+aoex\-estm\-list\-platforms(1)
 The estate\*(Aqs platforms: hypervisors and container engines, how each is connected, and what it holds
 .TP
-aoex\-invt\-list\-security(1)
+aoex\-estm\-list\-security(1)
 The security state of every node, VM and container: certificates, secrets not in safe, sudo, ports against the firewall zone, four eyes, break\-glass
 .TP
-aoex\-invt\-list\-help(1)
+aoex\-estm\-list\-help(1)
 Print this message or the help of the given subcommand(s)

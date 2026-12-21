@@ -32,6 +32,6 @@ done
 log() { printf '[%s] %s\n' "$(date -u +%FT%TZ)" "$*" >&2; }
 
 log "Step 1/1: workloads"
-${TIME_LIMIT:+timeout ${TIME_LIMIT}} aoex invt list workloads --text "${TEXT}" --output "${OUTPUT}"
+${TIME_LIMIT:+timeout ${TIME_LIMIT}} aoex estm list workloads --text "${TEXT}" --output "${OUTPUT}"
 
 log "list workloads complete."

@@ -36,6 +36,6 @@ done
 log() { printf '[%s] %s\n' "$(date -u +%FT%TZ)" "$*" >&2; }
 
 log "Step 1/1: collect"
-${TIME_LIMIT:+timeout ${TIME_LIMIT}} aoex invt collect "${SUBCOMMAND}" --dry-run "${DRY_RUN}" --output "${OUTPUT}"
+${TIME_LIMIT:+timeout ${TIME_LIMIT}} aoex estm collect "${SUBCOMMAND}" --dry-run "${DRY_RUN}" --output "${OUTPUT}"
 
 log "collect complete."

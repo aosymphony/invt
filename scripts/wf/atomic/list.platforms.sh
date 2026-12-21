@@ -32,6 +32,6 @@ done
 log() { printf '[%s] %s\n' "$(date -u +%FT%TZ)" "$*" >&2; }
 
 log "Step 1/1: platforms"
-${TIME_LIMIT:+timeout ${TIME_LIMIT}} aoex invt list platforms --kind "${KIND}" --output "${OUTPUT}"
+${TIME_LIMIT:+timeout ${TIME_LIMIT}} aoex estm list platforms --kind "${KIND}" --output "${OUTPUT}"
 
 log "list platforms complete."

@@ -22,5 +22,5 @@ variables:
 tasks:
 - name: vms
   command: >-
-    aoex invt list vms --node "${NODE}" --class "${CLASS}" --owner "${OWNER}" --platform "${PLATFORM}" --state "${STATE}" --output "${OUTPUT}"
+    aoex estm list vms --node "${NODE}" --class "${CLASS}" --owner "${OWNER}" --platform "${PLATFORM}" --state "${STATE}" --output "${OUTPUT}"
   constraints: {time: '${TIME_LIMIT}', memory: '${MEMORY_LIMIT}'}

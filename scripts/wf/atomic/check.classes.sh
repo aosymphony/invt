@@ -31,6 +31,6 @@ done
 log() { printf '[%s] %s\n' "$(date -u +%FT%TZ)" "$*" >&2; }
 
 log "Step 1/1: classes"
-${TIME_LIMIT:+timeout ${TIME_LIMIT}} aoex invt check classes --output "${OUTPUT}"
+${TIME_LIMIT:+timeout ${TIME_LIMIT}} aoex estm check classes --output "${OUTPUT}"
 
 log "check classes complete."

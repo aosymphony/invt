@@ -21,5 +21,5 @@ variables:
 tasks:
 - name: containers
   command: >-
-    aoex invt list containers --node "${NODE}" --class "${CLASS}" --owner "${OWNER}" --state "${STATE}" --output "${OUTPUT}"
+    aoex estm list containers --node "${NODE}" --class "${CLASS}" --owner "${OWNER}" --state "${STATE}" --output "${OUTPUT}"
   constraints: {time: '${TIME_LIMIT}', memory: '${MEMORY_LIMIT}'}

@@ -17,5 +17,5 @@ variables:
 tasks:
 - name: classes
   command: >-
-    aoex invt check classes --output "${OUTPUT}"
+    aoex estm check classes --output "${OUTPUT}"
   constraints: {time: '${TIME_LIMIT}', memory: '${MEMORY_LIMIT}'}

@@ -18,5 +18,5 @@ variables:
 tasks:
 - name: platforms
   command: >-
-    aoex invt list platforms --kind "${KIND}" --output "${OUTPUT}"
+    aoex estm list platforms --kind "${KIND}" --output "${OUTPUT}"
   constraints: {time: '${TIME_LIMIT}', memory: '${MEMORY_LIMIT}'}

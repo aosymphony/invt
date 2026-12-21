@@ -19,5 +19,5 @@ variables:
 tasks:
 - name: policy
   command: >-
-    aoex invt get policy --name "${NAME}" --command "${COMMAND}" --output "${OUTPUT}"
+    aoex estm get policy --name "${NAME}" --command "${COMMAND}" --output "${OUTPUT}"
   constraints: {time: '${TIME_LIMIT}', memory: '${MEMORY_LIMIT}'}

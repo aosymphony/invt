@@ -6,7 +6,7 @@ name: import registry
 kind: atomic
 group: execute
 description: |-
-  A family's old platform registry (vvft, vcft) into the estate's registry `invt/platforms.yaml` — once; a second run adds nothing
+  A family's old platform registry (vvft, vcft) into the estate's registry `estm/platforms.yaml` — once; a second run adds nothing
 runner: shell
 parameters:
   FROM: {required: true}
@@ -22,5 +22,5 @@ variables:
 tasks:
 - name: registry
   command: >-
-    aoex invt import registry --from "${FROM}" --file "${FILE}" --dry-run "${DRY_RUN}" --output "${OUTPUT}"
+    aoex estm import registry --from "${FROM}" --file "${FILE}" --dry-run "${DRY_RUN}" --output "${OUTPUT}"
   constraints: {time: '${TIME_LIMIT}', memory: '${MEMORY_LIMIT}'}

@@ -32,6 +32,6 @@ done
 log() { printf '[%s] %s\n' "$(date -u +%FT%TZ)" "$*" >&2; }
 
 log "Step 1/1: capacity"
-${TIME_LIMIT:+timeout ${TIME_LIMIT}} aoex invt list capacity --node "${NODE}" --output "${OUTPUT}"
+${TIME_LIMIT:+timeout ${TIME_LIMIT}} aoex estm list capacity --node "${NODE}" --output "${OUTPUT}"
 
 log "list capacity complete."

@@ -1,21 +1,21 @@
 .ie \n(.g .ds Aq \(aq
 .el .ds Aq '
-.TH aoex-invt-import-findings 1  "aoex-invt-import-findings " 
+.TH aoex-estm-import-findings 1  "aoex-estm-import-findings " 
 .SH NAME
-aoex\-invt\-import\-findings \- Disc\*(Aqs findings or a family\*(Aqs export into the store: platforms, VMs, containers — an imported platform is not connected
+aoex\-estm\-import\-findings \- Disc\*(Aqs findings or a family\*(Aqs export into the store: platforms, VMs, containers — an imported platform is not connected
 .SH SYNOPSIS
-\fBaoex\-invt\-import\-findings\fR <\fB\-\-file\fR> [\fB\-\-format\fR] [\fB\-\-name\fR] [\fB\-\-dry\-run\fR] [\fB\-\-output\fR] [\fB\-h\fR|\fB\-\-help\fR] 
+\fBaoex\-estm\-import\-findings\fR <\fB\-\-file\fR> [\fB\-\-format\fR] [\fB\-\-name\fR] [\fB\-\-dry\-run\fR] [\fB\-\-output\fR] [\fB\-h\fR|\fB\-\-help\fR] 
 .SH DESCRIPTION
 Disc\*(Aqs findings or a family\*(Aqs export into the store: platforms, VMs, containers — an imported platform is not connected.
 .PP
-The formats: invt (an inventory), disc (asset records and their relationships), vvft (`aoex vvft list vms|platforms|hosts \-\-json`), vcft (`aoex vcft list containers|platforms \-\-json`); auto names it from the file. Written whole to `invt/imports/<name>.yaml` — a second import of the same name replaces the first. `\-\-dry\-run true`: what it would write. Exit 0; 3 the file or the format does not hold.
+The formats: estm (an inventory), disc (asset records and their relationships), vvft (`aoex vvft list vms|platforms|hosts \-\-json`), vcft (`aoex vcft list containers|platforms \-\-json`); auto names it from the file. Written whole to `estm/imports/<name>.yaml` — a second import of the same name replaces the first. `\-\-dry\-run true`: what it would write. Exit 0; 3 the file or the format does not hold.
 .SH OPTIONS
 .TP
 \fB\-\-file\fR \fI<FILE>\fR
 The file (JSON or YAML)
 .TP
 \fB\-\-format\fR \fI<FORMAT>\fR [default: auto]
-The format: auto, invt, disc, vvft, vcft
+The format: auto, estm, disc, vvft, vcft
 .br
 
 .br
@@ -24,7 +24,7 @@ The format: auto, invt, disc, vvft, vcft
 .IP \(bu 2
 auto
 .IP \(bu 2
-invt
+estm
 .IP \(bu 2
 disc
 .IP \(bu 2
@@ -66,6 +66,6 @@ json
 Print help (see a summary with \*(Aq\-h\*(Aq)
 .SH EXTRA
 Examples:
-  aoex invt import findings \-\-file disc\-dc1.json
-  aoex invt import findings \-\-file vms.json \-\-format vvft \-\-name vvft\-ao01
-  aoex invt import findings \-\-file disc\-dc1.json \-\-dry\-run true
+  aoex estm import findings \-\-file disc\-dc1.json
+  aoex estm import findings \-\-file vms.json \-\-format vvft \-\-name vvft\-ao01
+  aoex estm import findings \-\-file disc\-dc1.json \-\-dry\-run true

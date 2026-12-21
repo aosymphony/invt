@@ -1,10 +1,10 @@
 .ie \n(.g .ds Aq \(aq
 .el .ds Aq '
-.TH aoex-invt-list-workloads 1  "aoex-invt-list-workloads " 
+.TH aoex-estm-list-workloads 1  "aoex-estm-list-workloads " 
 .SH NAME
-aoex\-invt\-list\-workloads \- The estate\*(Aqs VMs and containers in one list, found by a text: name, label, image, port, node, owner, state
+aoex\-estm\-list\-workloads \- The estate\*(Aqs VMs and containers in one list, found by a text: name, label, image, port, node, owner, state
 .SH SYNOPSIS
-\fBaoex\-invt\-list\-workloads\fR [\fB\-\-text\fR] [\fB\-\-output\fR] [\fB\-h\fR|\fB\-\-help\fR] 
+\fBaoex\-estm\-list\-workloads\fR [\fB\-\-text\fR] [\fB\-\-output\fR] [\fB\-h\fR|\fB\-\-help\fR] 
 .SH DESCRIPTION
 The estate\*(Aqs VMs and containers in one list, found by a text: name, label, image, port, node, owner, state.
 .PP
@@ -31,7 +31,7 @@ json
 Print help (see a summary with \*(Aq\-h\*(Aq)
 .SH EXTRA
 Examples:
-  aoex invt list workloads \-\-text nginx
-  aoex invt list workloads \-\-text 192.168.122.47
-  aoex invt list workloads \-\-text \*(Aqtier=web ao02\*(Aq
-  aoex invt list workloads \-\-text postgres \-\-output json
+  aoex estm list workloads \-\-text nginx
+  aoex estm list workloads \-\-text 192.168.122.47
+  aoex estm list workloads \-\-text \*(Aqtier=web ao02\*(Aq
+  aoex estm list workloads \-\-text postgres \-\-output json

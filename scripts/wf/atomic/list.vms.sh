@@ -41,6 +41,6 @@ done
 log() { printf '[%s] %s\n' "$(date -u +%FT%TZ)" "$*" >&2; }
 
 log "Step 1/1: vms"
-${TIME_LIMIT:+timeout ${TIME_LIMIT}} aoex invt list vms --node "${NODE}" --class "${CLASS}" --owner "${OWNER}" --platform "${PLATFORM}" --state "${STATE}" --output "${OUTPUT}"
+${TIME_LIMIT:+timeout ${TIME_LIMIT}} aoex estm list vms --node "${NODE}" --class "${CLASS}" --owner "${OWNER}" --platform "${PLATFORM}" --state "${STATE}" --output "${OUTPUT}"
 
 log "list vms complete."

@@ -18,5 +18,5 @@ variables:
 tasks:
 - name: capacity
   command: >-
-    aoex invt list capacity --node "${NODE}" --output "${OUTPUT}"
+    aoex estm list capacity --node "${NODE}" --output "${OUTPUT}"
   constraints: {time: '${TIME_LIMIT}', memory: '${MEMORY_LIMIT}'}

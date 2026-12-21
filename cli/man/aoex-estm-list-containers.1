@@ -1,14 +1,14 @@
 .ie \n(.g .ds Aq \(aq
 .el .ds Aq '
-.TH aoex-invt-list-containers 1  "aoex-invt-list-containers " 
+.TH aoex-estm-list-containers 1  "aoex-estm-list-containers " 
 .SH NAME
-aoex\-invt\-list\-containers \- The estate\*(Aqs containers: node, engine, image, state, ports, class, owner, and the actions of the installed families
+aoex\-estm\-list\-containers \- The estate\*(Aqs containers: node, engine, image, state, ports, class, owner, and the actions of the installed families
 .SH SYNOPSIS
-\fBaoex\-invt\-list\-containers\fR [\fB\-\-node\fR] [\fB\-\-class\fR] [\fB\-\-owner\fR] [\fB\-\-state\fR] [\fB\-\-output\fR] [\fB\-h\fR|\fB\-\-help\fR] 
+\fBaoex\-estm\-list\-containers\fR [\fB\-\-node\fR] [\fB\-\-class\fR] [\fB\-\-owner\fR] [\fB\-\-state\fR] [\fB\-\-output\fR] [\fB\-h\fR|\fB\-\-help\fR] 
 .SH DESCRIPTION
 The estate\*(Aqs containers: node, engine, image, state, ports, class, owner, and the actions of the installed families.
 .PP
-Every container the store knows — each node\*(Aqs collection (Podman, rootless and rootful), the imports, the families\*(Aq registries. An infra container is read only: its row offers show and logs only (invt.class.infra.acts). Exit 0; 3 the store does not hold.
+Every container the store knows — each node\*(Aqs collection (Podman, rootless and rootful), the imports, the families\*(Aq registries. An infra container is read only: its row offers show and logs only (estm.class.infra.acts). Exit 0; 3 the store does not hold.
 .SH OPTIONS
 .TP
 \fB\-\-node\fR \fI<NODE>\fR [default: ]
@@ -40,6 +40,6 @@ json
 Print help (see a summary with \*(Aq\-h\*(Aq)
 .SH EXTRA
 Examples:
-  aoex invt list containers
-  aoex invt list containers \-\-class infra
-  aoex invt list containers \-\-node ao02 \-\-output json
+  aoex estm list containers
+  aoex estm list containers \-\-class infra
+  aoex estm list containers \-\-node ao02 \-\-output json

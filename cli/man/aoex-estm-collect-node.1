@@ -1,14 +1,14 @@
 .ie \n(.g .ds Aq \(aq
 .el .ds Aq '
-.TH aoex-invt-collect-node 1  "aoex-invt-collect-node " 
+.TH aoex-estm-collect-node 1  "aoex-estm-collect-node " 
 .SH NAME
-aoex\-invt\-collect\-node \- This node\*(Aqs collectors into the store: libvirt, Podman (rootless and rootful), the node\*(Aqs security state — read only on the node
+aoex\-estm\-collect\-node \- This node\*(Aqs collectors into the store: libvirt, Podman (rootless and rootful), the node\*(Aqs security state — read only on the node
 .SH SYNOPSIS
-\fBaoex\-invt\-collect\-node\fR [\fB\-\-dry\-run\fR] [\fB\-\-output\fR] [\fB\-h\fR|\fB\-\-help\fR] 
+\fBaoex\-estm\-collect\-node\fR [\fB\-\-dry\-run\fR] [\fB\-\-output\fR] [\fB\-h\fR|\fB\-\-help\fR] 
 .SH DESCRIPTION
 This node\*(Aqs collectors into the store: libvirt, Podman (rootless and rootful), the node\*(Aqs security state — read only on the node.
 .PP
-Each collector its setting (invt.collect.*, on by default): libvirt (`virsh` list, dumpxml, domstate), Podman (`podman ps \-\-all \-\-format json` — the rootful one through the node\*(Aqs read\-only sudoers rule or its socket), security (the sudoers, `ss \-Htlnu`, `firewall\-cmd`). A collector that cannot read makes its platform `unreached` with the reason. The node\*(Aqs file `invt/collected/<node>.yaml` is written whole. `\-\-dry\-run true`: what it read, nothing written. Exit 0; 3 the store does not hold.
+Each collector its setting (estm.collect.*, on by default): libvirt (`virsh` list, dumpxml, domstate), Podman (`podman ps \-\-all \-\-format json` — the rootful one through the node\*(Aqs read\-only sudoers rule or its socket), security (the sudoers, `ss \-Htlnu`, `firewall\-cmd`). A collector that cannot read makes its platform `unreached` with the reason. The node\*(Aqs file `estm/collected/<node>.yaml` is written whole. `\-\-dry\-run true`: what it read, nothing written. Exit 0; 3 the store does not hold.
 .SH OPTIONS
 .TP
 \fB\-\-dry\-run\fR [\fI<DRY_RUN>\fR] [default: false]
@@ -41,6 +41,6 @@ json
 Print help (see a summary with \*(Aq\-h\*(Aq)
 .SH EXTRA
 Examples:
-  aoex invt collect node
-  aoex invt collect node \-\-dry\-run true
-  aoex invt collect node \-\-output json
+  aoex estm collect node
+  aoex estm collect node \-\-dry\-run true
+  aoex estm collect node \-\-output json
