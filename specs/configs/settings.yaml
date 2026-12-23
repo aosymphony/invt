@@ -188,6 +188,42 @@ settings:
       The kubectl program the Kubernetes collector runs; empty = kubectl on
       PATH.
     applies: [next-command]
+  - key: estm.collect.hypervisors
+    group: connections
+    scope: estate
+    store: env-file
+    file: config/estm/estm.env
+    env: AO_ESTM_COLLECT_HYPERVISORS
+    label: hypervisor managers read
+    type: enum
+    values:
+      - { value: "off", meaning: "none read: they come by an import of vvft's export" }
+      - { value: reach, meaning: "the registered VM platforms whose reach is this node" }
+      - { value: all, meaning: "every registered VM platform beyond the own nodes" }
+    default: "off"
+    help: >-
+      Which registered VM platforms beyond the own nodes (Proxmox VE,
+      vSphere, Nutanix, a remote libvirt) `collect node` reads directly,
+      read only through vvft's providers (`aoex vvft list vms|hosts
+      --platform <uri> --output json`): their VMs rows of this node's
+      collection, their hosts in `list capacity`, one that does not answer
+      unreached with vvft's reason. Set reach on the node each platform
+      names as its reach, or all on one node.
+    applies: [next-command]
+  - key: estm.collect.vvft-program
+    group: connections
+    scope: estate
+    store: env-file
+    file: config/estm/estm.env
+    env: AO_ESTM_COLLECT_VVFT_PROGRAM
+    label: vvft's reads
+    type: path
+    default: ""
+    help: >-
+      The program the hypervisor collector runs vvft's reads with
+      (`<program> list vms --platform <uri> --output json`); empty = `aoex
+      vvft`.
+    applies: [next-command]
   - key: estm.collect.security
     group: connections
     scope: estate

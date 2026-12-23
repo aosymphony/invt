@@ -17,6 +17,8 @@
 //!   one it replaces (`estm/history/<source>/`), kept `estm.history.keep`.
 //! - [`kube`]: the Kubernetes collector — clusters, nodes, pods read only
 //!   through the API with a viewer's kubeconfig.
+//! - [`hv`]: the hypervisor managers beyond the own nodes read directly
+//!   through vvft's providers, read only.
 //! - [`import`]: disc findings and the families' exports into the store.
 //! - [`tabular`]: a CSV of VMs and containers, NetBox's virtual machines
 //!   (its REST answer or CSV export) as an inventory document.
@@ -40,6 +42,7 @@ pub mod coverage;
 pub mod estate;
 pub mod events;
 pub mod history;
+pub mod hv;
 pub mod import;
 pub mod kube;
 pub mod model;

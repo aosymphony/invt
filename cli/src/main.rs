@@ -1123,7 +1123,15 @@ fn run(cli: Cli) -> Result<ExitCode, Fail> {
             let settings = load_settings(&roots.home);
             let store = Store::resolve(&roots, &settings)
                 .map_err(|e| Fail(3, msg(1001, &[("reason", &e)])))?;
-            let part = collect::collect(&Sys::default(), &roots, &settings);
+            let mut part = collect::collect(&Sys::default(), &roots, &settings);
+            // THE HYPERVISOR MANAGERS this node reads through vvft (estm.collect.hypervisors)
+            if let Ok(reg) = store.registry() {
+                let at = part.at.clone();
+                let (ps, vs, hs) = estm_lib::hv::collect(&Sys { limit: std::time::Duration::from_secs(120) }, &reg.platforms, &settings, &roots.node, &at);
+                part.platforms.extend(ps);
+                part.vms.extend(vs);
+                part.hosts.extend(hs);
+            }
             let file = store.collected_file(&roots.node);
             let unreached: Vec<Value> = part
                 .platforms

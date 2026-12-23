@@ -1,0 +1,1 @@
+{"hosts":[{"host":"proxmox://pve9:8006/pve9","name":"pve9","platform":"proxmox://pve9:8006/pve9","cluster":"lab","cpus":16,"memory_mib":65536,"vms_running":1,"hypervisor":"proxmox","maintenance":false}]}

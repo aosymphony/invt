@@ -204,6 +204,7 @@ aoex estm collect node [--dry-run true] [--output json]
 
 - Runs this node's collectors (each a setting, on by default) and writes `estm/collected/<node>.yaml` whole.
 - A collector that cannot read makes its platform `unreached` with the tool's reason (ESTM1006W).
+- The hypervisor managers of `estm.collect.hypervisors` (`reach`, `all`; `off` by default): the registered VM platforms beyond the own nodes through vvft's `list vms` and `list hosts --platform`, read only.
 - The Kubernetes clusters of `estm.collect.kubernetes`: their nodes and pods through `kubectl … get -o json`, read only ([`inventory.md`](inventory.md#the-collectors)).
 - `--dry-run`: what the collectors read and the file that would be written; nothing written (ESTM8120I).
 - `--json`: `{node, file, dry_run, platforms, vms, containers, security, unreached}`.

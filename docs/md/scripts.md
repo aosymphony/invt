@@ -51,3 +51,4 @@ aoex sdlc run example --family estm --name estate-tables
 | Script | What it records |
 |---|---|
 | `scripts/kubernetes-recorded-run.sh <name> <viewer-kubeconfig> [<out dir>]` | the Kubernetes collector against a real cluster: `kubectl get nodes`, `get pods`, `collect node`, the platforms, containers and capacity it lists |
+| `scripts/hypervisor-recorded-run.sh <platform uri> [<out dir>]` | the hypervisor collector against a real Proxmox VE, vSphere or Nutanix registered in the estate: vvft's `list vms` and `list hosts`, `collect node` with a copy of the registry row, the platforms, VMs and capacity it lists |
