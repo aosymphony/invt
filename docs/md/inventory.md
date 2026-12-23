@@ -95,9 +95,11 @@ topic: inventory
 | Podman, rootless | `podman ps --all --format json` as the account | `estm.collect.podman` |
 | Podman, rootful | `sudo -n <podman> ps --all --format json` (the node's read-only sudoers rule `/etc/sudoers.d/ao-vcft-podman-ro`) or the rootful socket | `estm.collect.system-podman` |
 | capacity | `/proc` (CPUs, load, memory), `virsh pool-list`, `pool-info`, `df` of the containers' storage | with libvirt's and Podman's settings |
+| Kubernetes | `kubectl --kubeconfig <viewer> get nodes` and `get pods --all-namespaces -o json` per cluster: the cluster a platform `kubernetes://<name>`, its nodes hosts, its pods container rows | `estm.collect.kubernetes` (off: none named), `estm.collect.kubectl` |
 | security | the sudoers (the files, else the node's read helper's published answer), `ss -Htlnu`, `firewall-cmd` queries | `estm.collect.security`, `estm.collect.sudoers-helper`, `estm.collect.readings` |
 
-- Every collector is on by default and can be switched off.
+- Every collector is on by default and can be switched off; the Kubernetes collector reads only the clusters `estm.collect.kubernetes` names.
+- A Kubernetes cluster is read only through its API with a viewer account's kubeconfig (get and list on nodes and pods); a pod is a container row `kubernetes://<cluster>/<namespace>/<pod>` with its namespace (`pod`), its labels, the label `kubernetes.node`, its first image (all of them in `images`), its ports and its phase; a pod of kube-system, kube-public or kube-node-lease is class infra unless it says its class; a cluster node is a host beyond the own nodes in `list capacity` (its CPUs, memory, running pods; cordoned or not ready = maintenance).
 - A VM's labels are vvft's labels in the domain's `<metadata>` (namespace `https://aomation.de/ns/vvft/1`): they stay with the VM.
 - A collector that cannot read makes its platform `unreached` with the tool's reason.
 - A listing on a node not collected yet reads that node now, without storing it.

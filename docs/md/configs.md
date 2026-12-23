@@ -24,6 +24,8 @@ topic: configs
 | `estm.collect.libvirt-uri` | `AO_ESTM_COLLECT_LIBVIRT_URI` | `qemu:///system` | the libvirt connection read |
 | `estm.collect.podman` | `AO_ESTM_COLLECT_PODMAN` | true | read the node's Podman, rootless and rootful |
 | `estm.collect.system-podman` | `AO_ESTM_COLLECT_SYSTEM_PODMAN` | `sudo` | the rootful Podman, for `collect` and for vcft on the node: `sudo` (the read-only sudoers rule), `socket`, `off` |
+| `estm.collect.kubernetes` | `AO_ESTM_COLLECT_KUBERNETES` | empty | the Kubernetes clusters this node reads through their API: `name=<kubeconfig>`, comma separated (a viewer account: get and list on nodes and pods); one node per cluster |
+| `estm.collect.kubectl` | `AO_ESTM_COLLECT_KUBECTL` | empty | the kubectl program; empty = kubectl on PATH |
 | `estm.collect.security` | `AO_ESTM_COLLECT_SECURITY` | true | read the sudoers, the listening ports, the firewall zone |
 | `estm.collect.interval` | `AO_ESTM_COLLECT_INTERVAL` | `5m` | how often every node collects itself (a duration: `300`, `90s`, `5m`, `1h`, `1h30m`); a collection older than 3 × it is stale; the schedule `estm-collect` fires at it ([`schedules.md`](schedules.md)) |
 | `estm.collect.sudoers-helper` | `AO_ESTM_COLLECT_SUDOERS_HELPER` | `/usr/local/libexec/ao-invt-sudoers-read` | the node's read-only sudoers helper whose published answer is read when the sudoers are not readable (a login shell may still run `sudo -n <helper>`); empty = none ([`security.md`](security.md#sudo-through-the-read-helper)) |

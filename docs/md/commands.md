@@ -204,6 +204,7 @@ aoex estm collect node [--dry-run true] [--output json]
 
 - Runs this node's collectors (each a setting, on by default) and writes `estm/collected/<node>.yaml` whole.
 - A collector that cannot read makes its platform `unreached` with the tool's reason (ESTM1006W).
+- The Kubernetes clusters of `estm.collect.kubernetes`: their nodes and pods through `kubectl … get -o json`, read only ([`inventory.md`](inventory.md#the-collectors)).
 - `--dry-run`: what the collectors read and the file that would be written; nothing written (ESTM8120I).
 - `--json`: `{node, file, dry_run, platforms, vms, containers, security, unreached}`.
 - The sudoers: the files when the account may read them, else the answer of the node's read helper as the node publishes it (`/run/ao-read/ao-invt-sudoers-read.out`, written by a root timer; the collector gets no privilege; [`security.md`](security.md#sudo-through-the-read-helper)).

@@ -1,0 +1,46 @@
+# AO workflow — scenario: kubernetes-collector
+#
+# A CLUSTER READ ONLY THROUGH ITS API: with estm.collect.kubernetes naming a
+# viewer's kubeconfig, `collect node` reads the cluster's nodes and pods
+# (the stand-in kubectl answers `get … -o json`, refuses anything else): the
+# cluster a platform kubernetes://lab, its pods container rows with their
+# namespace and class (kube-system infra), its node a host in `list
+# capacity`; a cluster that does not connect is unreached with the reason.
+name: kubernetes-collector
+description: |-
+  Scenario: estm collect node with estm.collect.kubernetes lab=…,down=… — kubernetes://lab connected with pods web-7d4 (class service, port 80/tcp) and coredns-1 (class infra); node k1 in list capacity (measured false); kubernetes://down unreached "Unable to connect"; only get calls made.
+runner: shell
+variables:
+  WORK: ''      # the scratch for the captures. Required.
+  FIXTURES: ''  # the committed fixtures (standins/, estate/). Required.
+sandbox:
+  env:
+    WORK: $CASE_TMP/work
+    AO_HOME: $CASE_TMP/appl
+    AO_DATA: $CASE_TMP/data
+    AO_NODE: n1
+    AO_ESTM_ESTATE_STORE: $CASE_TMP/estate-store
+    ESTM_FIX: $CASE_TMP/estate
+    ESTM_FIX_LOG: $CASE_TMP/work/calls.log
+    AO_ESTM_SUDOERS: $CASE_TMP/estate/sudoers
+    AO_ESTM_COLLECT_KUBERNETES: lab=/kube/lab-viewer.yaml,down=/kube/down-viewer.yaml
+tier: single-fake
+audience: quick
+kinds: [cli, integration]
+tasks:
+- name: cluster
+  command: >-
+    set -e; mkdir -p "${WORK}" "$ESTM_FIX" "$AO_ESTM_ESTATE_STORE"; cp -r "${FIXTURES}/estate/." "$ESTM_FIX/"; export PATH="${FIXTURES}/standins:$PATH";
+    aoex estm collect node 2> "${WORK}/c.err"; grep -q 'kubernetes://down' "${WORK}/c.err";
+    aoex estm list containers --output json > "${WORK}/c.json" 2> /dev/null;
+    python3 -c 'import json,sys; r={x["uri"]: x for x in json.load(open(sys.argv[1]))["containers"]}; w=r["kubernetes://lab/shop/web-7d4"];
+    assert (w["class"], w["ports"], w["image"], w["state"]) == ("service", ["80/tcp"], "nginx:1.27", "Running"), w;
+    assert r["kubernetes://lab/kube-system/coredns-1"]["class"] == "infra"' "${WORK}/c.json";
+    aoex estm list platforms --output json > "${WORK}/p.json" 2> /dev/null;
+    python3 -c 'import json,sys; p={x["uri"]: x for x in json.load(open(sys.argv[1]))["platforms"]};
+    assert p["kubernetes://lab"]["connection"] == "connected — the collector of n1", p["kubernetes://lab"];
+    assert p["kubernetes://down"]["connection"].startswith("unreached — kubectl") and "Unable to connect" in p["kubernetes://down"]["connection"]' "${WORK}/p.json";
+    aoex estm list capacity --output json > "${WORK}/k.json" 2> /dev/null;
+    python3 -c 'import json,sys; n={x["node"]: x for x in json.load(open(sys.argv[1]))["nodes"]}; k=n["k1"]; assert (k["cpus"], k["measured"], k["vms"]) == (4, False, 2), k' "${WORK}/k.json";
+    ! grep '^kubectl' "$ESTM_FIX_LOG" | grep -v ' get ' || exit 1
+edges: []

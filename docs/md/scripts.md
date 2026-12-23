@@ -43,3 +43,11 @@ aoex sdlc run example --family estm --name estate-tables
 ## The stand-ins of the scenarios
 
 - `specs/test/cli/fixtures/standins/` — `virsh`, `podman`, `sudo`, `ss`, `firewall-cmd` answering the collectors' read-only calls from `fixtures/estate/` and logging every call; a call that is not a read is refused.
+
+## The recorded runs
+
+- A collector is live only after a recorded run against the real product; each script below makes that run read only and keeps what it read, the collection, the listings and a summary (PASS or FAIL) in a directory of its own, with a scratch store — the estate's store is never written.
+
+| Script | What it records |
+|---|---|
+| `scripts/kubernetes-recorded-run.sh <name> <viewer-kubeconfig> [<out dir>]` | the Kubernetes collector against a real cluster: `kubectl get nodes`, `get pods`, `collect node`, the platforms, containers and capacity it lists |

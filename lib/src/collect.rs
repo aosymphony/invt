@@ -6,6 +6,7 @@
 //! | libvirt | `virsh -c <uri> list --all --name`, `dumpxml`, `domstate` | estm.collect.libvirt, estm.collect.libvirt-uri |
 //! | Podman, rootless | `podman ps --all --format json` as this account | estm.collect.podman |
 //! | Podman, rootful | `sudo -n <podman> ps --all --format json` (the node's read-only sudoers rule), or the rootful socket | estm.collect.system-podman |
+//! | Kubernetes | `kubectl --kubeconfig <viewer> get nodes|pods -o json` per cluster ([`crate::kube`]) | estm.collect.kubernetes, estm.collect.kubectl |
 //! | security | the sudoers (the files, else the answer of the node's root-owned read helper as the node publishes it), `ss -Htlnu`, `firewall-cmd` | estm.collect.security, estm.collect.sudoers-helper, estm.collect.readings |
 //!
 //! A collector that cannot read says so: its platform is a row with state
@@ -406,6 +407,13 @@ pub fn collect(r: &dyn Runner, roots: &Roots, s: &Settings) -> Part {
             part.platforms.push(p);
             part.containers.extend(rows);
         }
+    }
+    // the Kubernetes clusters this node reads (none by default)
+    if !crate::kube::clusters(s).is_empty() {
+        let (ps, cs, hs) = crate::kube::collect(r, s, &node, &at);
+        part.platforms.extend(ps);
+        part.containers.extend(cs);
+        part.hosts.extend(hs);
     }
     if s.on("estm.collect.security") {
         part.security = Some(crate::security::collect_node(

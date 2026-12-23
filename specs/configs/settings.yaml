@@ -156,6 +156,38 @@ settings:
       lists the platform as not connected with podman's reason. Old name
       (read this release only): vcft.estate.system-podman.
     applies: [next-command]
+  - key: estm.collect.kubernetes
+    group: connections
+    scope: estate
+    store: env-file
+    file: config/estm/estm.env
+    env: AO_ESTM_COLLECT_KUBERNETES
+    label: Kubernetes clusters read
+    type: string
+    default: ""
+    help: >-
+      The Kubernetes clusters this node reads, read only through their API
+      with a viewer account's kubeconfig (get and list on nodes and pods):
+      name=<kubeconfig>, comma separated; a kubeconfig alone is named by its
+      file. Each cluster is a platform kubernetes://<name>, its nodes hosts,
+      its pods container rows. Set it on one node per cluster. Empty = none.
+    examples:
+      - { value: "", gives: "no cluster read" }
+      - { value: "lab=/app/aoadm/config/estm/kube/lab-viewer.yaml", gives: "the cluster lab, read from this node" }
+    applies: [next-command]
+  - key: estm.collect.kubectl
+    group: connections
+    scope: estate
+    store: env-file
+    file: config/estm/estm.env
+    env: AO_ESTM_COLLECT_KUBECTL
+    label: kubectl program
+    type: path
+    default: ""
+    help: >-
+      The kubectl program the Kubernetes collector runs; empty = kubectl on
+      PATH.
+    applies: [next-command]
   - key: estm.collect.security
     group: connections
     scope: estate
