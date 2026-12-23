@@ -24,6 +24,7 @@
 //!   ports against the firewall zone, four eyes and break-glass.
 //! - [`overlay`]: the owner and labels an operator sets on a row, kept
 //!   beside the collected rows (`estm/overlay.yaml`).
+//! - [`query`]: the listings' `--where` filter, saved queries, rows as CSV.
 //! - [`settings`]: the family's settings (catalogue defaults, estm.env,
 //!   the environment).
 
@@ -38,6 +39,7 @@ pub mod history;
 pub mod import;
 pub mod model;
 pub mod overlay;
+pub mod query;
 pub mod registry;
 pub mod security;
 pub mod settings;

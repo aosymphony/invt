@@ -42,6 +42,7 @@ topic: inventory
 | `estm/imports/<name>.yaml` | one import | `import findings` |
 | `estm/platforms.yaml` | THE ESTATE'S PLATFORM REGISTRY: the VM platforms (kind `vm`) and the container engines (kind `container`), and which families' old registries were imported (`imported`) | vvft and vcft through estm's library (`estm-lib`, module `registry`), `import registry` |
 | `estm/history/<source>/<time>.yaml` | THE HISTORY: one record per write of a source (`collect-<node>`, `import-<name>`) that changed something — its changes with their fields before and after | `collect node`, `import findings` |
+| `estm/queries.yaml` | the saved queries: name, expression, listing, description, by, at | `set query`, `delete query` (under the store's lock) |
 | `estm/overlay.yaml` | THE OVERLAY: the owner and labels operators set on rows, by row URI, each with who and when | `set owner`, `set label` (under the store's lock) |
 | `estm/platforms.yaml.lock` | held for one change of the registry (`flock`) — by vvft and vcft alike, on every node | the writer |
 | `nodes/<node>.yaml` (in the estate store) | the estate's nodes: name, the address its GUI daemon answers its peers at, its libvirt (`system`: a VM platform by itself) | `aoex vvft add node` through estm's library (module `estate`) |

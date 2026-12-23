@@ -80,6 +80,11 @@ enum Top {
         #[command(subcommand)]
         cmd: SetCmd,
     },
+    /// Delete: query — a saved query by name.
+    Delete {
+        #[command(subcommand)]
+        cmd: DeleteCmd,
+    },
     /// Write the man pages (`aoex-estm.1`, `aoex-estm-<verb>.1`).
     #[command(hide = true)]
     GenMan {
@@ -149,9 +154,11 @@ enum ListCmd {
         /// Only the VMs in this state (running, shut off, …); empty = every state.
         #[arg(long, value_name = "STATE", default_value = "")]
         state: String,
-        /// The form of the answer: text or json (json: jSON instead of the table).
-        #[arg(long = "output", value_name = "OUTPUT", default_value = "text", action = clap::ArgAction::Set, value_parser = crate::output_json())]
-        json: bool,
+        /// The form of the answer: text, json or csv (json: jSON instead of the table; csv: the rows, a header and one row per line).
+        #[arg(long = "output", value_name = "OUTPUT", default_value = "text", action = clap::ArgAction::Set, value_parser = crate::output_rows())]
+        json: Out,
+        #[command(flatten)]
+        filter: Filter,
     },
     /// The estate's containers: node, engine, image, state, ports, class, owner, and the actions of the installed families.
     ///
@@ -175,9 +182,11 @@ enum ListCmd {
         /// Only the containers in this state (running, exited, …); empty = every state.
         #[arg(long, value_name = "STATE", default_value = "")]
         state: String,
-        /// The form of the answer: text or json (json: jSON instead of the table).
-        #[arg(long = "output", value_name = "OUTPUT", default_value = "text", action = clap::ArgAction::Set, value_parser = crate::output_json())]
-        json: bool,
+        /// The form of the answer: text, json or csv (json: jSON instead of the table; csv: the rows, a header and one row per line).
+        #[arg(long = "output", value_name = "OUTPUT", default_value = "text", action = clap::ArgAction::Set, value_parser = crate::output_rows())]
+        json: Out,
+        #[command(flatten)]
+        filter: Filter,
     },
     /// The estate's VMs and containers in one list, found by a text: name, label, image, port, node, owner, state.
     ///
@@ -193,9 +202,11 @@ enum ListCmd {
         /// The words to find, in any order; empty = every VM and container.
         #[arg(long, value_name = "TEXT", default_value = "")]
         text: String,
-        /// The form of the answer: text or json (json: jSON instead of the table).
-        #[arg(long = "output", value_name = "OUTPUT", default_value = "text", action = clap::ArgAction::Set, value_parser = crate::output_json())]
-        json: bool,
+        /// The form of the answer: text, json or csv (json: jSON instead of the table; csv: the rows, a header and one row per line).
+        #[arg(long = "output", value_name = "OUTPUT", default_value = "text", action = clap::ArgAction::Set, value_parser = crate::output_rows())]
+        json: Out,
+        #[command(flatten)]
+        filter: Filter,
     },
     /// What each node has and what is free, over its VMs and containers together: CPU, memory, storage.
     ///
@@ -213,9 +224,11 @@ enum ListCmd {
         /// Only this node; empty = every node.
         #[arg(long, value_name = "NODE", default_value = "")]
         node: String,
-        /// The form of the answer: text or json (json: jSON instead of the table).
-        #[arg(long = "output", value_name = "OUTPUT", default_value = "text", action = clap::ArgAction::Set, value_parser = crate::output_json())]
-        json: bool,
+        /// The form of the answer: text, json or csv (json: jSON instead of the table; csv: the rows, a header and one row per line).
+        #[arg(long = "output", value_name = "OUTPUT", default_value = "text", action = clap::ArgAction::Set, value_parser = crate::output_rows())]
+        json: Out,
+        #[command(flatten)]
+        filter: Filter,
     },
     /// The estate's platforms: hypervisors and container engines, how each is connected, and what it holds.
     ///
@@ -232,9 +245,11 @@ enum ListCmd {
         /// The kind: all, vm (hypervisors), container (engines).
         #[arg(long, value_enum, value_name = "KIND", default_value = "all")]
         kind: PlatformKind,
-        /// The form of the answer: text or json (json: jSON instead of the table).
-        #[arg(long = "output", value_name = "OUTPUT", default_value = "text", action = clap::ArgAction::Set, value_parser = crate::output_json())]
-        json: bool,
+        /// The form of the answer: text, json or csv (json: jSON instead of the table; csv: the rows, a header and one row per line).
+        #[arg(long = "output", value_name = "OUTPUT", default_value = "text", action = clap::ArgAction::Set, value_parser = crate::output_rows())]
+        json: Out,
+        #[command(flatten)]
+        filter: Filter,
     },
     /// Is every VM and container backed up (prot), watched (moni), certified (cert) and owned? Each gap with the command that closes it.
     ///
@@ -259,9 +274,11 @@ enum ListCmd {
         /// Only the rows that miss this: backup, monitoring, certificate, owner; empty = every row.
         #[arg(long, value_name = "ASPECT", default_value = "")]
         missing: String,
-        /// The form of the answer: text or json (json: jSON instead of the table).
-        #[arg(long = "output", value_name = "OUTPUT", default_value = "text", action = clap::ArgAction::Set, value_parser = crate::output_json())]
-        json: bool,
+        /// The form of the answer: text, json or csv (json: jSON instead of the table; csv: the rows, a header and one row per line).
+        #[arg(long = "output", value_name = "OUTPUT", default_value = "text", action = clap::ArgAction::Set, value_parser = crate::output_rows())]
+        json: Out,
+        #[command(flatten)]
+        filter: Filter,
     },
     /// What changed in the estate since a time: rows appeared, vanished or changed (state, node, class labels, CPUs, memory, image, ports, the nodes' security), from which source.
     ///
@@ -282,6 +299,18 @@ enum ListCmd {
         /// Only this kind of row: vm, container, platform, node; empty = every kind.
         #[arg(long, value_name = "KIND", default_value = "")]
         kind: String,
+        /// The form of the answer: text, json or csv (json: jSON instead of the table; csv: the rows, a header and one row per line).
+        #[arg(long = "output", value_name = "OUTPUT", default_value = "text", action = clap::ArgAction::Set, value_parser = crate::output_rows())]
+        json: Out,
+        #[command(flatten)]
+        filter: Filter,
+    },
+    /// The saved queries: name, the --where expression, the listing it is for, who saved it and when.
+    ///
+    /// The store's `estm/queries.yaml`; every listing takes one by its
+    /// name (`--query NAME`). Read only. Exit 0; 3 the store does not hold.
+    #[command(after_long_help = "Examples:\n  aoex estm list queries\n  aoex estm list queries --output json")]
+    Queries {
         /// The form of the answer: text or json (json: jSON instead of the table).
         #[arg(long = "output", value_name = "OUTPUT", default_value = "text", action = clap::ArgAction::Set, value_parser = crate::output_json())]
         json: bool,
@@ -306,9 +335,11 @@ enum ListCmd {
         /// Only the rows of this node; empty = every node.
         #[arg(long, value_name = "NODE", default_value = "")]
         node: String,
-        /// The form of the answer: text or json (json: jSON instead of the table).
-        #[arg(long = "output", value_name = "OUTPUT", default_value = "text", action = clap::ArgAction::Set, value_parser = crate::output_json())]
-        json: bool,
+        /// The form of the answer: text, json or csv (json: jSON instead of the table; csv: the rows, a header and one row per line).
+        #[arg(long = "output", value_name = "OUTPUT", default_value = "text", action = clap::ArgAction::Set, value_parser = crate::output_rows())]
+        json: Out,
+        #[command(flatten)]
+        filter: Filter,
     },
 }
 
@@ -493,7 +524,59 @@ enum ShowCmd {
 }
 
 #[derive(Subcommand)]
+enum DeleteCmd {
+    /// A saved query, by its name: the listings' --query no longer finds it.
+    ///
+    /// Taken out of the store's `estm/queries.yaml` under the store's lock.
+    /// `--dry-run true`: what would be deleted. Exit 0; 3 no such query or
+    /// the store does not hold.
+    #[command(after_long_help = "Examples:\n  aoex estm delete query --name service-off-ao02\n  aoex estm delete query --name service-off-ao02 --dry-run true")]
+    Query {
+        /// The saved query's name.
+        #[arg(long, value_name = "NAME", required = true)]
+        name: String,
+        /// true = say what would be deleted, write nothing.
+        #[arg(long = "dry-run", value_name = "DRY_RUN", num_args = 0..=1, default_missing_value = "true", action = clap::ArgAction::Set, default_value_t = false)]
+        dry_run: bool,
+        /// The form of the answer: text or json (json: jSON instead of lines).
+        #[arg(long = "output", value_name = "OUTPUT", default_value = "text", action = clap::ArgAction::Set, value_parser = crate::output_json())]
+        json: bool,
+    },
+}
+
+#[derive(Subcommand)]
 enum SetCmd {
+    /// A query saved by name for every listing's --query: a --where expression, the listing it is for, a description.
+    ///
+    /// Kept in the store's `estm/queries.yaml` (the estate's, every node
+    /// sees it) under the store's lock; the same name again replaces it.
+    /// The expression is checked when it is saved: clauses
+    /// <field><op><value> joined by and / or (op = != ~ !~ > < >= <=).
+    /// `--dry-run true`: what would be saved. Exit 0; 3 the name, the
+    /// expression or the store does not hold.
+    #[command(
+        after_long_help = "Examples:\n  aoex estm set query --name service-off-ao02 --where 'class=service and node!=ao02' --command 'list vms'\n  aoex estm list vms --query service-off-ao02\n  aoex estm set query --name big --where 'memory_mib>=16384' --dry-run true"
+    )]
+    Query {
+        /// The query's name: letters, digits, -, _.
+        #[arg(long, value_name = "NAME", required = true)]
+        name: String,
+        /// The expression, as a listing's --where takes it.
+        #[arg(long = "where", value_name = "WHERE", required = true)]
+        expr: String,
+        /// The listing it is for (list vms, list containers, …); empty = any.
+        #[arg(long, value_name = "COMMAND", default_value = "")]
+        command: String,
+        /// What it finds, in words; empty = none.
+        #[arg(long, value_name = "DESCRIPTION", default_value = "")]
+        description: String,
+        /// true = say what would be saved, write nothing.
+        #[arg(long = "dry-run", value_name = "DRY_RUN", num_args = 0..=1, default_missing_value = "true", action = clap::ArgAction::Set, default_value_t = false)]
+        dry_run: bool,
+        /// The form of the answer: text or json (json: jSON instead of lines).
+        #[arg(long = "output", value_name = "OUTPUT", default_value = "text", action = clap::ArgAction::Set, value_parser = crate::output_json())]
+        json: bool,
+    },
     /// A row's owner, kept in estm's overlay: it wins over a collected owner label; empty takes it away.
     ///
     /// The row is named by its URI, or by its name when that is one row
@@ -547,6 +630,71 @@ enum SetCmd {
         #[arg(long = "output", value_name = "OUTPUT", default_value = "text", action = clap::ArgAction::Set, value_parser = crate::output_json())]
         json: bool,
     },
+}
+
+/// The form of a listing's answer.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum Out {
+    Text,
+    Json,
+    Csv,
+}
+
+/// `--output text|json|csv` of a listing.
+pub(crate) fn output_rows() -> impl clap::builder::TypedValueParser<Value = Out> {
+    clap::builder::TypedValueParser::map(clap::builder::PossibleValuesParser::new(["text", "json", "csv"]), |s: String| match s.as_str() {
+        "json" => Out::Json,
+        "csv" => Out::Csv,
+        _ => Out::Text,
+    })
+}
+
+/// THE FILTER of every listing: `--where` and a saved `--query`.
+#[derive(clap::Args, Clone, Default, Debug)]
+struct Filter {
+    /// Only the rows that hold this: clauses <field><op><value> joined by and / or (op = != ~ !~ > < >= <=; a=x|y one of); a field is a key of the row's JSON, labels.<name> a label; empty = every row.
+    #[arg(long = "where", value_name = "WHERE", default_value = "")]
+    expr: String,
+    /// Only the rows that hold this saved query (`aoex estm set query`); with --where both must hold; empty = none.
+    #[arg(long = "query", value_name = "QUERY", default_value = "")]
+    query: String,
+}
+
+impl Filter {
+    /// Keep the rows that hold the filter.
+    fn apply(&self, rows: &mut Vec<Value>) -> Result<(), Fail> {
+        let mut qs = Vec::new();
+        if !self.expr.trim().is_empty() {
+            qs.push(estm_lib::query::parse(&self.expr).map_err(|e| Fail(3, msg(1031, &[("value", &self.expr), ("reason", &e)])))?);
+        }
+        if !self.query.trim().is_empty() {
+            let roots = roots();
+            let settings = load_settings(&roots.home);
+            let store = Store::resolve(&roots, &settings).map_err(|e| Fail(3, msg(1001, &[("reason", &e)])))?;
+            let saved = store.queries().map_err(|e| Fail(3, msg(1001, &[("reason", &e)])))?;
+            let q = saved.queries.get(self.query.trim()).ok_or_else(|| {
+                Fail(3, msg(1032, &[("name", self.query.trim()), ("names", &saved.queries.keys().cloned().collect::<Vec<_>>().join(", "))]))
+            })?;
+            qs.push(estm_lib::query::parse(&q.expr).map_err(|e| Fail(3, msg(1031, &[("value", &q.expr), ("reason", &e)])))?);
+        }
+        rows.retain(|r| qs.iter().all(|q| q.matches(r)));
+        Ok(())
+    }
+}
+
+/// A listing's answer: the table, the JSON, or its rows as CSV.
+fn put(out: Out, v: &Value, text: &str) {
+    match out {
+        Out::Csv => {
+            let rows = ["vms", "containers", "workloads", "nodes", "platforms", "changes", "rows"]
+                .iter()
+                .find_map(|k| v[*k].as_array())
+                .cloned()
+                .unwrap_or_default();
+            print!("{}", estm_lib::query::to_csv(&rows, &["actions"]));
+        }
+        o => print(o == Out::Json, v, text),
+    }
 }
 
 /// A failure: its exit code and its catalog message.
@@ -888,6 +1036,8 @@ fn connection(p: &estm_lib::model::Platform, installed: &Option<Vec<String>>) ->
 fn run(cli: Cli) -> Result<ExitCode, Fail> {
     match cli.command {
         Top::List { cmd } => list(cmd),
+        Top::Set { cmd: SetCmd::Query { name, expr, command, description, dry_run, json } } => queries(Some((name, expr, command, description)), None, dry_run, json),
+        Top::Delete { cmd: DeleteCmd::Query { name, dry_run, json } } => queries(None, Some(name), dry_run, json),
         Top::Set { cmd } => set(cmd),
         Top::Show { cmd } => show(cmd),
         Top::Check {
@@ -1359,9 +1509,50 @@ fn show_history(row: &str, since: &str, j: bool) -> Result<ExitCode, Fail> {
     Ok(ExitCode::SUCCESS)
 }
 
+/// `set query` (Some(name, where, command, description)), `delete query` (Some(name)).
+fn queries(set: Option<(String, String, String, String)>, delete: Option<String>, dry_run: bool, j: bool) -> Result<ExitCode, Fail> {
+    let roots = roots();
+    let settings = load_settings(&roots.home);
+    let store = Store::resolve(&roots, &settings).map_err(|e| Fail(3, msg(1001, &[("reason", &e)])))?;
+    let name = set.as_ref().map(|s| s.0.clone()).or(delete.clone()).unwrap_or_default();
+    let name = name.trim().to_string();
+    if !estm_lib::query::name_ok(&name) {
+        return Err(Fail(3, msg(1034, &[("name", &name)])));
+    }
+    let _held = if dry_run { None } else { Some(store.hold().map_err(|e| Fail(3, msg(1001, &[("reason", &e)])))?) };
+    let mut all = store.queries().map_err(|e| Fail(3, msg(1001, &[("reason", &e)])))?;
+    let file = store.queries_file().display().to_string();
+    let (command, what) = match set {
+        Some((_, expr, command, description)) => {
+            estm_lib::query::parse(&expr).map_err(|e| Fail(3, msg(1031, &[("value", &expr), ("reason", &e)])))?;
+            let had = all.queries.contains_key(&name);
+            all.queries.insert(
+                name.clone(),
+                estm_lib::query::Saved { expr, command: command.trim().to_string(), description: description.trim().to_string(), by: estm_lib::account(), at: estm_lib::now() },
+            );
+            ("aoex estm set query", if had { "replaced" } else { "saved" })
+        }
+        None => {
+            if all.queries.remove(&name).is_none() {
+                return Err(Fail(3, msg(1032, &[("name", &name), ("names", &all.queries.keys().cloned().collect::<Vec<_>>().join(", "))])));
+            }
+            ("aoex estm delete query", "deleted")
+        }
+    };
+    if dry_run {
+        say(8120, &[("command", command), ("summary", &format!("query {name} would be {what} in {file}"))]);
+    } else {
+        store.save_queries(&all).map_err(|e| Fail(3, msg(1001, &[("reason", &e)])))?;
+        say(1033, &[("name", &name), ("what", what), ("file", &file)]);
+    }
+    print(j, &json!({ "name": name, "done": what, "dry_run": dry_run, "file": file, "query": all.queries.get(&name) }), "");
+    Ok(ExitCode::SUCCESS)
+}
+
 /// `set owner`, `set label`: one change of a row's overlay, under the store's lock.
 fn set(cmd: SetCmd) -> Result<ExitCode, Fail> {
     let (row, owner, labels, dry_run, j, command) = match cmd {
+        SetCmd::Query { .. } => unreachable!("answered by queries"),
         SetCmd::Owner { row, owner, dry_run, json } => (row, Some(owner), Vec::new(), dry_run, json, "aoex estm set owner"),
         SetCmd::Label { row, label, dry_run, json } => {
             let mut l = Vec::new();
@@ -1406,6 +1597,7 @@ fn list(cmd: ListCmd) -> Result<ExitCode, Fail> {
             platform,
             state,
             json: j,
+            filter,
         } => {
             check_class(&class)?;
             let c = ctx(true)?;
@@ -1419,6 +1611,7 @@ fn list(cmd: ListCmd) -> Result<ExitCode, Fail> {
                         || cell(r, "platform_name") == platform)
                     && (state.is_empty() || cell(r, "state") == state)
             });
+            filter.apply(&mut rows)?;
             let unreached: Vec<Value> = c
                 .inv
                 .platforms
@@ -1465,7 +1658,7 @@ fn list(cmd: ListCmd) -> Result<ExitCode, Fail> {
                     })
                     .collect::<Vec<_>>(),
             );
-            print(
+            put(
                 j,
                 &with(
                     json!({ "vms": rows, "unreached": unreached, "not_collected": c.not_collected }),
@@ -1481,6 +1674,7 @@ fn list(cmd: ListCmd) -> Result<ExitCode, Fail> {
             owner,
             state,
             json: j,
+            filter,
         } => {
             check_class(&class)?;
             let c = ctx(true)?;
@@ -1491,6 +1685,7 @@ fn list(cmd: ListCmd) -> Result<ExitCode, Fail> {
                     && owner_hit(&owner, &cell(r, "owner"))
                     && (state.is_empty() || cell(r, "state").eq_ignore_ascii_case(&state))
             });
+            filter.apply(&mut rows)?;
             let unreached: Vec<Value> = c
                 .inv
                 .platforms
@@ -1542,7 +1737,7 @@ fn list(cmd: ListCmd) -> Result<ExitCode, Fail> {
                     })
                     .collect::<Vec<_>>(),
             );
-            print(
+            put(
                 j,
                 &with(
                     json!({ "containers": rows, "unreached": unreached, "not_collected": c.not_collected }),
@@ -1552,11 +1747,12 @@ fn list(cmd: ListCmd) -> Result<ExitCode, Fail> {
             );
             Ok(ExitCode::SUCCESS)
         }
-        ListCmd::Workloads { text: words, json: j } => {
+        ListCmd::Workloads { text: words, json: j, filter } => {
             let c = ctx(true)?;
             let mut rows = vm_rows(&c);
             rows.extend(container_rows(&c));
             rows.retain(|r| found(r, &words));
+            filter.apply(&mut rows)?;
             for n in &c.not_collected {
                 say(1003, &[("node", n)]);
             }
@@ -1571,13 +1767,14 @@ fn list(cmd: ListCmd) -> Result<ExitCode, Fail> {
                     })
                     .collect::<Vec<_>>(),
             );
-            print(j, &with(json!({ "workloads": rows, "not_collected": c.not_collected }), c.freshness()), &text);
+            put(j, &with(json!({ "workloads": rows, "not_collected": c.not_collected }), c.freshness()), &text);
             Ok(ExitCode::SUCCESS)
         }
-        ListCmd::Capacity { node, json: j } => {
+        ListCmd::Capacity { node, json: j, filter } => {
             let c = ctx(true)?;
             let mut rows = estm_lib::capacity::rows(&c.inv);
             rows.retain(|r| node.is_empty() || r["node"] == node.as_str());
+            filter.apply(&mut rows)?;
             for r in rows.iter_mut() {
                 r["stale"] = json!(c.stale(&cell(r, "node")));
             }
@@ -1597,12 +1794,12 @@ fn list(cmd: ListCmd) -> Result<ExitCode, Fail> {
                     .collect::<Vec<_>>(),
             );
             let text = if rows.iter().any(|r| r["measured"] == false) { format!("{text}\n* a host of a platform a family reaches over its API (beyond the own nodes): free = what its running VMs are not given; nothing measured") } else { text };
-            print(j, &with(json!({ "nodes": rows, "not_collected": c.not_collected }), c.freshness()), &text);
+            put(j, &with(json!({ "nodes": rows, "not_collected": c.not_collected }), c.freshness()), &text);
             Ok(ExitCode::SUCCESS)
         }
-        ListCmd::Platforms { kind, json: j } => {
+        ListCmd::Platforms { kind, json: j, filter } => {
             let c = ctx(true)?;
-            let rows: Vec<Value> = c
+            let mut rows: Vec<Value> = c
                 .inv
                 .platforms
                 .iter()
@@ -1633,6 +1830,7 @@ fn list(cmd: ListCmd) -> Result<ExitCode, Fail> {
                     r
                 })
                 .collect();
+            filter.apply(&mut rows)?;
             for n in &c.not_collected {
                 say(1003, &[("node", n)]);
             }
@@ -1667,7 +1865,7 @@ fn list(cmd: ListCmd) -> Result<ExitCode, Fail> {
                     })
                     .collect::<Vec<_>>(),
             );
-            print(
+            put(
                 j,
                 &with(
                     json!({ "platforms": rows, "not_collected": c.not_collected }),
@@ -1677,22 +1875,33 @@ fn list(cmd: ListCmd) -> Result<ExitCode, Fail> {
             );
             Ok(ExitCode::SUCCESS)
         }
-        ListCmd::Changes { since, node, kind, json: j } => {
+        ListCmd::Queries { json: j } => {
+            let roots = roots();
+            let settings = load_settings(&roots.home);
+            let store = Store::resolve(&roots, &settings).map_err(|e| Fail(3, msg(1001, &[("reason", &e)])))?;
+            let all = store.queries().map_err(|e| Fail(3, msg(1001, &[("reason", &e)])))?;
+            let rows: Vec<Value> = all.queries.iter().map(|(n, q)| json!({ "name": n, "where": q.expr, "command": q.command, "description": q.description, "by": q.by, "at": q.at })).collect();
+            let text = table::table(&["NAME", "WHERE", "COMMAND", "DESCRIPTION", "BY", "AT"], &rows.iter().map(|r| ["name", "where", "command", "description", "by", "at"].iter().map(|k| cell(r, k)).collect()).collect::<Vec<_>>());
+            print(j, &json!({ "queries": rows }), &text);
+            Ok(ExitCode::SUCCESS)
+        }
+        ListCmd::Changes { since, node, kind, json: j, filter } => {
             if !kind.is_empty() && !["vm", "container", "platform", "node"].contains(&kind.as_str()) {
                 return Err(Fail(3, msg(1028, &[("value", &kind), ("reason", "--kind is vm, container, platform or node")])));
             }
             let (recs, from) = history_since(&since)?;
             let mut rows = estm_lib::history::change_rows(&recs);
             rows.retain(|r| (node.is_empty() || cell(r, "node") == node) && (kind.is_empty() || cell(r, "kind") == kind));
+            filter.apply(&mut rows)?;
             let count = |c: &str| rows.iter().filter(|r| r["change"] == c).count();
-            print(
+            put(
                 j,
                 &json!({ "since": from, "changes": rows, "appeared": count("appeared"), "vanished": count("vanished"), "changed": count("changed") }),
                 &changes_table(&rows, true),
             );
             Ok(ExitCode::SUCCESS)
         }
-        ListCmd::Coverage { kind, node, missing, json: j } => {
+        ListCmd::Coverage { kind, node, missing, json: j, filter } => {
             if !missing.is_empty() && !estm_lib::coverage::ASPECTS.contains(&missing.as_str()) {
                 return Err(Fail(3, msg(1025, &[("value", &missing)])));
             }
@@ -1710,6 +1919,7 @@ fn list(cmd: ListCmd) -> Result<ExitCode, Fail> {
             if !missing.is_empty() {
                 cov.retain(|r| r["missing"].as_array().is_some_and(|m| m.iter().any(|a| a == missing.as_str())));
             }
+            filter.apply(&mut cov)?;
             for r in cov.iter_mut() {
                 r["stale"] = json!(c.stale(&cell(r, "node")));
             }
@@ -1731,7 +1941,7 @@ fn list(cmd: ListCmd) -> Result<ExitCode, Fail> {
                     .collect::<Vec<_>>(),
             );
             let count = |a: &str| cov.iter().filter(|r| r[a]["state"] == "missing").count();
-            print(
+            put(
                 j,
                 &with(
                     json!({ "rows": cov, "findings": findings, "missing": { "backup": count("backup"), "monitoring": count("monitoring"), "certificate": count("certificate"), "owner": count("owner") }, "not_collected": c.not_collected }),
@@ -1745,6 +1955,7 @@ fn list(cmd: ListCmd) -> Result<ExitCode, Fail> {
             kind,
             node,
             json: j,
+            filter,
         } => {
             let c = ctx(true)?;
             let inst = |f: &str| actions::is_installed(&c.installed, f);
@@ -1759,6 +1970,7 @@ fn list(cmd: ListCmd) -> Result<ExitCode, Fail> {
                     RowKind::Container => k == "container",
                 }) && (node.is_empty() || cell(r, "node") == node)
             });
+            filter.apply(&mut rows)?;
             for r in rows.iter_mut() {
                 let k = cell(r, "kind");
                 r["actions"] = json!(actions::for_security(&c.installed, &k, r));
@@ -1794,7 +2006,7 @@ fn list(cmd: ListCmd) -> Result<ExitCode, Fail> {
                     })
                     .collect::<Vec<_>>(),
             );
-            print(
+            put(
                 j,
                 &with(
                     json!({ "rows": rows, "not_collected": c.not_collected }),
@@ -1893,7 +2105,7 @@ mod tests {
     fn the_catalog_has_every_message_the_command_emits() {
         for n in [
             1001, 1002, 1003, 1004, 1005, 1006, 1007, 1008, 1009, 1010, 1011, 1012, 1013, 1014,
-            1015, 1016, 1017, 1018, 1019, 1020, 1021, 1022, 1023, 1024, 1025, 1026, 1027, 1028, 1029, 1030, 8120, 8121, 8122,
+            1015, 1016, 1017, 1018, 1019, 1020, 1021, 1022, 1023, 1024, 1025, 1026, 1027, 1028, 1029, 1030, 1031, 1032, 1033, 1034, 8120, 8121, 8122,
         ] {
             assert!(!msg(n, &[]).contains("(no text)"), "ESTM{n}");
         }

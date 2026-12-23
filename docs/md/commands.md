@@ -69,6 +69,9 @@ The rule and the table: ao `docs/md/commands.md`, "The command groups".
 | `import` | `findings` | execute | disc's findings or a family's export into the store |
 | `show` | `history` | execute | one row's recorded changes |
 | `show` | `vm`, `container` | execute | one row with every field, its coverage and actions |
+| `set` | `query` | execute | a `--where` expression saved by name |
+| `list` | `queries` | execute | the saved queries |
+| `delete` | `query` | execute | a saved query by name |
 | `set` | `owner` | execute | a row's owner in estm's overlay |
 | `set` | `label` | execute | a row's labels (custom fields) in estm's overlay |
 | `set` | `policy` | govern | a parameter policy of a command |
@@ -78,7 +81,7 @@ The rule and the table: ao `docs/md/commands.md`, "The command groups".
 - `list` and `check` are reads: they change nothing.
 - `set owner` and `set label` write estm's overlay (`estm/overlay.yaml`), never the estate.
 - `collect node` and `import findings` write one file of the store each, `import registry` the estate's platform registry; each has its own dry run (`--dry-run`).
-- Every listing takes `--json`.
+- Every listing takes `--output text|json|csv`, `--where` and `--query` ([the filter](#the-filter-saved-queries-and-csv--every-listing)).
 - Exit: 0; 1 class findings (`check classes`); 2 usage; 3 the store, a file or a value does not hold.
 
 ## list vms
@@ -259,6 +262,39 @@ aoex estm show container --row ROW [--output json]
 - The table: one line per field, the labels, addresses, ports, disks, the overlay, each coverage aspect and the actions.
 - `--json`: the row with `coverage` and the freshness fields (`collected`, `interval_s`, `stale_after_s`).
 - The API around it: [`api.md`](api.md).
+
+## The filter, saved queries and CSV — every listing
+
+```sh
+aoex estm list vms --where 'class=service and node!=ao02'
+aoex estm list containers --where 'image~postgres or labels.tier=db' --output csv
+aoex estm set query --name service-off-ao02 --where 'class=service and node!=ao02' --command 'list vms'
+aoex estm list vms --query service-off-ao02
+```
+
+- Every listing (`list vms`, `containers`, `workloads`, `capacity`, `platforms`, `security`, `coverage`, `changes`) takes `--where`, `--query` and `--output text|json|csv`.
+- `--where`: clauses `<field><op><value>` joined by `and` and `or` (`and` binds closer); a value with spaces is quoted.
+- The operators: `=` (one of `a|b|c`), `!=` (none of them), `~` (contains), `!~` (does not contain), `>` `<` `>=` `<=` (as numbers where both are numbers, else as text); case aside.
+- A field is a key of the row's JSON (`class`, `node`, `state`, `cpus`, `memory_mib`, `image`, `owner`, `source`, …), `labels.<name>` a label, a dotted path a nested value (`backup.state` of `list coverage`); a list field holds when one of its items does (`ports~443`); a field the row has not is empty (`owner=` finds the rows without one).
+- An expression that does not read: ESTM1031E, exit 3.
+- `--query NAME`: a saved query; with `--where` both must hold; a name not saved: ESTM1032E, exit 3.
+- `--output csv`: the rows, a header and one row per line; a list's items joined by a space, a label `name=value`, a security cell its text; the row's actions left out.
+- The GUI's filter row is the same grammar where the window offers it.
+
+## set query · list queries · delete query
+
+```sh
+aoex estm set query --name NAME --where EXPR [--command 'list vms'] [--description TEXT] [--dry-run true] [--output json]
+aoex estm list queries [--output json]
+aoex estm delete query --name NAME [--dry-run true] [--output json]
+```
+
+- A query saved by name in the store's `estm/queries.yaml` — the estate's: every node and every account sees it — under the store's lock.
+- `set query`: the expression is checked when it is saved (ESTM1031E); the same name again replaces it; `--command` names the listing it is for, `--description` what it finds; ESTM1033I says it.
+- `--name`: letters, digits, `-`, `_` (at most 63); another name is refused (ESTM1034E).
+- `list queries`: name, expression, listing, description, who saved it and when.
+- `delete query`: a name not saved is refused (ESTM1032E).
+- `--dry-run true`: what would be saved or deleted; nothing written (ESTM8120I).
 
 ## set owner · set label
 

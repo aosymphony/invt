@@ -101,6 +101,18 @@ messages:
   1030:
     severity: I
     text: "{line}"
+  1031:
+    severity: E
+    text: "--where {value}: {reason}"
+  1032:
+    severity: E
+    text: "no saved query {name} (saved: {names}) — `aoex estm list queries` names them"
+  1033:
+    severity: I
+    text: "query {name} {what} → {file}"
+  1034:
+    severity: E
+    text: "--name {name}: a query's name is letters, digits, - and _ (at most 63)"
 
   # ── the shared policy command (ao-clap policy-lib; block 8000-8099 in
   # every family) ─────────────────────────────────────────────────
