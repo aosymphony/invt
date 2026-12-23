@@ -14,6 +14,7 @@ collected-age         single-fake  wf/collected-age.yaml
 coverage              single-fake  wf/coverage.yaml
 declared-rules        single       wf/declared-rules.yaml
 estate-store          single-fake  wf/estate-store.yaml
+hypervisor-collector  single-fake  wf/hypervisor-collector.yaml
 import-findings       single       wf/import-findings.yaml
 import-registry       single       wf/import-registry.yaml
 import-tabular        single       wf/import-tabular.yaml

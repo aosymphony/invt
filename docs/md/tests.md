@@ -13,10 +13,10 @@ The gate `check-command-tests` reads the same model; the rules are in [`command-
 
 | suite | where | tests |
 |---|---|---|
-| CLI scenarios | `specs/test/cli/scenarios.tab` | 19 cases in 19 scenario files |
+| CLI scenarios | `specs/test/cli/scenarios.tab` | 20 cases in 20 scenario files |
 | CLI scenarios, tier single | `specs/test/cli/scenarios.tab` | 6 |
-| CLI scenarios, tier single-fake | `specs/test/cli/scenarios.tab` | 13 |
-| unit tests | `#[test]` in the crates' `src/` | 85 |
+| CLI scenarios, tier single-fake | `specs/test/cli/scenarios.tab` | 14 |
+| unit tests | `#[test]` in the crates' `src/` | 87 |
 | integration tests | `#[test]` in the crates' `tests/` | 0 |
 
 ### Rust tests per crate
@@ -24,7 +24,7 @@ The gate `check-command-tests` reads the same model; the rules are in [`command-
 | crate | unit | integration | ignored |
 |---|---|---|---|
 | `aoex-estm` | 8 | 0 | 0 |
-| `estm-lib` | 77 | 0 | 0 |
+| `estm-lib` | 79 | 0 | 0 |
 
 ## 2. The commands and their tests
 
@@ -53,6 +53,7 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `collect node` | cli | `collected-age` | exit | estm list vms/security — each node's collection age against estm.collect.interval (default 5m): a collection 20 minutes old is stale after 15 (rows stale, ESTM1015W), fresh with the interval 10m |
 | `collect node` | cli | `coverage` | exit | estm list coverage — prot policy daily with source web01's URI makes it backed up, lab-anna missing backup with fix `aoex vvft backup vm` |
 | `collect node` | cli | `estate-store` | exit | estm collect node on n1 and n2 into one estate store, list vms from either shows both |
+| `collect node` | cli | `hypervisor-collector` | asserted | estm collect node with estm.collect.hypervisors reach — registry platforms proxmox://pve9 (reach n1) and proxmox://down (reach n1), vsphere://vc1 (reach n2): db01 read through the vvft stand-in (source collect:n1), host… |
 | `collect node` | cli | `kubernetes-collector` | asserted | estm collect node with estm.collect.kubernetes lab=…,down=… — kubernetes://lab connected with pods web-7d4 (class service, port 80/tcp) and coredns-1 (class infra) |
 | `collect node` | cli | `query-filter` | exit | estm list vms --where 'node=n2 and name~web' keeps web01 on n2 |
 | `collect node` | cli | `row-history` | asserted | estm list changes/show history — the first collection records every row as appeared (ESTM1026I) |
@@ -67,10 +68,11 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `collect node` | unit | `estm-lib` `libvirt_not_there_is_an_unreached_platform` | test | libvirt not there is an unreached platform |
 | `collect node` | unit | `estm-lib` `podman_rootless_and_rootful_through_the_sudoers_rule` | test | podman rootless and rootful through the sudoers rule |
 | `collect node` | unit | `estm-lib` `podman_refused_is_said_and_off_is_not_read` | test | podman refused is said and off is not read |
-| `collect node` | unit | 12 more in `estm-lib` | test | |
+| `collect node` | unit | 14 more in `estm-lib` | test | |
 | `collect node` | integration | `change-events` | asserted | estm collect node raises change events through ntfr — first collection silent |
 | `collect node` | integration | `coverage` | exit | estm list coverage — prot policy daily with source web01's URI makes it backed up, lab-anna missing backup with fix `aoex vvft backup vm` |
 | `collect node` | integration | `estate-store` | exit | estm collect node on n1 and n2 into one estate store, list vms from either shows both |
+| `collect node` | integration | `hypervisor-collector` | asserted | estm collect node with estm.collect.hypervisors reach — registry platforms proxmox://pve9 (reach n1) and proxmox://down (reach n1), vsphere://vc1 (reach n2): db01 read through the vvft stand-in (source collect:n1), host… |
 | `collect node` | integration | `kubernetes-collector` | asserted | estm collect node with estm.collect.kubernetes lab=…,down=… — kubernetes://lab connected with pods web-7d4 (class service, port 80/tcp) and coredns-1 (class infra) |
 | `collect node` | integration | `query-filter` | exit | estm list vms --where 'node=n2 and name~web' keeps web01 on n2 |
 | `collect node` | integration | `row-history` | asserted | estm list changes/show history — the first collection records every row as appeared (ESTM1026I) |
@@ -99,11 +101,13 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `import registry` | unit | `estm-lib` `an_old_registry_is_read_as_it_stands_and_imported_once` | test | an old registry is read as it stands and imported once |
 | `import registry` | unit | `estm-lib` `a_vcft_registry_holds_engines_and_a_missing_file_is_said` | test | a vcft registry holds engines and a missing file is said |
 | `import registry` | integration | `import-registry` | asserted | estm import registry --from vvft/vcft + list platforms — the old registries read as they stand until imported |
+| `list capacity` | cli | `hypervisor-collector` | asserted | estm collect node with estm.collect.hypervisors reach — registry platforms proxmox://pve9 (reach n1) and proxmox://down (reach n1), vsphere://vc1 (reach n2): db01 read through the vvft stand-in (source collect:n1), host… |
 | `list capacity` | cli | `kubernetes-collector` | asserted | estm collect node with estm.collect.kubernetes lab=…,down=… — kubernetes://lab connected with pods web-7d4 (class service, port 80/tcp) and coredns-1 (class infra) |
 | `list capacity` | cli | `query-filter` | asserted | estm list vms --where 'node=n2 and name~web' keeps web01 on n2 |
 | `list capacity` | cli | `search-and-capacity` | asserted | estm list workloads/capacity — a VM and a container found by the words of one text, no row for words nothing has |
 | `list capacity` | unit | `estm-lib` `what_is_free_is_read_per_node_over_vms_and_containers` | test | what is free is read per node over vms and containers |
 | `list capacity` | unit | `estm-lib` `the_hosts_beyond_the_own_nodes_say_what_their_vms_are_not_given` | test | the hosts beyond the own nodes say what their vms are not given |
+| `list capacity` | integration | `hypervisor-collector` | asserted | estm collect node with estm.collect.hypervisors reach — registry platforms proxmox://pve9 (reach n1) and proxmox://down (reach n1), vsphere://vc1 (reach n2): db01 read through the vvft stand-in (source collect:n1), host… |
 | `list capacity` | integration | `kubernetes-collector` | asserted | estm collect node with estm.collect.kubernetes lab=…,down=… — kubernetes://lab connected with pods web-7d4 (class service, port 80/tcp) and coredns-1 (class infra) |
 | `list capacity` | integration | `query-filter` | asserted | estm list vms --where 'node=n2 and name~web' keeps web01 on n2 |
 | `list changes` | cli | `change-events` | asserted | estm collect node raises change events through ntfr — first collection silent |
@@ -130,6 +134,7 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `list coverage` | integration | `coverage` | asserted | estm list coverage — prot policy daily with source web01's URI makes it backed up, lab-anna missing backup with fix `aoex vvft backup vm` |
 | `list platforms` | cli | `collect-node` | asserted | estm collect node + list vms/containers/platforms — the node's libvirt and Podman (rootful through the read-only sudo rule) read by stand-ins, only reads called |
 | `list platforms` | cli | `estate-store` | asserted | estm collect node on n1 and n2 into one estate store, list vms from either shows both |
+| `list platforms` | cli | `hypervisor-collector` | asserted | estm collect node with estm.collect.hypervisors reach — registry platforms proxmox://pve9 (reach n1) and proxmox://down (reach n1), vsphere://vc1 (reach n2): db01 read through the vvft stand-in (source collect:n1), host… |
 | `list platforms` | cli | `import-findings` | asserted | estm import findings + list platforms/vms/containers — disc findings (vCenter, Docker host) and a vvft export imported |
 | `list platforms` | cli | `import-registry` | asserted | estm import registry --from vvft/vcft + list platforms — the old registries read as they stand until imported |
 | `list platforms` | cli | `import-tabular` | asserted | estm import findings --format csv/netbox — cmdb.csv with --columns gives erp01, "erp02, standby" (quoted) and container mq, cost-centre as a label, addresses read |
@@ -142,6 +147,7 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `list platforms` | unit | `estm-lib` `the_families_old_registries_are_read_as_they_stand_until_imported` | test | the families old registries are read as they stand until imported |
 | `list platforms` | unit | 1 more in `estm-lib` | test | |
 | `list platforms` | integration | `estate-store` | asserted | estm collect node on n1 and n2 into one estate store, list vms from either shows both |
+| `list platforms` | integration | `hypervisor-collector` | asserted | estm collect node with estm.collect.hypervisors reach — registry platforms proxmox://pve9 (reach n1) and proxmox://down (reach n1), vsphere://vc1 (reach n2): db01 read through the vvft stand-in (source collect:n1), host… |
 | `list platforms` | integration | `import-findings` | asserted | estm import findings + list platforms/vms/containers — disc findings (vCenter, Docker host) and a vvft export imported |
 | `list platforms` | integration | `import-registry` | asserted | estm import registry --from vvft/vcft + list platforms — the old registries read as they stand until imported |
 | `list platforms` | integration | `import-tabular` | asserted | estm import findings --format csv/netbox — cmdb.csv with --columns gives erp01, "erp02, standby" (quoted) and container mq, cost-centre as a label, addresses read |
@@ -164,6 +170,7 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `list vms` | cli | `collect-node` | asserted | estm collect node + list vms/containers/platforms — the node's libvirt and Podman (rootful through the read-only sudo rule) read by stand-ins, only reads called |
 | `list vms` | cli | `collected-age` | asserted | estm list vms/security — each node's collection age against estm.collect.interval (default 5m): a collection 20 minutes old is stale after 15 (rows stale, ESTM1015W), fresh with the interval 10m |
 | `list vms` | cli | `estate-store` | asserted | estm collect node on n1 and n2 into one estate store, list vms from either shows both |
+| `list vms` | cli | `hypervisor-collector` | asserted | estm collect node with estm.collect.hypervisors reach — registry platforms proxmox://pve9 (reach n1) and proxmox://down (reach n1), vsphere://vc1 (reach n2): db01 read through the vvft stand-in (source collect:n1), host… |
 | `list vms` | cli | `import-findings` | asserted | estm import findings + list platforms/vms/containers — disc findings (vCenter, Docker host) and a vvft export imported |
 | `list vms` | cli | `import-tabular` | asserted | estm import findings --format csv/netbox — cmdb.csv with --columns gives erp01, "erp02, standby" (quoted) and container mq, cost-centre as a label, addresses read |
 | `list vms` | cli | `query-filter` | asserted | estm list vms --where 'node=n2 and name~web' keeps web01 on n2 |
@@ -176,6 +183,7 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `list vms` | unit | `estm-lib` `the_lab_and_its_owner` | test | the lab and its owner |
 | `list vms` | unit | 7 more in `estm-lib` | test | |
 | `list vms` | integration | `estate-store` | asserted | estm collect node on n1 and n2 into one estate store, list vms from either shows both |
+| `list vms` | integration | `hypervisor-collector` | asserted | estm collect node with estm.collect.hypervisors reach — registry platforms proxmox://pve9 (reach n1) and proxmox://down (reach n1), vsphere://vc1 (reach n2): db01 read through the vvft stand-in (source collect:n1), host… |
 | `list vms` | integration | `import-findings` | asserted | estm import findings + list platforms/vms/containers — disc findings (vCenter, Docker host) and a vvft export imported |
 | `list vms` | integration | `import-tabular` | asserted | estm import findings --format csv/netbox — cmdb.csv with --columns gives erp01, "erp02, standby" (quoted) and container mq, cost-centre as a label, addresses read |
 | `list vms` | integration | `query-filter` | asserted | estm list vms --where 'node=n2 and name~web' keeps web01 on n2 |
