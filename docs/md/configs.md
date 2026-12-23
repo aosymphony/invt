@@ -12,6 +12,7 @@ topic: configs
 | Setting | Environment | Default | What |
 |---|---|---|---|
 | `estm.estate.store` | `AO_ESTM_ESTATE_STORE` | empty | the estate store's directory — vvft's and vcft's too; empty = the estate's store (`AO_ESTATE_STORE`, else this node's note `$AO_DATA/estm/estate-store`, else `$AO_DATA/cephfs/estate` where it is there), else this node alone; `none` = this node alone |
+| `estm.history.keep` | `AO_ESTM_HISTORY_KEEP` | `90d` | how long the history of the rows is kept (`list changes`, `show history`); a source's older records are deleted when it writes its next one |
 
 ## The collectors
 

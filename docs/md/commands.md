@@ -61,11 +61,13 @@ The rule and the table: ao `docs/md/commands.md`, "The command groups".
 | `list` | `vms` | execute | the estate's VMs with class, owner, placement and actions |
 | `list` | `containers` | execute | the estate's containers with class, owner, ports and actions |
 | `list` | `platforms` | execute | the hypervisors and engines, how each is connected or what it needs |
+| `list` | `changes` | execute | what changed since a time: rows appeared, vanished, changed, from which source |
 | `list` | `coverage` | execute | is every row backed up, watched, certified and owned — each gap with its fix |
 | `list` | `security` | execute | the security state of every node, VM and container |
 | `check` | `classes` | execute | every VM and container held to its class's rules |
 | `collect` | `node` | execute | this node's collectors into the store |
 | `import` | `findings` | execute | disc's findings or a family's export into the store |
+| `show` | `history` | execute | one row's recorded changes |
 | `show` | `vm`, `container` | execute | one row with every field, its coverage and actions |
 | `set` | `owner` | execute | a row's owner in estm's overlay |
 | `set` | `label` | execute | a row's labels (custom fields) in estm's overlay |
@@ -153,6 +155,18 @@ aoex estm list coverage [--kind all|vm|container] [--node N] [--missing backup|m
 - Read as this node's prot, moni and cert keep them; read only.
 - `--json`: `{rows: [{kind, uri, name, node, class, owner, backup, monitoring, certificate, owner, missing, stale}], findings: [{target, kind, node, aspect, finding, fix}], missing: {backup, monitoring, certificate, owner}, not_collected, collected, interval_s, stale_after_s}`.
 
+## list changes
+
+```sh
+aoex estm list changes [--since 24h] [--node N] [--kind vm|container|platform|node] [--output json]
+```
+
+- What changed in the estate since a time: rows that appeared, vanished or changed, with the fields and their values before and after, when and from which source.
+- Read from the history every collection and import keeps of its differences against the part it replaces ([`inventory.md`](inventory.md#the-history)).
+- `--since` (default `24h`): a time (`2026-12-23T10:00:00Z`, `2026-12-23`) or a duration back (`90m`, `2h`, `7d`); another value is refused (ESTM1028E, exit 3), so is another `--kind`.
+- A node's row (`kind node`) is its security state: sudo, who has NOPASSWD ALL, the listening ports, the firewall and what it opens.
+- `--json`: `{since, changes: [{at, source, by, kind, row, name, node, change, fields: {<field>: {from, to}}}], appeared, vanished, changed}`.
+
 ## list security
 
 ```sh
@@ -220,6 +234,17 @@ aoex estm import registry --from vvft|vcft [--file FILE] [--dry-run] [--json]
 - `--dry-run`: what would be added; nothing written, no lock taken (ESTM8120I).
 - `--json`: `{family, file, registry, dry_run, found, added, kept, differ, imported_before}`.
 - The node migration: [`inventory.md`](inventory.md#the-families-old-registries).
+
+## show history
+
+```sh
+aoex estm show history --row ROW [--since SINCE] [--output json]
+```
+
+- One row's timeline: every recorded change — appeared, vanished, the fields that changed — oldest first, with when and the source.
+- `--row` (must): its URI or its name; a row that vanished is found too; a name of several rows says their URIs (ESTM1029W) and lists them all.
+- `--since`: as `list changes`; empty = everything kept (estm.history.keep, 90d).
+- `--json`: `{row, since, changes: [...]}` as `list changes` has them.
 
 ## show vm · show container
 

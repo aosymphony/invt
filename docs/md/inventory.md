@@ -41,12 +41,23 @@ topic: inventory
 | `estm/collected/<node>.yaml` | one node's collection: platforms, VMs, containers, capacity, security state | `collect node` on that node — each node its own file |
 | `estm/imports/<name>.yaml` | one import | `import findings` |
 | `estm/platforms.yaml` | THE ESTATE'S PLATFORM REGISTRY: the VM platforms (kind `vm`) and the container engines (kind `container`), and which families' old registries were imported (`imported`) | vvft and vcft through estm's library (`estm-lib`, module `registry`), `import registry` |
+| `estm/history/<source>/<time>.yaml` | THE HISTORY: one record per write of a source (`collect-<node>`, `import-<name>`) that changed something — its changes with their fields before and after | `collect node`, `import findings` |
 | `estm/overlay.yaml` | THE OVERLAY: the owner and labels operators set on rows, by row URI, each with who and when | `set owner`, `set label` (under the store's lock) |
 | `estm/platforms.yaml.lock` | held for one change of the registry (`flock`) — by vvft and vcft alike, on every node | the writer |
 | `nodes/<node>.yaml` (in the estate store) | the estate's nodes: name, the address its GUI daemon answers its peers at, its libvirt (`system`: a VM platform by itself) | `aoex vvft add node` through estm's library (module `estate`) |
 
 - Every write is a whole file renamed into place: a reader never sees half a file, two nodes never write the same one.
 - Read beside it until imported, never written by estm: the registries the families kept before — vvft's `vvft/platforms.yaml`, vcft's `vcft/platforms.yaml` (a single node's under `$AO_HOME`: `vvft.platforms.file`, `vcft.engines.file`).
+
+## The history
+
+- Every collection and every import is compared with the part it replaces before it is written; its differences are one record in `estm/history/<source>/`.
+- A change: a row appeared, vanished or changed; a changed row names its fields with their values before and after.
+- The fields compared: a VM's state, node, platform, CPUs, memory, disks, labels, addresses, uuid; a container's state, node, platform, image, ports, pod, labels, id; a platform's state, reason, name, node, cluster, labels, kind, type; a node's security state (sudo, NOPASSWD ALL, listening ports, firewall, what it opens).
+- When a row was seen (`seen`) is no change; a write without a change writes no record.
+- Records older than `estm.history.keep` (default 90d) are deleted when their source writes its next one.
+- A record that cannot be written is said (ESTM1027W); the collection or import itself stands.
+- Read by `aoex estm list changes` and `show history`.
 
 ## The overlay
 
