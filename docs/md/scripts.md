@@ -43,6 +43,8 @@ aoex sdlc run example --family estm --name estate-tables
 ## The stand-ins of the scenarios
 
 - `specs/test/cli/fixtures/standins/` — `virsh`, `podman`, `sudo`, `ss`, `firewall-cmd` answering the collectors' read-only calls from `fixtures/estate/` and logging every call; a call that is not a read is refused.
+- `standins/kubectl` — the Kubernetes API reads (`get nodes|pods -o json`) answered from `fixtures/estate/kubernetes/`; a kubeconfig named `*down*` does not connect; anything but `get` is refused.
+<<<<<<< HEAD
 
 ## The recorded runs
 
@@ -51,3 +53,6 @@ aoex sdlc run example --family estm --name estate-tables
 | Script | What it records |
 |---|---|
 | `scripts/kubernetes-recorded-run.sh <name> <viewer-kubeconfig> [<out dir>]` | the Kubernetes collector against a real cluster: `kubectl get nodes`, `get pods`, `collect node`, the platforms, containers and capacity it lists |
+=======
+- `standins/ntfr-standin` — the notifier (named by `AO_NOTIFY_BIN`): every notice one line in `$ESTM_NOTIFY_LOG`, answered as delivered to `log`.
+>>>>>>> v1190-estm-rules
