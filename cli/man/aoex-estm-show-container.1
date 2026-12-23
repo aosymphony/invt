@@ -1,0 +1,35 @@
+.ie \n(.g .ds Aq \(aq
+.el .ds Aq '
+.TH aoex-estm-show-container 1  "aoex-estm-show-container " 
+.SH NAME
+aoex\-estm\-show\-container \- One container with every field: engine, node, image, state, ports, pod, labels, class, owner, overlay, coverage, actions
+.SH SYNOPSIS
+\fBaoex\-estm\-show\-container\fR <\fB\-\-row\fR> [\fB\-\-output\fR] [\fB\-h\fR|\fB\-\-help\fR] 
+.SH DESCRIPTION
+One container with every field: engine, node, image, state, ports, pod, labels, class, owner, overlay, coverage, actions.
+.PP
+The row as `list containers \-\-output json` has it, and its coverage (`list coverage`): named by its URI, or by its name when that is one container only. Read only. Exit 0; 3 the row or the store does not hold.
+.SH OPTIONS
+.TP
+\fB\-\-row\fR \fI<ROW>\fR
+The container: its URI, or its name when that is one container only
+.TP
+\fB\-\-output\fR \fI<OUTPUT>\fR [default: text]
+The form of the answer: text or json (json: jSON instead of lines)
+.br
+
+.br
+\fIPossible values:\fR
+.RS 14
+.IP \(bu 2
+text
+.IP \(bu 2
+json
+.RE
+.TP
+\fB\-h\fR, \fB\-\-help\fR
+Print help (see a summary with \*(Aq\-h\*(Aq)
+.SH EXTRA
+Examples:
+  aoex estm show container \-\-row ceph\-mon\-ao02
+  aoex estm show container \-\-row podman+node://ao02/system/ceph\-mon\-ao02 \-\-output json

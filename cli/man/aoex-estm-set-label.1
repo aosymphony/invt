@@ -1,0 +1,52 @@
+.ie \n(.g .ds Aq \(aq
+.el .ds Aq '
+.TH aoex-estm-set-label 1  "aoex-estm-set-label " 
+.SH NAME
+aoex\-estm\-set\-label \- A row\*(Aqs labels (custom fields) name=value, kept in estm\*(Aqs overlay: they win over collected labels; name= takes one away
+.SH SYNOPSIS
+\fBaoex\-estm\-set\-label\fR <\fB\-\-row\fR> <\fB\-\-label\fR> [\fB\-\-dry\-run\fR] [\fB\-\-output\fR] [\fB\-h\fR|\fB\-\-help\fR] 
+.SH DESCRIPTION
+A row\*(Aqs labels (custom fields) name=value, kept in estm\*(Aqs overlay: they win over collected labels; name= takes one away.
+.PP
+Each `\-\-label name=value` is set on the row in the store\*(Aqs `estm/overlay.yaml`; `name=` (empty value) takes the overlay\*(Aqs label away and the collected one, if any, shows again. A label `class=`, `lab=` or `service=` set here counts for the classes and their checks like a collected one. The estate itself is never changed. `\-\-dry\-run true`: what it would set. Exit 0; 3 the row, a label or the store does not hold.
+.SH OPTIONS
+.TP
+\fB\-\-row\fR \fI<ROW>\fR
+The row: its URI, or its name when that is one row only
+.TP
+\fB\-\-label\fR \fI<LABEL>\fR
+A label name=value; name= takes it away; one or more
+.TP
+\fB\-\-dry\-run\fR [\fI<DRY_RUN>\fR] [default: false]
+true = say what would be set, write nothing
+.br
+
+.br
+\fIPossible values:\fR
+.RS 14
+.IP \(bu 2
+true
+.IP \(bu 2
+false
+.RE
+.TP
+\fB\-\-output\fR \fI<OUTPUT>\fR [default: text]
+The form of the answer: text or json (json: jSON instead of lines)
+.br
+
+.br
+\fIPossible values:\fR
+.RS 14
+.IP \(bu 2
+text
+.IP \(bu 2
+json
+.RE
+.TP
+\fB\-h\fR, \fB\-\-help\fR
+Print help (see a summary with \*(Aq\-h\*(Aq)
+.SH EXTRA
+Examples:
+  aoex estm set label \-\-row web01 \-\-label cost\-centre=c42
+  aoex estm set label \-\-row web01 \-\-label class=service \-\-label service=shop
+  aoex estm set label \-\-row web01 \-\-label cost\-centre=
