@@ -66,6 +66,7 @@ The rule and the table: ao `docs/md/commands.md`, "The command groups".
 | `check` | `classes` | execute | every VM and container held to its class's rules |
 | `collect` | `node` | execute | this node's collectors into the store |
 | `import` | `findings` | execute | disc's findings or a family's export into the store |
+| `show` | `vm`, `container` | execute | one row with every field, its coverage and actions |
 | `set` | `owner` | execute | a row's owner in estm's overlay |
 | `set` | `label` | execute | a row's labels (custom fields) in estm's overlay |
 | `set` | `policy` | govern | a parameter policy of a command |
@@ -215,6 +216,19 @@ aoex estm import registry --from vvft|vcft [--file FILE] [--dry-run] [--json]
 - `--dry-run`: what would be added; nothing written, no lock taken (ESTM8120I).
 - `--json`: `{family, file, registry, dry_run, found, added, kept, differ, imported_before}`.
 - The node migration: [`inventory.md`](inventory.md#the-families-old-registries).
+
+## show vm · show container
+
+```sh
+aoex estm show vm --row ROW [--output json]
+aoex estm show container --row ROW [--output json]
+```
+
+- One row with every field, as `list vms` or `list containers` has it, and its `coverage` (`list coverage`'s cells).
+- `--row` (must): the row's URI, or its name when that is one row of the kind only; a name of several rows is refused with their URIs, an unknown row too (ESTM1023E, exit 3).
+- The table: one line per field, the labels, addresses, ports, disks, the overlay, each coverage aspect and the actions.
+- `--json`: the row with `coverage` and the freshness fields (`collected`, `interval_s`, `stale_after_s`).
+- The API around it: [`api.md`](api.md).
 
 ## set owner · set label
 

@@ -1,0 +1,48 @@
+# AO workflow — scenario: show-row
+#
+# ONE ROW WITH EVERY FIELD: `show vm` and `show container` answer the row as
+# the listing has it, with its coverage; a row is named by its URI or by a
+# name only one row has; a name of two rows is refused with their URIs.
+name: show-row
+description: |-
+  Scenario: estm show vm|container — web01 by its URI with labels, disks, coverage (owner missing) and actions; a container by its name; web01 by name alone on two nodes refused (ESTM1023E, exit 3); an unknown row refused.
+runner: shell
+variables:
+  WORK: ''      # the scratch for the captures. Required.
+  FIXTURES: ''  # the committed fixtures (standins/, estate/). Required.
+sandbox:
+  env:
+    WORK: $CASE_TMP/work
+    AO_HOME: $CASE_TMP/appl
+    AO_DATA: $CASE_TMP/data
+    AO_NODE: n1
+    AO_ESTM_ESTATE_STORE: $CASE_TMP/estate-store
+    ESTM_FIX: $CASE_TMP/estate
+    AO_ESTM_SUDOERS: $CASE_TMP/estate/sudoers
+tier: single-fake
+audience: quick
+kinds: [cli, integration]
+tasks:
+- name: one-row
+  command: >-
+    set -e; mkdir -p "${WORK}" "$ESTM_FIX" "$AO_ESTM_ESTATE_STORE"; cp -r "${FIXTURES}/estate/." "$ESTM_FIX/"; export PATH="${FIXTURES}/standins:$PATH";
+    aoex estm collect node 2> /dev/null; AO_NODE=n2 aoex estm collect node 2> /dev/null;
+    aoex estm show vm --row libvirt+node://n1/system/web01 --output json > "${WORK}/v.json" 2> /dev/null;
+    python3 -c 'import json,sys; r=json.load(open(sys.argv[1]));
+    assert (r["kind"], r["name"], r["node"]) == ("vm", "web01", "n1"), r;
+    assert r["disks"] and r["actions"] and set(r["coverage"]) >= {"backup", "monitoring", "certificate", "owner", "missing"}, r;
+    assert "collected" in r' "${WORK}/v.json";
+    aoex estm show vm --row libvirt+node://n1/system/web01 > "${WORK}/v.txt" 2> /dev/null; grep -q '^NODE  *n1$' "${WORK}/v.txt"; grep -q '^COVERAGE owner' "${WORK}/v.txt";
+    aoex estm list containers --node n1 --output json > "${WORK}/c.json" 2> /dev/null;
+    C=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["containers"][0]["uri"])' "${WORK}/c.json");
+    aoex estm show container --row "$C" --output json > "${WORK}/one.json" 2> /dev/null;
+    python3 -c 'import json,sys; r=json.load(open(sys.argv[1])); assert r["kind"] == "container" and r["uri"] == sys.argv[2], r' "${WORK}/one.json" "$C"
+- name: refused
+  depends_on: [one-row]
+  command: >-
+    set -e; export PATH="${FIXTURES}/standins:$PATH";
+    rc=0; aoex estm show vm --row web01 2> "${WORK}/e" || rc=$?; test "$rc" -eq 3; grep -q '^ESTM1023E --row web01: "web01" names 2 rows' "${WORK}/e";
+    rc=0; aoex estm show container --row nothing-is-called-this 2> "${WORK}/e2" || rc=$?; test "$rc" -eq 3; grep -q '^ESTM1023E --row nothing-is-called-this: no container' "${WORK}/e2"
+edges:
+- from: one-row
+  to: refused
