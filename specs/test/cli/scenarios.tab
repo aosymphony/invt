@@ -6,13 +6,23 @@
 # Columns:  NAME  TIER  SCRIPT-OR-WORKFLOW [KEY=VALUE…]
 # TIER ∈ single | journey | subcommand, + `-fake` when the scenario runs
 # against a stand-in rather than the real component.
-actions-needs        single       wf/actions-needs.yaml
-check-classes        single       wf/check-classes.yaml
-collect-node         single-fake  wf/collect-node.yaml
-collected-age        single-fake  wf/collected-age.yaml
-estate-store         single-fake  wf/estate-store.yaml
-import-findings      single       wf/import-findings.yaml
-import-registry      single       wf/import-registry.yaml
-search-and-capacity  single-fake  wf/search-and-capacity.yaml
-security-table       single-fake  wf/security-table.yaml
-sudoers-helper       single-fake  wf/sudoers-helper.yaml
+actions-needs         single       wf/actions-needs.yaml
+change-events         single-fake  wf/change-events.yaml
+check-classes         single       wf/check-classes.yaml
+collect-node          single-fake  wf/collect-node.yaml
+collected-age         single-fake  wf/collected-age.yaml
+coverage              single-fake  wf/coverage.yaml
+declared-rules        single       wf/declared-rules.yaml
+estate-store          single-fake  wf/estate-store.yaml
+hypervisor-collector  single-fake  wf/hypervisor-collector.yaml
+import-findings       single       wf/import-findings.yaml
+import-registry       single       wf/import-registry.yaml
+import-tabular        single       wf/import-tabular.yaml
+kubernetes-collector  single-fake  wf/kubernetes-collector.yaml
+query-filter          single-fake  wf/query-filter.yaml
+row-history           single-fake  wf/row-history.yaml
+search-and-capacity   single-fake  wf/search-and-capacity.yaml
+security-table        single-fake  wf/security-table.yaml
+set-overlay           single-fake  wf/set-overlay.yaml
+show-row              single-fake  wf/show-row.yaml
+sudoers-helper        single-fake  wf/sudoers-helper.yaml
