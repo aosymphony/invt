@@ -43,9 +43,9 @@ aoex sdlc run example --family estm --name estate-tables
 ## The stand-ins of the scenarios
 
 - `specs/test/cli/fixtures/standins/` — `virsh`, `podman`, `sudo`, `ss`, `firewall-cmd` answering the collectors' read-only calls from `fixtures/estate/` and logging every call; a call that is not a read is refused.
-- `standins/vvft-standin` — vvft's reads (`list vms|hosts --platform <uri> --output json`) answered from `fixtures/estate/vvft/`; a platform whose host is `down` is not reached; anything but `list` is refused.
+- `standins/ntfr-standin` — the notifier (named by `AO_NOTIFY_BIN`): every notice one line in `$ESTM_NOTIFY_LOG`, answered as delivered to `log`.
 - `standins/kubectl` — the Kubernetes API reads (`get nodes|pods -o json`) answered from `fixtures/estate/kubernetes/`; a kubeconfig named `*down*` does not connect; anything but `get` is refused.
-<<<<<<< HEAD
+- `standins/vvft-standin` — vvft's reads (`list vms|hosts --platform <uri> --output json`) answered from `fixtures/estate/vvft/`; a platform whose host is `down` is not reached; anything but `list` is refused.
 
 ## The recorded runs
 
@@ -54,10 +54,4 @@ aoex sdlc run example --family estm --name estate-tables
 | Script | What it records |
 |---|---|
 | `scripts/kubernetes-recorded-run.sh <name> <viewer-kubeconfig> [<out dir>]` | the Kubernetes collector against a real cluster: `kubectl get nodes`, `get pods`, `collect node`, the platforms, containers and capacity it lists |
-<<<<<<< HEAD
 | `scripts/hypervisor-recorded-run.sh <platform uri> [<out dir>]` | the hypervisor collector against a real Proxmox VE, vSphere or Nutanix registered in the estate: vvft's `list vms` and `list hosts`, `collect node` with a copy of the registry row, the platforms, VMs and capacity it lists |
-=======
-=======
-- `standins/ntfr-standin` — the notifier (named by `AO_NOTIFY_BIN`): every notice one line in `$ESTM_NOTIFY_LOG`, answered as delivered to `log`.
->>>>>>> v1190-estm-rules
->>>>>>> v1190-estm-k8s
