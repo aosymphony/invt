@@ -68,7 +68,7 @@ tasks:
     rc=0; aoex estm import findings --file "${FIXTURES}/disc-dc1.json" --name 'a b' 2> "${WORK}/e2" || rc=$?; test "$rc" -eq 3; grep -q '^ESTM1013E --name a b: ' "${WORK}/e2";
     echo 'vms: 7' > "${WORK}/bad.yaml";
     rc=0; aoex estm import findings --file "${WORK}/bad.yaml" --format estm 2> "${WORK}/e3" || rc=$?; test "$rc" -eq 3; grep -q '^ESTM1008E --format estm: not an inventory' "${WORK}/e3";
-    rc=0; aoex estm import findings --file "${WORK}/bad.yaml" --format csv 2> "${WORK}/e4" || rc=$?; test "$rc" -eq 2;
+    rc=0; aoex estm import findings --file "${WORK}/bad.yaml" --format xlsx 2> "${WORK}/e4" || rc=$?; test "$rc" -eq 2;
     test ! -e "$AO_DATA/estm/imports/bad.yaml"
 edges:
 - from: import-disc
