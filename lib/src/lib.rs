@@ -9,6 +9,8 @@
 //! - [`estate`]: the estate's nodes (`nodes/<node>.yaml`).
 //! - [`collect`]: the read-only collectors of a node — libvirt (virsh),
 //!   Podman (rootless and rootful), the node's security state.
+//! - [`coverage`]: is every row backed up (prot), watched (moni),
+//!   certified (cert) and owned — each gap with the command that closes it.
 //! - [`import`]: disc findings and the families' exports into the store.
 //! - [`classes`]: a row's class (lab, test, service, infra) and the checks.
 //! - [`actions`]: what the installed families offer on a row.
@@ -23,6 +25,7 @@ pub mod actions;
 pub mod capacity;
 pub mod classes;
 pub mod collect;
+pub mod coverage;
 pub mod estate;
 pub mod import;
 pub mod model;

@@ -83,6 +83,9 @@ messages:
   1024:
     severity: E
     text: "--label {value}: {reason}"
+  1025:
+    severity: E
+    text: "--missing {value}: not an aspect — backup, monitoring, certificate or owner"
 
   # ── the shared policy command (ao-clap policy-lib; block 8000-8099 in
   # every family) ─────────────────────────────────────────────────

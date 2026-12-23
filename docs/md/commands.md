@@ -61,6 +61,7 @@ The rule and the table: ao `docs/md/commands.md`, "The command groups".
 | `list` | `vms` | execute | the estate's VMs with class, owner, placement and actions |
 | `list` | `containers` | execute | the estate's containers with class, owner, ports and actions |
 | `list` | `platforms` | execute | the hypervisors and engines, how each is connected or what it needs |
+| `list` | `coverage` | execute | is every row backed up, watched, certified and owned — each gap with its fix |
 | `list` | `security` | execute | the security state of every node, VM and container |
 | `check` | `classes` | execute | every VM and container held to its class's rules |
 | `collect` | `node` | execute | this node's collectors into the store |
@@ -134,6 +135,22 @@ aoex estm list platforms [--kind all|vm|container] [--json]
 - Every platform the store knows: the nodes' own libvirt and Podman, vvft's and vcft's registries, the imports, and every platform a row names.
 - CONNECTION: `connected — the collector of <node>`, `connected — through vvft|vcft`, `unreached — <the tool's reason>`, or `not connected — needs disc or vvft|vcft`.
 - A platform not connected offers its registration (`vvft add platform`, `vcft add platform`) and its discovery (`disc discover`).
+
+## list coverage
+
+```sh
+aoex estm list coverage [--kind all|vm|container] [--node N] [--missing backup|monitoring|certificate|owner] [--output json]
+```
+
+- One row per VM and container: is it backed up, watched, certified and owned?
+- `backup`: a prot policy's entry names the row as its `source` (its URI, or its name as `vm:<name>`), read from `$AO_DATA/prot/policies/`.
+- `monitoring`: moni's estate or assets name the row (`$AO_DATA/moni/estate.yaml`, `assets.json`).
+- `certificate`: cert's inventory has a certificate naming the row (the security table's reading).
+- `owner`: the row has an owner — a lab's, a label's or estm's overlay's (`set owner`).
+- Each aspect is `covered`, `missing` with `fix` (the command that closes it: `aoex vvft backup vm --target <uri>`, a prot policy entry, moni's estate, `aoex cert import certificate`, `aoex estm set owner`), or `unknown` with the reason (`unknown — needs prot`, `moni watches nothing yet`).
+- `--missing ASPECT`: only the rows that miss it; another word is refused (ESTM1025E, exit 3).
+- Read as this node's prot, moni and cert keep them; read only.
+- `--json`: `{rows: [{kind, uri, name, node, class, owner, backup, monitoring, certificate, owner, missing, stale}], findings: [{target, kind, node, aspect, finding, fix}], missing: {backup, monitoring, certificate, owner}, not_collected, collected, interval_s, stale_after_s}`.
 
 ## list security
 
