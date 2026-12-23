@@ -157,7 +157,6 @@ pub fn rows(name: &str, nodes_json: &str, pods_json: &str, node: &str, at: &str)
         reach: node.into(),
         state: "connected".into(),
         source,
-        seen: at.into(),
         ..Platform::default()
     };
     Ok((platform, cts, hosts))
@@ -188,7 +187,6 @@ pub fn collect(r: &dyn Runner, s: &Settings, node: &str, at: &str) -> (Vec<Platf
                 state: "unreached".into(),
                 reason: why,
                 source: format!("collect:{node}"),
-                seen: at.into(),
                 ..Platform::default()
             }),
         }

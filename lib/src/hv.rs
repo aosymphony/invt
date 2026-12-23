@@ -62,7 +62,7 @@ pub fn collect(r: &dyn Runner, registered: &[Platform], s: &Settings, node: &str
             serde_json::from_str(&out).map_err(|e| format!("vvft list {what}: not JSON: {e}"))
         };
         let got = read("vms").and_then(|v| read("hosts").map(|h| (v, h)));
-        let mut row = Platform { source: source.clone(), seen: at.into(), ..p.clone() };
+        let mut row = Platform { source: source.clone(), ..p.clone() };
         match got {
             Ok((v, h)) => {
                 // vvft names a platform it could not reach in its answer
