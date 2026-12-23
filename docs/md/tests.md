@@ -13,10 +13,10 @@ The gate `check-command-tests` reads the same model; the rules are in [`command-
 
 | suite | where | tests |
 |---|---|---|
-| CLI scenarios | `specs/test/cli/scenarios.tab` | 15 cases in 15 scenario files |
+| CLI scenarios | `specs/test/cli/scenarios.tab` | 16 cases in 16 scenario files |
 | CLI scenarios, tier single | `specs/test/cli/scenarios.tab` | 5 |
-| CLI scenarios, tier single-fake | `specs/test/cli/scenarios.tab` | 10 |
-| unit tests | `#[test]` in the crates' `src/` | 77 |
+| CLI scenarios, tier single-fake | `specs/test/cli/scenarios.tab` | 11 |
+| unit tests | `#[test]` in the crates' `src/` | 78 |
 | integration tests | `#[test]` in the crates' `tests/` | 0 |
 
 ### Rust tests per crate
@@ -24,7 +24,7 @@ The gate `check-command-tests` reads the same model; the rules are in [`command-
 | crate | unit | integration | ignored |
 |---|---|---|---|
 | `aoex-estm` | 8 | 0 | 0 |
-| `estm-lib` | 69 | 0 | 0 |
+| `estm-lib` | 70 | 0 | 0 |
 
 ## 2. The commands and their tests
 
@@ -45,6 +45,7 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `check classes` | unit | `estm-lib` `the_old_names_of_vvft_and_vcft_are_read_one_release_where_estm_says_nothing` | test | the old names of vvft and vcft are read one release where estm says nothing |
 | `collect` | cli | `collect-node` | asserted | estm collect node + list vms/containers/platforms — the node's libvirt and Podman (rootful through the read-only sudo rule) read by stand-ins, only reads called |
 | `collect` | unit | `estm-lib` `the_collect_card_fires_by_its_schedule_at_the_default_interval` | test | the collect card fires by its schedule at the default interval |
+| `collect node` | cli | `change-events` | asserted | estm collect node raises change events through ntfr — first collection silent |
 | `collect node` | cli | `collect-node` | asserted | estm collect node + list vms/containers/platforms — the node's libvirt and Podman (rootful through the read-only sudo rule) read by stand-ins, only reads called |
 | `collect node` | cli | `collected-age` | exit | estm list vms/security — each node's collection age against estm.collect.interval (default 5m): a collection 20 minutes old is stale after 15 (rows stale, ESTM1015W), fresh with the interval 10m |
 | `collect node` | cli | `coverage` | exit | estm list coverage — prot policy daily with source web01's URI makes it backed up, lab-anna missing backup with fix `aoex vvft backup vm` |
@@ -61,7 +62,8 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `collect node` | unit | `estm-lib` `libvirt_not_there_is_an_unreached_platform` | test | libvirt not there is an unreached platform |
 | `collect node` | unit | `estm-lib` `podman_rootless_and_rootful_through_the_sudoers_rule` | test | podman rootless and rootful through the sudoers rule |
 | `collect node` | unit | `estm-lib` `podman_refused_is_said_and_off_is_not_read` | test | podman refused is said and off is not read |
-| `collect node` | unit | 9 more in `estm-lib` | test | |
+| `collect node` | unit | 10 more in `estm-lib` | test | |
+| `collect node` | integration | `change-events` | asserted | estm collect node raises change events through ntfr — first collection silent |
 | `collect node` | integration | `coverage` | exit | estm list coverage — prot policy daily with source web01's URI makes it backed up, lab-anna missing backup with fix `aoex vvft backup vm` |
 | `collect node` | integration | `estate-store` | exit | estm collect node on n1 and n2 into one estate store, list vms from either shows both |
 | `collect node` | integration | `row-history` | asserted | estm list changes/show history — the first collection records every row as appeared (ESTM1026I) |
@@ -74,12 +76,12 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `import findings` | cli | `import-findings` | asserted | estm import findings + list platforms/vms/containers — disc findings (vCenter, Docker host) and a vvft export imported |
 | `import findings` | cli | `import-tabular` | asserted | estm import findings --format csv/netbox — cmdb.csv with --columns gives erp01, "erp02, standby" (quoted) and container mq, cost-centre as a label, addresses read |
 | `import findings` | unit | `estm-lib` `the_hosts_beyond_the_own_nodes_say_what_their_vms_are_not_given` | test | the hosts beyond the own nodes say what their vms are not given |
+| `import findings` | unit | `estm-lib` `each_change_is_an_event_of_its_kind_and_many_are_one_that_counts_them` | test | each change is an event of its kind and many are one that counts them |
 | `import findings` | unit | `estm-lib` `disc_findings_become_platforms_vms_and_containers` | test | disc findings become platforms vms and containers |
 | `import findings` | unit | `estm-lib` `the_families_exports_are_read_as_they_list` | test | the families exports are read as they list |
 | `import findings` | unit | `estm-lib` `estm_shape_and_a_wrong_format` | test | estm shape and a wrong format |
 | `import findings` | unit | `estm-lib` `a_csv_reads_quotes_commas_and_crlf` | test | a csv reads quotes commas and crlf |
-| `import findings` | unit | `estm-lib` `a_csv_becomes_vms_and_containers_with_labels_and_a_column_map` | test | a csv becomes vms and containers with labels and a column map |
-| `import findings` | unit | 2 more in `estm-lib` | test | |
+| `import findings` | unit | 3 more in `estm-lib` | test | |
 | `import findings` | integration | `import-findings` | asserted | estm import findings + list platforms/vms/containers — disc findings (vCenter, Docker host) and a vvft export imported |
 | `import findings` | integration | `import-tabular` | asserted | estm import findings --format csv/netbox — cmdb.csv with --columns gives erp01, "erp02, standby" (quoted) and container mq, cost-centre as a label, addresses read |
 | `import registry` | cli | `import-registry` | asserted | estm import registry --from vvft/vcft + list platforms — the old registries read as they stand until imported |
@@ -89,10 +91,12 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `list capacity` | cli | `search-and-capacity` | asserted | estm list workloads/capacity — a VM and a container found by the words of one text, no row for words nothing has |
 | `list capacity` | unit | `estm-lib` `what_is_free_is_read_per_node_over_vms_and_containers` | test | what is free is read per node over vms and containers |
 | `list capacity` | unit | `estm-lib` `the_hosts_beyond_the_own_nodes_say_what_their_vms_are_not_given` | test | the hosts beyond the own nodes say what their vms are not given |
+| `list changes` | cli | `change-events` | asserted | estm collect node raises change events through ntfr — first collection silent |
 | `list changes` | cli | `row-history` | asserted | estm list changes/show history — the first collection records every row as appeared (ESTM1026I) |
 | `list changes` | unit | `estm-lib` `a_collection_against_the_one_it_replaces_says_what_appeared_vanished_and_changed` | test | a collection against the one it replaces says what appeared vanished and changed |
 | `list changes` | unit | `estm-lib` `records_are_kept_per_source_read_since_and_pruned_after_keep` | test | records are kept per source read since and pruned after keep |
 | `list changes` | unit | `estm-lib` `since_is_a_time_a_date_or_a_duration_back` | test | since is a time a date or a duration back |
+| `list changes` | integration | `change-events` | asserted | estm collect node raises change events through ntfr — first collection silent |
 | `list changes` | integration | `row-history` | asserted | estm list changes/show history — the first collection records every row as appeared (ESTM1026I) |
 | `list containers` | cli | `actions-needs` | asserted | estm list vms/containers — only estm installed: the tables are there, each row {family, needs: true, hint: aoex install --family <fam>} |
 | `list containers` | cli | `check-classes` | asserted | estm check classes — two service VMs on ao02 alone and a lab VM without an owner are findings (exit 1, ESTM1011W per warning) |
