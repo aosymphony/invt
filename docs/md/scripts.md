@@ -43,3 +43,4 @@ aoex sdlc run example --family estm --name estate-tables
 ## The stand-ins of the scenarios
 
 - `specs/test/cli/fixtures/standins/` — `virsh`, `podman`, `sudo`, `ss`, `firewall-cmd` answering the collectors' read-only calls from `fixtures/estate/` and logging every call; a call that is not a read is refused.
+- `standins/ntfr-standin` — the notifier (named by `AO_NOTIFY_BIN`): every notice one line in `$ESTM_NOTIFY_LOG`, answered as delivered to `log`.
