@@ -908,6 +908,56 @@ commands:
             type: string
             value: QUERY
             default: ''
+  send:
+    about: |-
+      Send: report — a saved query's rows as CSV into the store,
+      announced through the notifier
+    compiled: true
+    commands:
+      report:
+        about: |-
+          A saved query's rows as a CSV report, kept in the store and
+          announced through the notifier
+        about_long: |-
+          A saved query's rows as a CSV report, kept in the store and
+          announced through the notifier.
+
+          Runs the listing the query was saved for (`set query --command`,
+          else `list workloads`) with the query, as `--output csv` gives
+          it; writes the CSV whole to the store's
+          `estm/reports/<query>/<time>.csv` (the newest estm.report.keep
+          kept) and sends the notice estm.report through ntfr (estm.events
+          false: none). On a schedule: the card `report` with the schedule
+          estm-report. `--dry-run true`: the rows read and counted,
+          nothing written or sent. Exit 0; 3 no such query, the listing
+          refused or the store does not hold.
+        parameters:
+          query:
+            help: |-
+              The saved query (`aoex estm set query`) whose rows are
+              reported
+            type: string
+            value: QUERY
+            required: true
+          dry-run:
+            help: |-
+              true = read and count the rows, write and send nothing
+            type: enum
+            value: DRY_RUN
+            default: 'false'
+            possible_values:
+            - 'true'
+            - 'false'
+          output:
+            help: |-
+              The form of the answer: text or json (json: jSON instead
+              of lines)
+            type: enum
+            value: OUTPUT
+            default: text
+            possible_values:
+            - text
+            - json
   set:
     about: |-
       Set: owner, label — what an operator says of a row, kept in
@@ -1051,6 +1101,7 @@ commands:
             - set owner
             - set label
             - delete query
+            - send report
           name:
             help: |-
               The policy's name (the next version is written; a set
@@ -1225,6 +1276,23 @@ commands:
             - output
             - where
             - query
+          report:
+            about: |-
+              A saved query's rows as a CSV report in the store, announced through the notifier — by hand, or daily by its own schedule once a query is named
+            parameters:
+            - memory-limit
+            - output
+            - query
+            - time-limit
+            - workflow
+            - workload
+          send report:
+            about: |-
+              A saved query's rows as a CSV report, kept in the store and
+              announced through the notifier
+            parameters:
+            - query
+            - output
           set label:
             about: |-
               A row's labels (custom fields) name=value, kept in estm's

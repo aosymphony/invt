@@ -13,10 +13,10 @@ The gate `check-command-tests` reads the same model; the rules are in [`command-
 
 | suite | where | tests |
 |---|---|---|
-| CLI scenarios | `specs/test/cli/scenarios.tab` | 21 cases in 21 scenario files |
+| CLI scenarios | `specs/test/cli/scenarios.tab` | 22 cases in 22 scenario files |
 | CLI scenarios, tier single | `specs/test/cli/scenarios.tab` | 7 |
-| CLI scenarios, tier single-fake | `specs/test/cli/scenarios.tab` | 14 |
-| unit tests | `#[test]` in the crates' `src/` | 89 |
+| CLI scenarios, tier single-fake | `specs/test/cli/scenarios.tab` | 15 |
+| unit tests | `#[test]` in the crates' `src/` | 91 |
 | integration tests | `#[test]` in the crates' `tests/` | 0 |
 
 ### Rust tests per crate
@@ -24,11 +24,11 @@ The gate `check-command-tests` reads the same model; the rules are in [`command-
 | crate | unit | integration | ignored |
 |---|---|---|---|
 | `aoex-estm` | 8 | 0 | 0 |
-| `estm-lib` | 81 | 0 | 0 |
+| `estm-lib` | 83 | 0 | 0 |
 
 ## 2. The commands and their tests
 
-25 commands; 18 have every test kind their class requires.
+27 commands; 19 have every test kind their class requires.
 One row per command and test: the kind, the test, what it proves.
 A scenario with cases names them; `exit` in the check column means only the exit code is checked, `asserted` that the outcome is.
 `<family>:<scenario>` is a scenario of another family that calls the command.
@@ -59,6 +59,7 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `collect node` | cli | `row-history` | asserted | estm list changes/show history — the first collection records every row as appeared (ESTM1026I) |
 | `collect node` | cli | `search-and-capacity` | exit | estm list workloads/capacity — a VM and a container found by the words of one text, no row for words nothing has |
 | `collect node` | cli | `security-table` | exit | estm list security — sudo NOPASSWD ALL flagged, ports against the public zone (open and listening, behind the firewall, opened with nothing listening) |
+| `collect node` | cli | `send-report` | exit | estm send report --query n2-web (saved for list vms) — one row web01 in estm/reports/n2-web/<time>.csv with the header of list vms --output csv, ESTM1037I, the notice estm.report with rows=1 |
 | `collect node` | cli | `set-overlay` | exit | estm set owner/label — web01's owner anna and label cost-centre=c42 kept in estm/overlay.yaml, list vms shows them with overlay {by, at}, the domain XML unchanged |
 | `collect node` | cli | `show-row` | exit | estm show vm/container — web01 by its URI and by its reference estm:<URI> with labels, disks, coverage (owner missing) and actions |
 | `collect node` | cli | `sudoers-helper` | exit | estm collect node + list security — sudoers not readable, read through the node's helper (sudo -n <helper>, no arguments): NOPASSWD ALL flagged, via said, visudo verdict kept |
@@ -76,6 +77,7 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `collect node` | integration | `kubernetes-collector` | asserted | estm collect node with estm.collect.kubernetes lab=…,down=… — kubernetes://lab connected with pods web-7d4 (class service, port 80/tcp) and coredns-1 (class infra) |
 | `collect node` | integration | `query-filter` | exit | estm list vms --where 'node=n2 and name~web' keeps web01 on n2 |
 | `collect node` | integration | `row-history` | asserted | estm list changes/show history — the first collection records every row as appeared (ESTM1026I) |
+| `collect node` | integration | `send-report` | exit | estm send report --query n2-web (saved for list vms) — one row web01 in estm/reports/n2-web/<time>.csv with the header of list vms --output csv, ESTM1037I, the notice estm.report with rows=1 |
 | `collect node` | integration | `set-overlay` | exit | estm set owner/label — web01's owner anna and label cost-centre=c42 kept in estm/overlay.yaml, list vms shows them with overlay {by, at}, the domain XML unchanged |
 | `collect node` | integration | `show-row` | exit | estm show vm/container — web01 by its URI and by its reference estm:<URI> with labels, disks, coverage (owner missing) and actions |
 | `delete policy` | — | — | — | excluded by the test plan |
@@ -179,6 +181,7 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `list vms` | cli | `import-tabular` | asserted | estm import findings --format csv/netbox — cmdb.csv with --columns gives erp01, "erp02, standby" (quoted) and container mq, cost-centre as a label, addresses read |
 | `list vms` | cli | `organisation-scope` | asserted | estm list vms/platforms with estm.scope organisation — the imported VMs a (organisation=nokuma), b (organisation=other), c (owner=$USER), d (class infra): the scenario's account without an organisation sees c only (ESTM… |
 | `list vms` | cli | `query-filter` | asserted | estm list vms --where 'node=n2 and name~web' keeps web01 on n2 |
+| `list vms` | cli | `send-report` | exit | estm send report --query n2-web (saved for list vms) — one row web01 in estm/reports/n2-web/<time>.csv with the header of list vms --output csv, ESTM1037I, the notice estm.report with rows=1 |
 | `list vms` | cli | `set-overlay` | asserted | estm set owner/label — web01's owner anna and label cost-centre=c42 kept in estm/overlay.yaml, list vms shows them with overlay {by, at}, the domain XML unchanged |
 | `list vms` | unit | `aoex-estm` `installed_is_the_install_stamp_rule` | test | installed is the install stamp rule |
 | `list vms` | unit | `aoex-estm` `filters_take_empty_for_every_row_and_none_for_the_rows_without` | test | filters take empty for every row and none for the rows without |
@@ -193,11 +196,17 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `list vms` | integration | `import-tabular` | asserted | estm import findings --format csv/netbox — cmdb.csv with --columns gives erp01, "erp02, standby" (quoted) and container mq, cost-centre as a label, addresses read |
 | `list vms` | integration | `organisation-scope` | asserted | estm list vms/platforms with estm.scope organisation — the imported VMs a (organisation=nokuma), b (organisation=other), c (owner=$USER), d (class infra): the scenario's account without an organisation sees c only (ESTM… |
 | `list vms` | integration | `query-filter` | asserted | estm list vms --where 'node=n2 and name~web' keeps web01 on n2 |
+| `list vms` | integration | `send-report` | exit | estm send report --query n2-web (saved for list vms) — one row web01 in estm/reports/n2-web/<time>.csv with the header of list vms --output csv, ESTM1037I, the notice estm.report with rows=1 |
 | `list vms` | integration | `set-overlay` | asserted | estm set owner/label — web01's owner anna and label cost-centre=c42 kept in estm/overlay.yaml, list vms shows them with overlay {by, at}, the domain XML unchanged |
 | `list workloads` | cli | `query-filter` | asserted | estm list vms --where 'node=n2 and name~web' keeps web01 on n2 |
 | `list workloads` | cli | `search-and-capacity` | asserted | estm list workloads/capacity — a VM and a container found by the words of one text, no row for words nothing has |
 | `list workloads` | unit | `aoex-estm` `a_row_is_found_by_every_word_of_the_text` | test | a row is found by every word of the text |
 | `list workloads` | integration | `query-filter` | asserted | estm list vms --where 'node=n2 and name~web' keeps web01 on n2 |
+| `report` | — | — | — | not tested yet |
+| `send report` | cli | `send-report` | asserted | estm send report --query n2-web (saved for list vms) — one row web01 in estm/reports/n2-web/<time>.csv with the header of list vms --output csv, ESTM1037I, the notice estm.report with rows=1 |
+| `send report` | unit | `estm-lib` `a_report_runs_its_querys_listing_and_counts_its_rows` | test | a report runs its querys listing and counts its rows |
+| `send report` | unit | `estm-lib` `the_newest_reports_are_kept` | test | the newest reports are kept |
+| `send report` | integration | `send-report` | asserted | estm send report --query n2-web (saved for list vms) — one row web01 in estm/reports/n2-web/<time>.csv with the header of list vms --output csv, ESTM1037I, the notice estm.report with rows=1 |
 | `set label` | cli | `set-overlay` | asserted | estm set owner/label — web01's owner anna and label cost-centre=c42 kept in estm/overlay.yaml, list vms shows them with overlay {by, at}, the domain XML unchanged |
 | `set label` | unit | `estm-lib` `a_label_is_name_equals_value_and_a_row_is_named_by_uri_or_a_unique_name` | test | a label is name equals value and a row is named by uri or a unique name |
 | `set label` | integration | `set-overlay` | asserted | estm set owner/label — web01's owner anna and label cost-centre=c42 kept in estm/overlay.yaml, list vms shows them with overlay {by, at}, the domain XML unchanged |
@@ -207,8 +216,10 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `set owner` | integration | `set-overlay` | asserted | estm set owner/label — web01's owner anna and label cost-centre=c42 kept in estm/overlay.yaml, list vms shows them with overlay {by, at}, the domain XML unchanged |
 | `set policy` | — | — | — | excluded by the test plan |
 | `set query` | cli | `query-filter` | asserted | estm list vms --where 'node=n2 and name~web' keeps web01 on n2 |
+| `set query` | cli | `send-report` | exit | estm send report --query n2-web (saved for list vms) — one row web01 in estm/reports/n2-web/<time>.csv with the header of list vms --output csv, ESTM1037I, the notice estm.report with rows=1 |
 | `set query` | unit | `estm-lib` `saved_queries_are_kept_whole_by_name` | test | saved queries are kept whole by name |
 | `set query` | integration | `query-filter` | asserted | estm list vms --where 'node=n2 and name~web' keeps web01 on n2 |
+| `set query` | integration | `send-report` | exit | estm send report --query n2-web (saved for list vms) — one row web01 in estm/reports/n2-web/<time>.csv with the header of list vms --output csv, ESTM1037I, the notice estm.report with rows=1 |
 | `show container` | cli | `show-row` | asserted | estm show vm/container — web01 by its URI and by its reference estm:<URI> with labels, disks, coverage (owner missing) and actions |
 | `show container` | integration | `show-row` | asserted | estm show vm/container — web01 by its URI and by its reference estm:<URI> with labels, disks, coverage (owner missing) and actions |
 | `show history` | cli | `row-history` | asserted | estm list changes/show history — the first collection records every row as appeared (ESTM1026I) |
@@ -228,6 +239,7 @@ A required kind without a test, and the rule that requires it.
 | `delete query` | unit | a spec command of a family with Rust crates |
 | `list queries` | unit | a spec command of a family with Rust crates |
 | `list rules` | unit | a spec command of a family with Rust crates |
+| `report` | cli | every command |
 | `show container` | unit | a spec command of a family with Rust crates |
 
 ## 4. Called, the result not checked

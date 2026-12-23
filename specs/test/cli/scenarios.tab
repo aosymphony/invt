@@ -24,6 +24,7 @@ query-filter          single-fake  wf/query-filter.yaml
 row-history           single-fake  wf/row-history.yaml
 search-and-capacity   single-fake  wf/search-and-capacity.yaml
 security-table        single-fake  wf/security-table.yaml
+send-report           single-fake  wf/send-report.yaml
 set-overlay           single-fake  wf/set-overlay.yaml
 show-row              single-fake  wf/show-row.yaml
 sudoers-helper        single-fake  wf/sudoers-helper.yaml
