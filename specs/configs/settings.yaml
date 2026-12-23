@@ -75,6 +75,21 @@ settings:
       More changes in one collection or import than this: one notice
       estm.rows.changed that counts them, instead of one per change.
     applies: [next-command]
+  - key: estm.rules.file
+    group: security
+    scope: estate
+    store: env-file
+    file: config/estm/estm.env
+    env: AO_ESTM_RULES_FILE
+    label: declared rules
+    type: path
+    default: ""
+    help: >-
+      The file of the declared rules, placements and expected rows `check
+      classes` holds the rows to beside the five built-in rules; empty =
+      `$AO_HOME/config/estm/rules.yaml`; a relative path is under $AO_HOME.
+      No file = none declared.
+    applies: [next-command]
   - key: estm.collect.libvirt
     group: connections
     scope: estate

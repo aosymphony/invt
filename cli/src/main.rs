@@ -305,6 +305,18 @@ enum ListCmd {
         #[command(flatten)]
         filter: Filter,
     },
+    /// The rules in force: the five built-in class rules and the declared rules, placements and expected rows (estm.rules.file).
+    ///
+    /// What `check classes` holds the rows to: rule, built-in or
+    /// declared, what it says, its severity. A declared file that does not
+    /// hold is refused with every problem in it (ESTM1035E). Read only.
+    /// Exit 0; 3 the file or the store does not hold.
+    #[command(after_long_help = "Examples:\n  aoex estm list rules\n  aoex estm list rules --output json")]
+    Rules {
+        /// The form of the answer: text or json (json: jSON instead of the table).
+        #[arg(long = "output", value_name = "OUTPUT", default_value = "text", action = clap::ArgAction::Set, value_parser = crate::output_json())]
+        json: bool,
+    },
     /// The saved queries: name, the --where expression, the listing it is for, who saved it and when.
     ///
     /// The store's `estm/queries.yaml`; every listing takes one by its
@@ -1046,7 +1058,10 @@ fn run(cli: Cli) -> Result<ExitCode, Fail> {
             let c = ctx(true)?;
             let mut rows = vm_rows(&c);
             rows.extend(container_rows(&c));
-            let f = classes::findings(&rows, &c.settings);
+            let mut f = classes::findings(&rows, &c.settings);
+            // THE DECLARED RULES beside the built-in ones
+            let declared = declared_rules(&c)?;
+            f.extend(estm_lib::rules::findings(&declared, &rows));
             for x in &f {
                 say(
                     if x["severity"] == "fail" { 1016 } else { 1011 },
@@ -1396,6 +1411,12 @@ fn keep_history(store: &Store, settings: &Settings, before: Option<&Part>, part:
         }
     }
     changes
+}
+
+/// The declared rules in force (estm.rules.file); a file that does not hold is refused.
+fn declared_rules(c: &Ctx) -> Result<estm_lib::rules::Rules, Fail> {
+    let f = estm_lib::rules::file(&c.roots.home, &c.settings.get("estm.rules.file"));
+    estm_lib::rules::load(&f).map_err(|e| Fail(3, msg(1035, &[("reason", &e)])))
 }
 
 /// One row of a kind by its URI or its unique name.
@@ -1875,6 +1896,16 @@ fn list(cmd: ListCmd) -> Result<ExitCode, Fail> {
             );
             Ok(ExitCode::SUCCESS)
         }
+        ListCmd::Rules { json: j } => {
+            let roots = roots();
+            let settings = load_settings(&roots.home);
+            let f = estm_lib::rules::file(&roots.home, &settings.get("estm.rules.file"));
+            let r = estm_lib::rules::load(&f).map_err(|e| Fail(3, msg(1035, &[("reason", &e)])))?;
+            let rows = estm_lib::rules::listed(&r);
+            let text = table::table(&["RULE", "SOURCE", "SEVERITY", "WHAT"], &rows.iter().map(|r| ["rule", "source", "severity", "what"].iter().map(|k| cell(r, k)).collect()).collect::<Vec<_>>());
+            print(j, &json!({ "file": f, "rules": rows }), &text);
+            Ok(ExitCode::SUCCESS)
+        }
         ListCmd::Queries { json: j } => {
             let roots = roots();
             let settings = load_settings(&roots.home);
@@ -2105,7 +2136,7 @@ mod tests {
     fn the_catalog_has_every_message_the_command_emits() {
         for n in [
             1001, 1002, 1003, 1004, 1005, 1006, 1007, 1008, 1009, 1010, 1011, 1012, 1013, 1014,
-            1015, 1016, 1017, 1018, 1019, 1020, 1021, 1022, 1023, 1024, 1025, 1026, 1027, 1028, 1029, 1030, 1031, 1032, 1033, 1034, 8120, 8121, 8122,
+            1015, 1016, 1017, 1018, 1019, 1020, 1021, 1022, 1023, 1024, 1025, 1026, 1027, 1028, 1029, 1030, 1031, 1032, 1033, 1034, 1035, 8120, 8121, 8122,
         ] {
             assert!(!msg(n, &[]).contains("(no text)"), "ESTM{n}");
         }

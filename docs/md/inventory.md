@@ -146,6 +146,35 @@ topic: inventory
 - A VM whose node is not known (an import without it) is no placement finding.
 - `estm.class.service.spread any` switches off `spread` and `single-node`.
 
+## The declared rules
+
+- Beside the five built-in class rules, an operator declares rules, placements and expected rows in `$AO_HOME/config/estm/rules.yaml` (estm.rules.file); `check classes` holds the rows to them, `list rules` lists them.
+
+```yaml
+rules:
+  - name: service-owner
+    kind: vm                 # vm | container | any
+    when: class=service      # which rows (a --where expression; empty = all)
+    require: owner!=         # what each must hold
+    severity: fail           # warn | fail
+    finding: a service VM without an owner
+placements:
+  - service: shop            # the rows labelled service=shop
+    kind: vm
+    min: 2                   # at least 2 running
+    nodes: 2                 # on at least 2 nodes
+    never: [ao02]            # never on the public front door
+    severity: fail
+expect:
+  - row: mail01              # declared: it must be there
+    state: running
+    node: ao03
+    severity: fail
+```
+
+- The intended state against the collected one: a placement that runs less than declared, on fewer nodes or in a place it may not be, an expected row missing, in another state or on another node is a finding (drift).
+- Each finding carries its rule `declared:<name>`, `placement:<service>` or `expect:<row>` and its severity, WARN or FAIL, like a built-in one.
+
 ## The actions
 
 - Each row lists what the installed families offer for it: `family`, `command` (the family's command and card), `params` (the card's variables the row fills), `ask` (the musts the row cannot fill), `read`, `line`.

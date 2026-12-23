@@ -113,6 +113,9 @@ messages:
   1034:
     severity: E
     text: "--name {name}: a query's name is letters, digits, - and _ (at most 63)"
+  1035:
+    severity: E
+    text: "the declared rules do not hold — {reason}"
 
   # ── the shared policy command (ao-clap policy-lib; block 8000-8099 in
   # every family) ─────────────────────────────────────────────────

@@ -1,0 +1,56 @@
+# AO workflow — scenario: declared-rules
+#
+# RULES AN OPERATOR WRITES, PLACEMENTS AND ROWS DECLARED: beside the five
+# built-in class rules, `check classes` holds the rows to the rules of
+# `config/estm/rules.yaml` — a service VM must have an owner (FAIL), the
+# service shop runs twice on two nodes and never on ao02, the VM mail01 is
+# declared and not there. `list rules` lists the built-in and the declared;
+# a rules file that does not hold is refused with every problem.
+name: declared-rules
+description: |-
+  Scenario: estm check classes + list rules — rules.yaml declares service-owner (fail), placement shop (min 2, nodes 2, never ao02) and expect mail01; the imported inventory has shop-a on ao02 without owner, shop-b on ao01: declared:service-owner FAIL on shop-a, placement:shop on ao02, expect:mail01 not in the inventory (exit 1); list rules names 5 built-in + 3 declared; a broken file refused (ESTM1035E, exit 3).
+runner: shell
+variables:
+  WORK: ''      # the scratch for the captures. Required.
+sandbox:
+  env:
+    WORK: $CASE_TMP/work
+    AO_HOME: $CASE_TMP/appl
+    AO_DATA: $CASE_TMP/data
+    AO_NODE: n1
+    AO_ESTM_ESTATE_STORE: none
+    AO_ESTM_COLLECT_LIBVIRT: 'false'
+    AO_ESTM_COLLECT_PODMAN: 'false'
+    AO_ESTM_COLLECT_SECURITY: 'false'
+tier: single
+audience: quick
+kinds: [cli, integration]
+tasks:
+- name: declared
+  command: >-
+    set -e; mkdir -p "${WORK}" "$AO_HOME/config/estm";
+    printf '%s\n' 'vms:'
+    '- {uri: "libvirt+node://ao02/system/shop-a", name: shop-a, platform: "libvirt+node://ao02/system", node: ao02, state: running, labels: {class: service, service: shop}}'
+    '- {uri: "libvirt+node://ao01/system/shop-b", name: shop-b, platform: "libvirt+node://ao01/system", node: ao01, state: running, labels: {class: service, service: shop, owner: anna}}' > "${WORK}/inv.yaml";
+    aoex estm import findings --file "${WORK}/inv.yaml" --format estm --name inv 2> /dev/null;
+    printf '%s\n' 'rules:' '- name: service-owner' '  kind: vm' '  when: class=service' '  require: owner!=' '  severity: fail' '  finding: a service VM without an owner'
+    'placements:' '- service: shop' '  kind: vm' '  min: 2' '  nodes: 2' '  never: [ao02]' 'expect:' '- row: mail01' '  severity: fail' > "$AO_HOME/config/estm/rules.yaml";
+    rc=0; aoex estm check classes --output json > "${WORK}/f.json" 2> "${WORK}/f.err" || rc=$?; test "$rc" -eq 1;
+    python3 -c 'import json,sys; f=json.load(open(sys.argv[1]))["findings"]; r={(x["rule"], x["target"]): x for x in f};
+    o=r[("declared:service-owner", "libvirt+node://ao02/system/shop-a")]; assert o["severity"] == "fail" and "without an owner" in o["finding"], o;
+    assert ("declared:service-owner", "libvirt+node://ao01/system/shop-b") not in r;
+    assert r[("placement:shop", "libvirt+node://ao02/system/shop-a")]["finding"].endswith("not a declared place");
+    assert not any(k[0] == "placement:shop" and k[1] == "" for k in r), "2 running on 2 nodes";
+    assert "not in the inventory" in r[("expect:mail01", "mail01")]["finding"]' "${WORK}/f.json";
+    grep -q '^ESTM1016E libvirt+node://ao02/system/shop-a' "${WORK}/f.err"
+- name: listed-and-refused
+  depends_on: [declared]
+  command: >-
+    set -e;
+    aoex estm list rules --output json > "${WORK}/r.json" 2> /dev/null;
+    python3 -c 'import json,sys; r=json.load(open(sys.argv[1]))["rules"]; assert [x["source"] for x in r].count("built-in") == 5 and [x["rule"] for x in r if x["source"] == "declared"] == ["declared:service-owner", "placement:shop", "expect:mail01"], r' "${WORK}/r.json";
+    printf 'rules:\n- name: x\n  require: class\n' > "$AO_HOME/config/estm/rules.yaml";
+    rc=0; aoex estm check classes 2> "${WORK}/e" || rc=$?; test "$rc" -eq 3; grep -q '^ESTM1035E the declared rules do not hold — .*rule x: require' "${WORK}/e"
+edges:
+- from: declared
+  to: listed-and-refused

@@ -64,7 +64,8 @@ The rule and the table: ao `docs/md/commands.md`, "The command groups".
 | `list` | `changes` | execute | what changed since a time: rows appeared, vanished, changed, from which source |
 | `list` | `coverage` | execute | is every row backed up, watched, certified and owned — each gap with its fix |
 | `list` | `security` | execute | the security state of every node, VM and container |
-| `check` | `classes` | execute | every VM and container held to its class's rules |
+| `check` | `classes` | execute | every VM and container held to its class's rules and the declared rules |
+| `list` | `rules` | execute | the built-in and the declared rules in force |
 | `collect` | `node` | execute | this node's collectors into the store |
 | `import` | `findings` | execute | disc's findings or a family's export into the store |
 | `show` | `history` | execute | one row's recorded changes |
@@ -191,6 +192,8 @@ aoex estm check classes [--output json]
 - `single-node`: a service with no placement on another node — its VMs (the same label `service=<name>`; a VM without one is a service of its own) all on one node; a WARN, a FAIL on a node of estm.class.service.single-node-fail (default `ao02`).
 - Every other rule is a WARN.
 - Exit 0 without a finding (ESTM1012I), 1 with findings (ESTM1010W; with a FAIL among them also ESTM1017E).
+- **The declared rules** beside the built-in ones: `$AO_HOME/config/estm/rules.yaml` (estm.rules.file) — rules (`declared:<name>`: the rows `when` selects must hold `require`, both `--where` expressions), placements (`placement:<service>`: at least `min` running, on at least `nodes` nodes, `only` / `never` there) and expected rows (`expect:<row>`: there, in `state`, on `node`); each finding with its severity like a built-in one ([`inventory.md`](inventory.md#the-declared-rules)).
+- A rules file that does not hold is refused with every problem in it (ESTM1035E, exit 3); no file = none declared.
 - `--json`: `{findings: [{kind, target, class, node, rule, severity, finding}], warn, fail, checked: {vms, containers}}`.
 
 ## collect node
@@ -280,6 +283,16 @@ aoex estm list vms --query service-off-ao02
 - `--query NAME`: a saved query; with `--where` both must hold; a name not saved: ESTM1032E, exit 3.
 - `--output csv`: the rows, a header and one row per line; a list's items joined by a space, a label `name=value`, a security cell its text; the row's actions left out.
 - The GUI's filter row is the same grammar where the window offers it.
+
+## list rules
+
+```sh
+aoex estm list rules [--output json]
+```
+
+- The rules `check classes` holds the rows to: the five built-in (`owner`, `nodes`, `spread`, `single-node`, `read-only`) and the declared rules, placements and expected rows, each with what it says and its severity.
+- A declared file that does not hold: ESTM1035E, exit 3.
+- `--json`: `{file, rules: [{rule, source, what, severity}]}`.
 
 ## set query · list queries · delete query
 

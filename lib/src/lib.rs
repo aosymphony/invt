@@ -19,6 +19,8 @@
 //! - [`tabular`]: a CSV of VMs and containers, NetBox's virtual machines
 //!   (its REST answer or CSV export) as an inventory document.
 //! - [`classes`]: a row's class (lab, test, service, infra) and the checks.
+//! - [`rules`]: the declared rules, placements and expected rows beside the
+//!   built-in class rules (`config/estm/rules.yaml`).
 //! - [`actions`]: what the installed families offer on a row.
 //! - [`security`]: the security table — certificates, secrets, sudo,
 //!   ports against the firewall zone, four eyes and break-glass.
@@ -41,6 +43,7 @@ pub mod model;
 pub mod overlay;
 pub mod query;
 pub mod registry;
+pub mod rules;
 pub mod security;
 pub mod settings;
 pub mod store;

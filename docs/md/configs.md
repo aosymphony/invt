@@ -51,6 +51,7 @@ topic: configs
 | Setting | Environment | Default | What |
 |---|---|---|---|
 | `estm.security.cert-warn-days` | `AO_ESTM_SECURITY_CERT_WARN_DAYS` | 30 | a certificate expiring within this many days is `expiring` |
+| `estm.rules.file` | `AO_ESTM_RULES_FILE` | empty | the declared rules, placements and expected rows `check classes` holds the rows to; empty = `$AO_HOME/config/estm/rules.yaml` |
 
 ## Read by estm, owned by other families
 
