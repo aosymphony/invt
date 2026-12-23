@@ -1,0 +1,54 @@
+.ie \n(.g .ds Aq \(aq
+.el .ds Aq '
+.TH aoex-estm-list-coverage 1  "aoex-estm-list-coverage " 
+.SH NAME
+aoex\-estm\-list\-coverage \- Is every VM and container backed up (prot), watched (moni), certified (cert) and owned? Each gap with the command that closes it
+.SH SYNOPSIS
+\fBaoex\-estm\-list\-coverage\fR [\fB\-\-kind\fR] [\fB\-\-node\fR] [\fB\-\-missing\fR] [\fB\-\-output\fR] [\fB\-h\fR|\fB\-\-help\fR] 
+.SH DESCRIPTION
+Is every VM and container backed up (prot), watched (moni), certified (cert) and owned? Each gap with the command that closes it.
+.PP
+One row per VM and container: backup — a prot policy\*(Aqs entry names it as its source; monitoring — moni\*(Aqs estate names it; certificate — cert\*(Aqs inventory has one naming it; owner — the row has one (a lab\*(Aqs, a label\*(Aqs, estm\*(Aqs overlay\*(Aqs). Each aspect is covered, missing (with `fix`, the command that closes it) or unknown (the family is not installed or holds nothing yet: `unknown — needs <family>`). `\-\-missing ASPECT`: only the rows that miss it. Read only. Exit 0; 3 the store does not hold.
+.SH OPTIONS
+.TP
+\fB\-\-kind\fR \fI<KIND>\fR [default: all]
+The rows: all, vm, container
+.br
+
+.br
+\fIPossible values:\fR
+.RS 14
+.IP \(bu 2
+all
+.IP \(bu 2
+vm
+.IP \(bu 2
+container
+.RE
+.TP
+\fB\-\-node\fR \fI<NODE>\fR [default: ]
+Only the rows of this node; empty = every node
+.TP
+\fB\-\-missing\fR \fI<ASPECT>\fR [default: ]
+Only the rows that miss this: backup, monitoring, certificate, owner; empty = every row
+.TP
+\fB\-\-output\fR \fI<OUTPUT>\fR [default: text]
+The form of the answer: text or json (json: jSON instead of the table)
+.br
+
+.br
+\fIPossible values:\fR
+.RS 14
+.IP \(bu 2
+text
+.IP \(bu 2
+json
+.RE
+.TP
+\fB\-h\fR, \fB\-\-help\fR
+Print help (see a summary with \*(Aq\-h\*(Aq)
+.SH EXTRA
+Examples:
+  aoex estm list coverage
+  aoex estm list coverage \-\-missing backup
+  aoex estm list coverage \-\-kind vm \-\-node ao02 \-\-output json
