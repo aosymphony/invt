@@ -570,9 +570,108 @@ commands:
             - text
             - json
   set:
-    about: Set a parameter policy (`set policy`)
+    about: |-
+      Set: owner, label — what an operator says of a row, kept in
+      estm's overlay beside the collected rows (the estate untouched)
     compiled: true
     commands:
+      label:
+        about: |-
+          A row's labels (custom fields) name=value, kept in estm's
+          overlay: they win over collected labels; name= takes one away
+        about_long: |-
+          A row's labels (custom fields) name=value, kept in estm's
+          overlay: they win over collected labels; name= takes one away.
+
+          Each `--label name=value` is set on the row in the store's
+          `estm/overlay.yaml`; `name=` (empty value) takes the overlay's
+          label away and the collected one, if any, shows again. A label
+          `class=`, `lab=` or `service=` set here counts for the classes
+          and their checks like a collected one. The estate itself is
+          never changed. `--dry-run true`: what it would set. Exit 0; 3
+          the row, a label or the store does not hold.
+        parameters:
+          row:
+            help: |-
+              The row: its URI, or its name when that is one row only
+            type: string
+            value: ROW
+            required: true
+          label:
+            help: |-
+              A label name=value; name= takes it away; one or more
+            type: string
+            value: LABEL
+            required: true
+            repeatable: true
+          dry-run:
+            help: |-
+              true = say what would be set, write nothing
+            type: enum
+            value: DRY_RUN
+            default: 'false'
+            possible_values:
+            - 'true'
+            - 'false'
+          output:
+            help: |-
+              The form of the answer: text or json (json: jSON instead
+              of lines)
+            type: enum
+            value: OUTPUT
+            default: text
+            possible_values:
+            - text
+            - json
+      owner:
+        about: |-
+          A row's owner, kept in estm's overlay: it wins over a collected
+          owner label; empty takes it away
+        about_long: |-
+          A row's owner, kept in estm's overlay: it wins over a collected
+          owner label; empty takes it away.
+
+          The row is named by its URI, or by its name when that is one row
+          only (`list workloads` names them). The owner is kept in the
+          store's `estm/overlay.yaml` — the VM's or container's own
+          metadata is never changed. Every listing shows it as the row's
+          `owner`, the label `owner`, and the row's `overlay` says who set
+          it and when. `--owner ''` takes it away: the collected owner
+          shows again. `--dry-run true`: what it would set. Exit 0; 3 the
+          row or the store does not hold.
+        parameters:
+          row:
+            help: |-
+              The row: its URI, or its name when that is one row only
+            type: string
+            value: ROW
+            required: true
+          owner:
+            help: |-
+              The owner (an account or a team); none = take the
+              overlay's owner away
+            type: string
+            value: OWNER
+            required: true
+          dry-run:
+            help: |-
+              true = say what would be set, write nothing
+            type: enum
+            value: DRY_RUN
+            default: 'false'
+            possible_values:
+            - 'true'
+            - 'false'
+          output:
+            help: |-
+              The form of the answer: text or json (json: jSON instead
+              of lines)
+            type: enum
+            value: OUTPUT
+            default: text
+            possible_values:
+            - text
+            - json
       policy:
         about: Set a parameter policy as its next version
         about_long: |-
@@ -602,6 +701,8 @@ commands:
             - collect node
             - import findings
             - import registry
+            - set owner
+            - set label
           name:
             help: |-
               The policy's name (the next version is written; a set
@@ -715,3 +816,21 @@ commands:
             parameters:
             - text
             - output
+          set label:
+            about: |-
+              A row's labels (custom fields) name=value, kept in estm's
+              overlay: they win over collected labels; name= takes one away
+            parameters:
+            - row
+            - label
+            - output
+          set owner:
+            about: |-
+              A row's owner, kept in estm's overlay: it wins over a collected
+              owner label; empty takes it away
+            parameters:
+            - row
+            - owner
+            - output
+          set policy:
+            about: Set a parameter policy as its next version
