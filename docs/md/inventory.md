@@ -216,6 +216,11 @@ expect:
 - A view, not a wall: who reads the store's files reads every row, and the commands on a row stay gated by the families' rights.
 - The GUI's tables run the listings as the GUI daemon's account; they are scoped when the daemon names the signed-in account to the command (an fgui change, not built here).
 
+## The reports
+
+- A saved query's rows as CSV, kept in the store's `estm/reports/<query>/<time>.csv` and announced through ntfr (`estm.report`): `aoex estm send report --query <name>`, by hand or daily on the schedule `estm-report` ([`commands.md`](commands.md#send-report)).
+- The newest `estm.report.keep` reports of each query are kept; the rest are removed when a new one is written.
+
 ## In the GUI
 
 - Estate › Inventory opens VMs, Containers and Security; a click on one opens that one (op/fgui: the route `GET /api/v1/estm/<table>` runs `aoex estm list <table> --output json`, `GET /api/v1/estm/findings` runs `aoex estm check classes --output json`).

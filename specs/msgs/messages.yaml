@@ -119,6 +119,12 @@ messages:
   1036:
     severity: I
     text: "scoped to {account} ({organisation}): {left} row(s) of other organisations, of infra or of the estate's nodes not shown (estm.scope)"
+  1037:
+    severity: I
+    text: "report {query}: {rows} row(s) of aoex estm {listing} written to {file}"
+  1038:
+    severity: E
+    text: "report {query} not made: {reason}"
 
   # ── the shared policy command (ao-clap policy-lib; block 8000-8099 in
   # every family) ─────────────────────────────────────────────────

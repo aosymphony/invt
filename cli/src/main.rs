@@ -85,6 +85,11 @@ enum Top {
         #[command(subcommand)]
         cmd: DeleteCmd,
     },
+    /// Send: report — a saved query's rows as CSV into the store, announced through the notifier.
+    Send {
+        #[command(subcommand)]
+        cmd: SendCmd,
+    },
     /// Write the man pages (`aoex-estm.1`, `aoex-estm-<verb>.1`).
     #[command(hide = true)]
     GenMan {
@@ -96,6 +101,32 @@ enum Top {
     GenSpecsCli {
         #[arg(long, default_value = "specs/run/cli/cli.yaml")]
         out: PathBuf,
+    },
+}
+
+#[derive(Subcommand)]
+enum SendCmd {
+    /// A saved query's rows as a CSV report, kept in the store and announced through the notifier.
+    ///
+    /// Runs the listing the query was saved for (`set query --command`, else
+    /// `list workloads`) with the query, as `--output csv` gives it; writes
+    /// the CSV whole to the store's `estm/reports/<query>/<time>.csv` (the
+    /// newest estm.report.keep kept) and sends the notice estm.report
+    /// through ntfr (estm.events false: none). On a schedule: the card
+    /// `report` with the schedule estm-report. `--dry-run true`: the rows
+    /// read and counted, nothing written or sent. Exit 0; 3 no such query,
+    /// the listing refused or the store does not hold.
+    #[command(after_long_help = "Examples:\n  aoex estm send report --query service-off-ao02\n  aoex estm send report --query service-off-ao02 --dry-run true --output json")]
+    Report {
+        /// The saved query (`aoex estm set query`) whose rows are reported.
+        #[arg(long, value_name = "QUERY", required = true)]
+        query: String,
+        /// true = read and count the rows, write and send nothing.
+        #[arg(long = "dry-run", value_name = "DRY_RUN", num_args = 0..=1, default_missing_value = "true", action = clap::ArgAction::Set, default_value_t = false)]
+        dry_run: bool,
+        /// The form of the answer: text or json (json: jSON instead of lines).
+        #[arg(long = "output", value_name = "OUTPUT", default_value = "text", action = clap::ArgAction::Set, value_parser = crate::output_json())]
+        json: bool,
     },
 }
 
@@ -1083,6 +1114,7 @@ fn run(cli: Cli) -> Result<ExitCode, Fail> {
         Top::List { cmd } => list(cmd),
         Top::Set { cmd: SetCmd::Query { name, expr, command, description, dry_run, json } } => queries(Some((name, expr, command, description)), None, dry_run, json),
         Top::Delete { cmd: DeleteCmd::Query { name, dry_run, json } } => queries(None, Some(name), dry_run, json),
+        Top::Send { cmd: SendCmd::Report { query, dry_run, json } } => send_report(&query, dry_run, json),
         Top::Set { cmd } => set(cmd),
         Top::Show { cmd } => show(cmd),
         Top::Check {
@@ -1611,6 +1643,55 @@ fn queries(set: Option<(String, String, String, String)>, delete: Option<String>
         say(1033, &[("name", &name), ("what", what), ("file", &file)]);
     }
     print(j, &json!({ "name": name, "done": what, "dry_run": dry_run, "file": file, "query": all.queries.get(&name) }), "");
+    Ok(ExitCode::SUCCESS)
+}
+
+/// `send report`: the saved query's listing as CSV, into the store, announced.
+fn send_report(query: &str, dry_run: bool, j: bool) -> Result<ExitCode, Fail> {
+    let roots = roots();
+    let settings = load_settings(&roots.home);
+    let store = Store::resolve(&roots, &settings).map_err(|e| Fail(3, msg(1001, &[("reason", &e)])))?;
+    let query = query.trim();
+    let saved = store.queries().map_err(|e| Fail(3, msg(1001, &[("reason", &e)])))?;
+    let q = saved
+        .queries
+        .get(query)
+        .ok_or_else(|| Fail(3, msg(1032, &[("name", query), ("names", &saved.queries.keys().cloned().collect::<Vec<_>>().join(", "))])))?;
+    let listing = estm_lib::report::listing(&q.command).map_err(|e| Fail(3, msg(1038, &[("query", query), ("reason", &e)])))?;
+    // the listing itself, as this program answers it: the same rows and columns
+    let exe = std::env::current_exe().map_err(|e| Fail(3, msg(1038, &[("query", query), ("reason", &e.to_string())])))?;
+    let mut args: Vec<&str> = listing.split(' ').collect();
+    args.extend(["--query", query, "--output", "csv"]);
+    let out = std::process::Command::new(&exe)
+        .args(&args)
+        .stderr(std::process::Stdio::inherit())
+        .output()
+        .map_err(|e| Fail(3, msg(1038, &[("query", query), ("reason", &e.to_string())])))?;
+    if !out.status.success() {
+        let why = format!("aoex estm {} exited {}", args.join(" "), out.status.code().unwrap_or(-1));
+        return Err(Fail(3, msg(1038, &[("query", query), ("reason", &why)])));
+    }
+    let csv = String::from_utf8_lossy(&out.stdout).into_owned();
+    let rows = estm_lib::report::csv_rows(&csv);
+    let at = estm_lib::now();
+    let keep = settings.int("estm.report.keep", 30).max(0) as usize;
+    let (file, sent) = if dry_run {
+        say(8120, &[("command", "aoex estm send report"), ("summary", &format!("{rows} row(s) of aoex estm {listing} --query {query} would be written to {} and announced", store.reports_dir(query).display()))]);
+        (String::new(), Vec::new())
+    } else {
+        let file = store.write_report(query, &at, &csv, keep).map_err(|e| Fail(3, msg(1001, &[("reason", &e)])))?.display().to_string();
+        say(1037, &[("query", query), ("rows", &rows.to_string()), ("listing", listing), ("file", &file)]);
+        let sent = if settings.on("estm.events") {
+            estm_lib::events::raise(&[estm_lib::report::notice(query, listing, rows, &file, &at)], std::time::Duration::from_secs(30))
+        } else {
+            Vec::new()
+        };
+        for l in &sent {
+            say(1030, &[("line", l)]);
+        }
+        (file, sent)
+    };
+    print(j, &json!({ "query": query, "listing": format!("aoex estm {listing}"), "rows": rows, "file": file, "at": at, "dry_run": dry_run, "notified": sent }), "");
     Ok(ExitCode::SUCCESS)
 }
 
@@ -2198,7 +2279,7 @@ mod tests {
     fn the_catalog_has_every_message_the_command_emits() {
         for n in [
             1001, 1002, 1003, 1004, 1005, 1006, 1007, 1008, 1009, 1010, 1011, 1012, 1013, 1014,
-            1015, 1016, 1017, 1018, 1019, 1020, 1021, 1022, 1023, 1024, 1025, 1026, 1027, 1028, 1029, 1030, 1031, 1032, 1033, 1034, 1035, 1036, 8120, 8121, 8122,
+            1015, 1016, 1017, 1018, 1019, 1020, 1021, 1022, 1023, 1024, 1025, 1026, 1027, 1028, 1029, 1030, 1031, 1032, 1033, 1034, 1035, 1036, 1037, 1038, 8120, 8121, 8122,
         ] {
             assert!(!msg(n, &[]).contains("(no text)"), "ESTM{n}");
         }

@@ -75,6 +75,19 @@ settings:
       More changes in one collection or import than this: one notice
       estm.rows.changed that counts them, instead of one per change.
     applies: [next-command]
+  - key: estm.report.keep
+    group: storage
+    scope: estate
+    store: env-file
+    file: config/estm/estm.env
+    env: AO_ESTM_REPORT_KEEP
+    label: reports kept
+    type: int
+    default: 30
+    help: >-
+      How many reports of each saved query `send report` keeps in the
+      store's estm/reports/<query>/ (the newest); 0 = all.
+    applies: [next-command]
   - key: estm.rules.file
     group: security
     scope: estate

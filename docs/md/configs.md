@@ -57,6 +57,7 @@ topic: configs
 | `estm.security.cert-warn-days` | `AO_ESTM_SECURITY_CERT_WARN_DAYS` | 30 | a certificate expiring within this many days is `expiring` |
 | `estm.scope` | `AO_ESTM_SCOPE` | `off` | `organisation`: an account sees the rows of its organisation (usrm's), the estate's accounts every row |
 | `estm.scope.estate-accounts` | `AO_ESTM_SCOPE_ESTATE_ACCOUNTS` | `aoadm,root` | the accounts that see every row when the listings are scoped |
+| `estm.report.keep` | `AO_ESTM_REPORT_KEEP` | `30` | how many reports of each saved query `send report` keeps (the newest); 0 = all |
 | `estm.rules.file` | `AO_ESTM_RULES_FILE` | empty | the declared rules, placements and expected rows `check classes` holds the rows to; empty = `$AO_HOME/config/estm/rules.yaml` |
 
 ## Read by estm, owned by other families

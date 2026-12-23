@@ -12,6 +12,7 @@ topic: schedules
 | Schedule | Calendar | What it fires | File |
 |---|---|---|---|
 | `estm-collect` | `every 5m` | `aoex estm collect node` — this node's libvirt, Podman and security state into the inventory's store | `specs/run/schedules/estm-collect.yaml` |
+| `estm-report` | `daily 07:00` | `aoex estm send report --query <QUERY>` — a saved query's rows as a CSV report in the store, announced through ntfr; shipped switched off | `specs/run/schedules/estm-report.yaml` |
 
 - The schedule says only *when*; the card `collect` (`specs/run/wf/base/collect.yaml`) carries it as its own schedule (`scheduled: {schedule: estm-collect, parameters: {subcommand: node}, enabled: true, activate: true}`).
 - Every node's workflow engine (`ao-wfen`) fires it on that node, as the engine's service account (`aoadm` on the nodes): every node collects itself and writes its own file `estm/collected/<node>.yaml`.
@@ -19,6 +20,8 @@ topic: schedules
 - The engine never stacks a run of `collect` on one still queued or running.
 - `aoex wfen schedule map disable estm.collect@estm-collect --space live` switches it off on that node; `enabled: false` in the card's block switches it off everywhere.
 - The shipped file is read-only; a schedule of the same name defined with `aoex wfen schedule define` (stored under `$AO_DATA/wfen/schedules`) takes its place.
+
+- The card `report` (`specs/run/wf/base/report.yaml`) carries `estm-report` with `enabled: false, activate: false`: a report needs a saved query; name it in the card's parameter `query` and switch it on with `aoex wfen schedule map enable estm.report@estm-report --space live`.
 
 ```sh
 aoex wfen schedule list                           # estm-collect  every 5m  … estm collect @ estm-collect

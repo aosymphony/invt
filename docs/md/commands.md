@@ -73,12 +73,13 @@ The rule and the table: ao `docs/md/commands.md`, "The command groups".
 | `set` | `query` | execute | a `--where` expression saved by name |
 | `list` | `queries` | execute | the saved queries |
 | `delete` | `query` | execute | a saved query by name |
+| `send` | `report` | execute | a saved query's rows as a CSV report in the store, announced through ntfr |
 | `set` | `owner` | execute | a row's owner in estm's overlay |
 | `set` | `label` | execute | a row's labels (custom fields) in estm's overlay |
 | `set` | `policy` | govern | a parameter policy of a command |
 | `get` | `policy` | govern | the stored policies |
 
-- Every command is **atomic**: one compiled command, one card — the generated cards in `specs/run/wf/atomic/` (8), and `collect` in `specs/run/wf/base/collect.yaml`, hand-written because it carries its own schedule (`SUBCOMMAND` `node`; the verb stays compiled).
+- Every command is **atomic**: one compiled command, one card — the generated cards in `specs/run/wf/atomic/` (8), `collect` in `specs/run/wf/base/collect.yaml` and `report` in `specs/run/wf/base/report.yaml`, hand-written because each carries its own schedule (`collect`: `SUBCOMMAND` `node`; `report`: `QUERY`).
 - `list` and `check` are reads: they change nothing.
 - `set owner` and `set label` write estm's overlay (`estm/overlay.yaml`), never the estate.
 - `collect node` and `import findings` write one file of the store each, `import registry` the estate's platform registry; each has its own dry run (`--dry-run`).
@@ -310,6 +311,19 @@ aoex estm delete query --name NAME [--dry-run true] [--output json]
 - `list queries`: name, expression, listing, description, who saved it and when.
 - `delete query`: a name not saved is refused (ESTM1032E).
 - `--dry-run true`: what would be saved or deleted; nothing written (ESTM8120I).
+
+## send report
+
+```sh
+aoex estm send report --query NAME [--dry-run true] [--output json]
+```
+
+- Runs the listing the saved query is for (`set query --command`, else `list workloads`) with the query, as its `--output csv` gives it: the same rows and columns.
+- Writes the CSV whole to the store's `estm/reports/<query>/<time>.csv`; the newest `estm.report.keep` (30) of the query are kept; ESTM1037I says the rows and the file.
+- Announces it through ntfr: event `estm.report`, severity info, label `query`, fields `listing`, `rows`, `file`, `at` (estm.events false: no notice); each delivery is said (ESTM1030I).
+- On a schedule: the card `report` with the schedule `estm-report` (daily 07:00), shipped switched off until a query is named ([`schedules.md`](schedules.md)).
+- `--dry-run true`: the rows read and counted; nothing written, nothing sent (ESTM8120I).
+- A query not saved is refused (ESTM1032E); a query saved for a command that is not a listing, or a listing that fails, is refused (ESTM1038E); exit 3.
 
 ## set owner · set label
 
