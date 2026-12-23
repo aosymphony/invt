@@ -18,7 +18,7 @@ use serde_json::Value;
 
 use crate::model::{type_of, Container, Part, Platform, Vm};
 
-pub const FORMATS: &[&str] = &["auto", "estm", "disc", "vvft", "vcft"];
+pub const FORMATS: &[&str] = &["auto", "estm", "disc", "vvft", "vcft", "csv", "netbox"];
 
 fn s(v: &Value, k: &str) -> String {
     match v.get(k) {

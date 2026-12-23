@@ -1,0 +1,9 @@
+{
+  "count": 2,
+  "next": null,
+  "previous": null,
+  "results": [
+    { "id": 11, "name": "dns01", "status": { "value": "active", "label": "Active" }, "site": { "name": "dc1" }, "cluster": { "name": "pve-a" }, "role": { "name": "dns" }, "tenant": { "name": "netops" }, "vcpus": 2.0, "memory": 2048, "primary_ip4": { "address": "10.30.0.53/24" }, "tags": [{ "slug": "class=service" }], "custom_fields": {} },
+    { "id": 12, "name": "dns02", "status": { "value": "planned", "label": "Planned" }, "site": { "name": "dc2" }, "cluster": { "name": "pve-b" }, "role": null, "tenant": null, "vcpus": 2.0, "memory": 2048, "primary_ip4": null, "tags": [], "custom_fields": { "cost": "c7" } }
+  ]
+}

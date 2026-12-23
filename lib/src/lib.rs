@@ -12,6 +12,8 @@
 //! - [`coverage`]: is every row backed up (prot), watched (moni),
 //!   certified (cert) and owned — each gap with the command that closes it.
 //! - [`import`]: disc findings and the families' exports into the store.
+//! - [`tabular`]: a CSV of VMs and containers, NetBox's virtual machines
+//!   (its REST answer or CSV export) as an inventory document.
 //! - [`classes`]: a row's class (lab, test, service, infra) and the checks.
 //! - [`actions`]: what the installed families offer on a row.
 //! - [`security`]: the security table — certificates, secrets, sudo,
@@ -38,6 +40,7 @@ pub mod store;
 #[cfg(test)]
 mod prim_values_diff;
 pub mod table;
+pub mod tabular;
 pub mod xml;
 
 use std::path::PathBuf;

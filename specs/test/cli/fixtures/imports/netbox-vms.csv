@@ -1,0 +1,2 @@
+Name,Status,Site,Cluster,vCPUs,Memory (MB)
+dns03,Active,dc1,pve-a,1,1024
