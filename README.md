@@ -1,4 +1,4 @@
-# ao-estm — the estate inventory
+# estm — the estate inventory
 
 **One answer to "what runs where" — even on an estate without vvft or vcft: the platforms, nodes, VMs and containers of the estate in one inventory, each with its class, owner and placement, its security state, and the commands the installed families offer on it.**
 
