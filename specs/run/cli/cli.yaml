@@ -99,7 +99,7 @@ commands:
             - text
             - json
   delete:
-    about: Delete a named policy (`delete policy`)
+    about: 'Delete: query — a saved query by name'
     compiled: true
     commands:
       policy:
@@ -141,6 +141,43 @@ commands:
             possible_values:
             - 'true'
             - 'false'
+      query:
+        about: |-
+          A saved query, by its name: the listings' --query no longer
+          finds it
+        about_long: |-
+          A saved query, by its name: the listings' --query no longer
+          finds it.
+
+          Taken out of the store's `estm/queries.yaml` under the store's
+          lock. `--dry-run true`: what would be deleted. Exit 0; 3 no such
+          query or the store does not hold.
+        parameters:
+          name:
+            help: |-
+              The saved query's name
+            type: string
+            value: NAME
+            required: true
+          dry-run:
+            help: |-
+              true = say what would be deleted, write nothing
+            type: enum
+            value: DRY_RUN
+            default: 'false'
+            possible_values:
+            - 'true'
+            - 'false'
+          output:
+            help: |-
+              The form of the answer: text or json (json: jSON instead
+              of lines)
+            type: enum
+            value: OUTPUT
+            default: text
+            possible_values:
+            - text
+            - json
   get:
     about: Show the stored parameter policies (`get policy`)
     compiled: true
@@ -196,11 +233,15 @@ commands:
 
           The formats: estm (an inventory), disc (asset records and their
           relationships), vvft (`aoex vvft list vms|platforms|hosts
-          --json`), vcft (`aoex vcft list containers|platforms --json`);
-          auto names it from the file. Written whole to
-          `estm/imports/<name>.yaml` — a second import of the same name
-          replaces the first. `--dry-run true`: what it would write. Exit
-          0; 3 the file or the format does not hold.
+          --json`), vcft (`aoex vcft list containers|platforms --json`),
+          csv (a header and one VM or container per line; `--columns
+          field=Header,…` maps estm's fields to other headers, every
+          other column a label), netbox (NetBox's virtual machines: its
+          REST answer or its CSV export — read only, its clusters not
+          connected); auto names it from the file (a `.csv` file is csv).
+          Written whole to `estm/imports/<name>.yaml` — a second import
+          of the same name replaces the first. `--dry-run true`: what it
+          would write. Exit 0; 3 the file or the format does not hold.
         parameters:
           file:
             help: |-
@@ -210,7 +251,7 @@ commands:
             required: true
           format:
             help: |-
-              The format: auto, estm, disc, vvft, vcft
+              The format: auto, estm, disc, vvft, vcft, csv, netbox
             type: enum
             value: FORMAT
             default: auto
@@ -220,6 +261,18 @@ commands:
             - disc
             - vvft
             - vcft
+            - csv
+            - netbox
+          columns:
+            help: |-
+              csv: estm's fields read from other headers,
+              field=Header,… (kind, name, uri, platform, node,
+              state, image, uuid, cpus, memory_mib, addresses, owner,
+              class, service, lab); empty = the headers of the fields'
+              own names
+            type: string
+            value: COLUMNS
+            default: ''
           name:
             help: |-
               The import's name (its file in the store); empty = the
@@ -337,14 +390,95 @@ commands:
             default: ''
           output:
             help: |-
-              The form of the answer: text or json (json: jSON instead
-              of the table)
+              The form of the answer: text, json or csv (json: jSON
+              instead of the table; csv: the rows, a header and one
+              row per line)
             type: enum
             value: OUTPUT
             default: text
             possible_values:
             - text
             - json
+            - csv
+          where:
+            help: |-
+              Only the rows that hold this: clauses <field><op><value>
+              joined by and / or (op = != ~ !~ > < >= <=; a=x|y one
+              of); a field is a key of the row's JSON, labels.<name> a
+              label; empty = every row
+            type: string
+            value: WHERE
+            default: ''
+          query:
+            help: |-
+              Only the rows that hold this saved query (`aoex estm set
+              query`); with --where both must hold; empty = none
+            type: string
+            value: QUERY
+            default: ''
+      changes:
+        about: |-
+          What changed in the estate since a time: rows appeared, vanished
+          or changed (state, node, class labels, CPUs, memory, image,
+          ports, the nodes' security), from which source
+        about_long: |-
+          What changed in the estate since a time: rows appeared, vanished
+          or changed (state, node, class labels, CPUs, memory, image,
+          ports, the nodes' security), from which source.
+
+          The records every collection and import keeps of its differences
+          (`estm/history/<source>/`, estm.history.keep). `--since`
+          (default 24h): a time or a duration back. Read only. Exit 0; 3
+          the store or a value does not hold.
+        parameters:
+          since:
+            help: |-
+              Since when: a time (2026-12-23T10:00:00Z, 2026-12-23) or
+              a duration back (90m, 2h, 7d)
+            type: string
+            value: SINCE
+            default: 24h
+          node:
+            help: |-
+              Only the rows of this node; empty = every node
+            type: string
+            value: NODE
+            default: ''
+          kind:
+            help: |-
+              Only this kind of row: vm, container, platform, node;
+              empty = every kind
+            type: string
+            value: KIND
+            default: ''
+          output:
+            help: |-
+              The form of the answer: text, json or csv (json: jSON
+              instead of the table; csv: the rows, a header and one
+              row per line)
+            type: enum
+            value: OUTPUT
+            default: text
+            possible_values:
+            - text
+            - json
+            - csv
+          where:
+            help: |-
+              Only the rows that hold this: clauses <field><op><value>
+              joined by and / or (op = != ~ !~ > < >= <=; a=x|y one
+              of); a field is a key of the row's JSON, labels.<name> a
+              label; empty = every row
+            type: string
+            value: WHERE
+            default: ''
+          query:
+            help: |-
+              Only the rows that hold this saved query (`aoex estm set
+              query`); with --where both must hold; empty = none
+            type: string
+            value: QUERY
+            default: ''
       containers:
         about: |-
           The estate's containers: node, engine, image, state, ports,
@@ -388,14 +522,102 @@ commands:
             default: ''
           output:
             help: |-
-              The form of the answer: text or json (json: jSON instead
-              of the table)
+              The form of the answer: text, json or csv (json: jSON
+              instead of the table; csv: the rows, a header and one
+              row per line)
             type: enum
             value: OUTPUT
             default: text
             possible_values:
             - text
             - json
+            - csv
+          where:
+            help: |-
+              Only the rows that hold this: clauses <field><op><value>
+              joined by and / or (op = != ~ !~ > < >= <=; a=x|y one
+              of); a field is a key of the row's JSON, labels.<name> a
+              label; empty = every row
+            type: string
+            value: WHERE
+            default: ''
+          query:
+            help: |-
+              Only the rows that hold this saved query (`aoex estm set
+              query`); with --where both must hold; empty = none
+            type: string
+            value: QUERY
+            default: ''
+      coverage:
+        about: |-
+          Is every VM and container backed up (prot), watched (moni),
+          certified (cert) and owned? Each gap with the command that
+          closes it
+        about_long: |-
+          Is every VM and container backed up (prot), watched (moni),
+          certified (cert) and owned? Each gap with the command that
+          closes it.
+
+          One row per VM and container: backup — a prot policy's entry
+          names it as its source; monitoring — moni's estate names it;
+          certificate — cert's inventory has one naming it; owner —
+          the row has one (a lab's, a label's, estm's overlay's). Each
+          aspect is covered, missing (with `fix`, the command that closes
+          it) or unknown (the family is not installed or holds nothing
+          yet: `unknown — needs <family>`). `--missing ASPECT`: only the
+          rows that miss it. Read only. Exit 0; 3 the store does not hold.
+        parameters:
+          kind:
+            help: |-
+              The rows: all, vm, container
+            type: enum
+            value: KIND
+            default: all
+            possible_values:
+            - all
+            - vm
+            - container
+          node:
+            help: |-
+              Only the rows of this node; empty = every node
+            type: string
+            value: NODE
+            default: ''
+          missing:
+            help: |-
+              Only the rows that miss this: backup, monitoring,
+              certificate, owner; empty = every row
+            type: string
+            value: ASPECT
+            default: ''
+          output:
+            help: |-
+              The form of the answer: text, json or csv (json: jSON
+              instead of the table; csv: the rows, a header and one
+              row per line)
+            type: enum
+            value: OUTPUT
+            default: text
+            possible_values:
+            - text
+            - json
+            - csv
+          where:
+            help: |-
+              Only the rows that hold this: clauses <field><op><value>
+              joined by and / or (op = != ~ !~ > < >= <=; a=x|y one
+              of); a field is a key of the row's JSON, labels.<name> a
+              label; empty = every row
+            type: string
+            value: WHERE
+            default: ''
+          query:
+            help: |-
+              Only the rows that hold this saved query (`aoex estm set
+              query`); with --where both must hold; empty = none
+            type: string
+            value: QUERY
+            default: ''
       platforms:
         about: |-
           The estate's platforms: hypervisors and container engines, how
@@ -421,6 +643,46 @@ commands:
             - all
             - vm
             - container
+          output:
+            help: |-
+              The form of the answer: text, json or csv (json: jSON
+              instead of the table; csv: the rows, a header and one
+              row per line)
+            type: enum
+            value: OUTPUT
+            default: text
+            possible_values:
+            - text
+            - json
+            - csv
+          where:
+            help: |-
+              Only the rows that hold this: clauses <field><op><value>
+              joined by and / or (op = != ~ !~ > < >= <=; a=x|y one
+              of); a field is a key of the row's JSON, labels.<name> a
+              label; empty = every row
+            type: string
+            value: WHERE
+            default: ''
+          query:
+            help: |-
+              Only the rows that hold this saved query (`aoex estm set
+              query`); with --where both must hold; empty = none
+            type: string
+            value: QUERY
+            default: ''
+      queries:
+        about: |-
+          The saved queries: name, the --where expression, the listing it
+          is for, who saved it and when
+        about_long: |-
+          The saved queries: name, the --where expression, the listing it
+          is for, who saved it and when.
+
+          The store's `estm/queries.yaml`; every listing takes one by its
+          name (`--query NAME`). Read only. Exit 0; 3 the store does not
+          hold.
+        parameters:
           output:
             help: |-
               The form of the answer: text or json (json: jSON instead
@@ -469,14 +731,32 @@ commands:
             default: ''
           output:
             help: |-
-              The form of the answer: text or json (json: jSON instead
-              of the table)
+              The form of the answer: text, json or csv (json: jSON
+              instead of the table; csv: the rows, a header and one
+              row per line)
             type: enum
             value: OUTPUT
             default: text
             possible_values:
             - text
             - json
+            - csv
+          where:
+            help: |-
+              Only the rows that hold this: clauses <field><op><value>
+              joined by and / or (op = != ~ !~ > < >= <=; a=x|y one
+              of); a field is a key of the row's JSON, labels.<name> a
+              label; empty = every row
+            type: string
+            value: WHERE
+            default: ''
+          query:
+            help: |-
+              Only the rows that hold this saved query (`aoex estm set
+              query`); with --where both must hold; empty = none
+            type: string
+            value: QUERY
+            default: ''
       vms:
         about: |-
           The estate's VMs: node, platform, state, vCPU, memory, disks,
@@ -529,14 +809,32 @@ commands:
             default: ''
           output:
             help: |-
-              The form of the answer: text or json (json: jSON instead
-              of the table)
+              The form of the answer: text, json or csv (json: jSON
+              instead of the table; csv: the rows, a header and one
+              row per line)
             type: enum
             value: OUTPUT
             default: text
             possible_values:
             - text
             - json
+            - csv
+          where:
+            help: |-
+              Only the rows that hold this: clauses <field><op><value>
+              joined by and / or (op = != ~ !~ > < >= <=; a=x|y one
+              of); a field is a key of the row's JSON, labels.<name> a
+              label; empty = every row
+            type: string
+            value: WHERE
+            default: ''
+          query:
+            help: |-
+              Only the rows that hold this saved query (`aoex estm set
+              query`); with --where both must hold; empty = none
+            type: string
+            value: QUERY
+            default: ''
       workloads:
         about: |-
           The estate's VMs and containers in one list, found by a text:
@@ -561,18 +859,135 @@ commands:
             default: ''
           output:
             help: |-
-              The form of the answer: text or json (json: jSON instead
-              of the table)
+              The form of the answer: text, json or csv (json: jSON
+              instead of the table; csv: the rows, a header and one
+              row per line)
             type: enum
             value: OUTPUT
             default: text
             possible_values:
             - text
             - json
+            - csv
+          where:
+            help: |-
+              Only the rows that hold this: clauses <field><op><value>
+              joined by and / or (op = != ~ !~ > < >= <=; a=x|y one
+              of); a field is a key of the row's JSON, labels.<name> a
+              label; empty = every row
+            type: string
+            value: WHERE
+            default: ''
+          query:
+            help: |-
+              Only the rows that hold this saved query (`aoex estm set
+              query`); with --where both must hold; empty = none
+            type: string
+            value: QUERY
+            default: ''
   set:
-    about: Set a parameter policy (`set policy`)
+    about: |-
+      Set: owner, label — what an operator says of a row, kept in
+      estm's overlay beside the collected rows (the estate untouched)
     compiled: true
     commands:
+      label:
+        about: |-
+          A row's labels (custom fields) name=value, kept in estm's
+          overlay: they win over collected labels; name= takes one away
+        about_long: |-
+          A row's labels (custom fields) name=value, kept in estm's
+          overlay: they win over collected labels; name= takes one away.
+
+          Each `--label name=value` is set on the row in the store's
+          `estm/overlay.yaml`; `name=` (empty value) takes the overlay's
+          label away and the collected one, if any, shows again. A label
+          `class=`, `lab=` or `service=` set here counts for the classes
+          and their checks like a collected one. The estate itself is
+          never changed. `--dry-run true`: what it would set. Exit 0; 3
+          the row, a label or the store does not hold.
+        parameters:
+          row:
+            help: |-
+              The row: its URI, or its name when that is one row only
+            type: string
+            value: ROW
+            required: true
+          label:
+            help: |-
+              A label name=value; name= takes it away; one or more
+            type: string
+            value: LABEL
+            required: true
+            repeatable: true
+          dry-run:
+            help: |-
+              true = say what would be set, write nothing
+            type: enum
+            value: DRY_RUN
+            default: 'false'
+            possible_values:
+            - 'true'
+            - 'false'
+          output:
+            help: |-
+              The form of the answer: text or json (json: jSON instead
+              of lines)
+            type: enum
+            value: OUTPUT
+            default: text
+            possible_values:
+            - text
+            - json
+      owner:
+        about: |-
+          A row's owner, kept in estm's overlay: it wins over a collected
+          owner label; empty takes it away
+        about_long: |-
+          A row's owner, kept in estm's overlay: it wins over a collected
+          owner label; empty takes it away.
+
+          The row is named by its URI, or by its name when that is one row
+          only (`list workloads` names them). The owner is kept in the
+          store's `estm/overlay.yaml` — the VM's or container's own
+          metadata is never changed. Every listing shows it as the row's
+          `owner`, the label `owner`, and the row's `overlay` says who set
+          it and when. `--owner ''` takes it away: the collected owner
+          shows again. `--dry-run true`: what it would set. Exit 0; 3 the
+          row or the store does not hold.
+        parameters:
+          row:
+            help: |-
+              The row: its URI, or its name when that is one row only
+            type: string
+            value: ROW
+            required: true
+          owner:
+            help: |-
+              The owner (an account or a team); none = take the
+              overlay's owner away
+            type: string
+            value: OWNER
+            required: true
+          dry-run:
+            help: |-
+              true = say what would be set, write nothing
+            type: enum
+            value: DRY_RUN
+            default: 'false'
+            possible_values:
+            - 'true'
+            - 'false'
+          output:
+            help: |-
+              The form of the answer: text or json (json: jSON instead
+              of lines)
+            type: enum
+            value: OUTPUT
+            default: text
+            possible_values:
+            - text
+            - json
       policy:
         about: Set a parameter policy as its next version
         about_long: |-
@@ -597,11 +1012,21 @@ commands:
             - list workloads
             - list capacity
             - list platforms
+            - list coverage
+            - list changes
+            - list queries
             - list security
             - check classes
             - collect node
             - import findings
             - import registry
+            - show history
+            - show vm
+            - show container
+            - set query
+            - set owner
+            - set label
+            - delete query
           name:
             help: |-
               The policy's name (the next version is written; a set
@@ -647,6 +1072,18 @@ commands:
               node
             parameters:
             - output
+          delete policy:
+            about: |-
+              Delete a policy — where it is used first; restorable for 30
+              days
+            parameters:
+            - confirm
+          delete query:
+            about: |-
+              A saved query, by its name: the listings' --query no longer
+              finds it
+            parameters:
+            - output
           import findings:
             about: |-
               Disc's findings or a family's export into the store: platforms,
@@ -654,6 +1091,7 @@ commands:
             parameters:
             - file
             - format
+            - columns
             - output
           import registry:
             about: |-
@@ -671,6 +1109,20 @@ commands:
             parameters:
             - node
             - output
+            - where
+            - query
+          list changes:
+            about: |-
+              What changed in the estate since a time: rows appeared, vanished
+              or changed (state, node, class labels, CPUs, memory, image,
+              ports, the nodes' security), from which source
+            parameters:
+            - since
+            - node
+            - kind
+            - output
+            - where
+            - query
           list containers:
             about: |-
               The estate's containers: node, engine, image, state, ports,
@@ -681,12 +1133,34 @@ commands:
             - owner
             - state
             - output
+            - where
+            - query
+          list coverage:
+            about: |-
+              Is every VM and container backed up (prot), watched (moni),
+              certified (cert) and owned? Each gap with the command that
+              closes it
+            parameters:
+            - kind
+            - node
+            - missing
+            - output
+            - where
+            - query
           list platforms:
             about: |-
               The estate's platforms: hypervisors and container engines, how
               each is connected, and what it holds
             parameters:
             - kind
+            - output
+            - where
+            - query
+          list queries:
+            about: |-
+              The saved queries: name, the --where expression, the listing it
+              is for, who saved it and when
+            parameters:
             - output
           list security:
             about: |-
@@ -697,6 +1171,8 @@ commands:
             - kind
             - node
             - output
+            - where
+            - query
           list vms:
             about: |-
               The estate's VMs: node, platform, state, vCPU, memory, disks,
@@ -708,6 +1184,8 @@ commands:
             - platform
             - state
             - output
+            - where
+            - query
           list workloads:
             about: |-
               The estate's VMs and containers in one list, found by a text:
@@ -715,3 +1193,221 @@ commands:
             parameters:
             - text
             - output
+            - where
+            - query
+          set label:
+            about: |-
+              A row's labels (custom fields) name=value, kept in estm's
+              overlay: they win over collected labels; name= takes one away
+            parameters:
+            - row
+            - label
+            - output
+          set owner:
+            about: |-
+              A row's owner, kept in estm's overlay: it wins over a collected
+              owner label; empty takes it away
+            parameters:
+            - row
+            - owner
+            - output
+          set policy:
+            about: Set a parameter policy as its next version
+          set query:
+            about: |-
+              A query saved by name for every listing's --query: a --where
+              expression, the listing it is for, a description
+            parameters:
+            - where
+            - output
+          show container:
+            about: |-
+              One container with every field: engine, node, image, state,
+              ports, pod, labels, class, owner, overlay, coverage, actions
+            parameters:
+            - row
+            - output
+          show history:
+            about: |-
+              The history of one row: every change the collections and imports
+              recorded — appeared, vanished, the fields that changed —
+              when, from which source
+            parameters:
+            - row
+            - since
+            - output
+          show vm:
+            about: |-
+              One VM with every field: platform, node, state, CPUs, memory,
+              disks, addresses, labels, class, owner, overlay, coverage,
+              actions
+            parameters:
+            - row
+            - output
+      query:
+        about: |-
+          A query saved by name for every listing's --query: a --where
+          expression, the listing it is for, a description
+        about_long: |-
+          A query saved by name for every listing's --query: a --where
+          expression, the listing it is for, a description.
+
+          Kept in the store's `estm/queries.yaml` (the estate's, every
+          node sees it) under the store's lock; the same name again
+          replaces it. The expression is checked when it is saved: clauses
+          <field><op><value> joined by and / or (op = != ~ !~ > < >= <=).
+          `--dry-run true`: what would be saved. Exit 0; 3 the name, the
+          expression or the store does not hold.
+        parameters:
+          name:
+            help: |-
+              The query's name: letters, digits, -, _
+            type: string
+            value: NAME
+            required: true
+          where:
+            help: |-
+              The expression, as a listing's --where takes it
+            type: string
+            value: WHERE
+            required: true
+          command:
+            help: |-
+              The listing it is for (list vms, list containers, …);
+              empty = any
+            type: string
+            value: COMMAND
+            default: ''
+          description:
+            help: |-
+              What it finds, in words; empty = none
+            type: string
+            value: DESCRIPTION
+            default: ''
+          dry-run:
+            help: |-
+              true = say what would be saved, write nothing
+            type: enum
+            value: DRY_RUN
+            default: 'false'
+            possible_values:
+            - 'true'
+            - 'false'
+          output:
+            help: |-
+              The form of the answer: text or json (json: jSON instead
+              of lines)
+            type: enum
+            value: OUTPUT
+            default: text
+            possible_values:
+            - text
+            - json
+  show:
+    about: |-
+      Show: vm, container — one row of the inventory with every
+      field, its class, owner, overlay, coverage and actions
+    compiled: true
+    commands:
+      container:
+        about: |-
+          One container with every field: engine, node, image, state,
+          ports, pod, labels, class, owner, overlay, coverage, actions
+        about_long: |-
+          One container with every field: engine, node, image, state,
+          ports, pod, labels, class, owner, overlay, coverage, actions.
+
+          The row as `list containers --output json` has it, and its
+          coverage (`list coverage`): named by its URI, or by its name
+          when that is one container only. Read only. Exit 0; 3 the row or
+          the store does not hold.
+        parameters:
+          row:
+            help: |-
+              The container: its URI, or its name when that is one
+              container only
+            type: string
+            value: ROW
+            required: true
+          output:
+            help: |-
+              The form of the answer: text or json (json: jSON instead
+              of lines)
+            type: enum
+            value: OUTPUT
+            default: text
+            possible_values:
+            - text
+            - json
+      history:
+        about: |-
+          The history of one row: every change the collections and imports
+          recorded — appeared, vanished, the fields that changed —
+          when, from which source
+        about_long: |-
+          The history of one row: every change the collections and imports
+          recorded — appeared, vanished, the fields that changed —
+          when, from which source.
+
+          Every collection and import is compared with the one it
+          replaces; the differences are kept in `estm/history/<source>/`
+          for estm.history.keep (90d). The row is named by its URI or its
+          name (a row that has vanished too). `--since`: a time or a
+          duration back (`7d`). Read only. Exit 0; 3 the store or a value
+          does not hold.
+        parameters:
+          row:
+            help: |-
+              The row: its URI or its name
+            type: string
+            value: ROW
+            required: true
+          since:
+            help: |-
+              Only the changes after this: a time
+              (2026-12-23T10:00:00Z, 2026-12-23) or a duration back
+              (90m, 2h, 7d); empty = all kept
+            type: string
+            value: SINCE
+            default: ''
+          output:
+            help: |-
+              The form of the answer: text or json (json: jSON instead
+              of the table)
+            type: enum
+            value: OUTPUT
+            default: text
+            possible_values:
+            - text
+            - json
+      vm:
+        about: |-
+          One VM with every field: platform, node, state, CPUs, memory,
+          disks, addresses, labels, class, owner, overlay, coverage,
+          actions
+        about_long: |-
+          One VM with every field: platform, node, state, CPUs, memory,
+          disks, addresses, labels, class, owner, overlay, coverage,
+          actions.
+
+          The row as `list vms --output json` has it, and its coverage
+          (`list coverage`): named by its URI, or by its name when that is
+          one VM only. Read only. Exit 0; 3 the row or the store does not
+          hold.
+        parameters:
+          row:
+            help: |-
+              The VM: its URI, or its name when that is one VM only
+            type: string
+            value: ROW
+            required: true
+          output:
+            help: |-
+              The form of the answer: text or json (json: jSON instead
+              of lines)
+            type: enum
+            value: OUTPUT
+            default: text
+            possible_values:
+            - text
+            - json

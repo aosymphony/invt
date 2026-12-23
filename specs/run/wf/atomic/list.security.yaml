@@ -13,11 +13,13 @@ variables:
   WORKLOAD: 'wlen'  # wlen | slurm — the workload engine that places its work
   KIND: 'all'  # The rows: all, node, vm, container — all | node | vm | container
   NODE: ''  # Only the rows of this node; empty = every node
-  OUTPUT: 'text'  # The form of the answer: text or json (json: jSON instead of the table)
+  OUTPUT: 'text'  # The form of the answer: text, json or csv (json: jSON instead of the table; csv: the rows, a header and one row per line)
+  WHERE: ''  # Only the rows that hold this: clauses <field><op><value> joined by and / or (op = != ~ !~ > < >= <=; a=x|y one of); a field is a key of the row's JSON, labels.<name> a label; empty = every row
+  QUERY: ''  # Only the rows that hold this saved query (`aoex estm set query`); with --where both must hold; empty = none
   TIME_LIMIT: ''  # the step's time limit (90s, 30m, 2h); empty = none — wlen ends the step at it
   MEMORY_LIMIT: ''  # the step's memory limit (512MiB, 8GiB); empty = none
 tasks:
 - name: security
   command: >-
-    aoex estm list security --kind "${KIND}" --node "${NODE}" --output "${OUTPUT}"
+    aoex estm list security --kind "${KIND}" --node "${NODE}" --output "${OUTPUT}" --where "${WHERE}" --query "${QUERY}"
   constraints: {time: '${TIME_LIMIT}', memory: '${MEMORY_LIMIT}'}

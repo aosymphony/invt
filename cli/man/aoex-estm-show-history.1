@@ -1,0 +1,38 @@
+.ie \n(.g .ds Aq \(aq
+.el .ds Aq '
+.TH aoex-estm-show-history 1  "aoex-estm-show-history " 
+.SH NAME
+aoex\-estm\-show\-history \- The history of one row: every change the collections and imports recorded — appeared, vanished, the fields that changed — when, from which source
+.SH SYNOPSIS
+\fBaoex\-estm\-show\-history\fR <\fB\-\-row\fR> [\fB\-\-since\fR] [\fB\-\-output\fR] [\fB\-h\fR|\fB\-\-help\fR] 
+.SH DESCRIPTION
+The history of one row: every change the collections and imports recorded — appeared, vanished, the fields that changed — when, from which source.
+.PP
+Every collection and import is compared with the one it replaces; the differences are kept in `estm/history/<source>/` for estm.history.keep (90d). The row is named by its URI or its name (a row that has vanished too). `\-\-since`: a time or a duration back (`7d`). Read only. Exit 0; 3 the store or a value does not hold.
+.SH OPTIONS
+.TP
+\fB\-\-row\fR \fI<ROW>\fR
+The row: its URI or its name
+.TP
+\fB\-\-since\fR \fI<SINCE>\fR [default: ]
+Only the changes after this: a time (2026\-12\-23T10:00:00Z, 2026\-12\-23) or a duration back (90m, 2h, 7d); empty = all kept
+.TP
+\fB\-\-output\fR \fI<OUTPUT>\fR [default: text]
+The form of the answer: text or json (json: jSON instead of the table)
+.br
+
+.br
+\fIPossible values:\fR
+.RS 14
+.IP \(bu 2
+text
+.IP \(bu 2
+json
+.RE
+.TP
+\fB\-h\fR, \fB\-\-help\fR
+Print help (see a summary with \*(Aq\-h\*(Aq)
+.SH EXTRA
+Examples:
+  aoex estm show history \-\-row web01
+  aoex estm show history \-\-row libvirt+node://ao01/system/web01 \-\-since 7d \-\-output json
