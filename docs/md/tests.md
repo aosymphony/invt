@@ -13,10 +13,10 @@ The gate `check-command-tests` reads the same model; the rules are in [`command-
 
 | suite | where | tests |
 |---|---|---|
-| CLI scenarios | `specs/test/cli/scenarios.tab` | 20 cases in 20 scenario files |
-| CLI scenarios, tier single | `specs/test/cli/scenarios.tab` | 6 |
+| CLI scenarios | `specs/test/cli/scenarios.tab` | 21 cases in 21 scenario files |
+| CLI scenarios, tier single | `specs/test/cli/scenarios.tab` | 7 |
 | CLI scenarios, tier single-fake | `specs/test/cli/scenarios.tab` | 14 |
-| unit tests | `#[test]` in the crates' `src/` | 87 |
+| unit tests | `#[test]` in the crates' `src/` | 88 |
 | integration tests | `#[test]` in the crates' `tests/` | 0 |
 
 ### Rust tests per crate
@@ -24,7 +24,7 @@ The gate `check-command-tests` reads the same model; the rules are in [`command-
 | crate | unit | integration | ignored |
 |---|---|---|---|
 | `aoex-estm` | 8 | 0 | 0 |
-| `estm-lib` | 79 | 0 | 0 |
+| `estm-lib` | 80 | 0 | 0 |
 
 ## 2. The commands and their tests
 
@@ -87,6 +87,7 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `import findings` | cli | `declared-rules` | exit | estm check classes + list rules — rules.yaml declares service-owner (fail), placement shop (min 2, nodes 2, never ao02) and expect mail01 |
 | `import findings` | cli | `import-findings` | asserted | estm import findings + list platforms/vms/containers — disc findings (vCenter, Docker host) and a vvft export imported |
 | `import findings` | cli | `import-tabular` | asserted | estm import findings --format csv/netbox — cmdb.csv with --columns gives erp01, "erp02, standby" (quoted) and container mq, cost-centre as a label, addresses read |
+| `import findings` | cli | `organisation-scope` | exit | estm list vms/platforms with estm.scope organisation — the imported VMs a (organisation=nokuma), b (organisation=other), c (owner=$USER), d (class infra): the scenario's account without an organisation sees c only (ESTM… |
 | `import findings` | unit | `estm-lib` `the_hosts_beyond_the_own_nodes_say_what_their_vms_are_not_given` | test | the hosts beyond the own nodes say what their vms are not given |
 | `import findings` | unit | `estm-lib` `each_change_is_an_event_of_its_kind_and_many_are_one_that_counts_them` | test | each change is an event of its kind and many are one that counts them |
 | `import findings` | unit | `estm-lib` `disc_findings_become_platforms_vms_and_containers` | test | disc findings become platforms vms and containers |
@@ -97,6 +98,7 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `import findings` | integration | `declared-rules` | exit | estm check classes + list rules — rules.yaml declares service-owner (fail), placement shop (min 2, nodes 2, never ao02) and expect mail01 |
 | `import findings` | integration | `import-findings` | asserted | estm import findings + list platforms/vms/containers — disc findings (vCenter, Docker host) and a vvft export imported |
 | `import findings` | integration | `import-tabular` | asserted | estm import findings --format csv/netbox — cmdb.csv with --columns gives erp01, "erp02, standby" (quoted) and container mq, cost-centre as a label, addresses read |
+| `import findings` | integration | `organisation-scope` | exit | estm list vms/platforms with estm.scope organisation — the imported VMs a (organisation=nokuma), b (organisation=other), c (owner=$USER), d (class infra): the scenario's account without an organisation sees c only (ESTM… |
 | `import registry` | cli | `import-registry` | asserted | estm import registry --from vvft/vcft + list platforms — the old registries read as they stand until imported |
 | `import registry` | unit | `estm-lib` `an_old_registry_is_read_as_it_stands_and_imported_once` | test | an old registry is read as it stands and imported once |
 | `import registry` | unit | `estm-lib` `a_vcft_registry_holds_engines_and_a_missing_file_is_said` | test | a vcft registry holds engines and a missing file is said |
@@ -139,6 +141,7 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `list platforms` | cli | `import-registry` | asserted | estm import registry --from vvft/vcft + list platforms — the old registries read as they stand until imported |
 | `list platforms` | cli | `import-tabular` | asserted | estm import findings --format csv/netbox — cmdb.csv with --columns gives erp01, "erp02, standby" (quoted) and container mq, cost-centre as a label, addresses read |
 | `list platforms` | cli | `kubernetes-collector` | asserted | estm collect node with estm.collect.kubernetes lab=…,down=… — kubernetes://lab connected with pods web-7d4 (class service, port 80/tcp) and coredns-1 (class infra) |
+| `list platforms` | cli | `organisation-scope` | asserted | estm list vms/platforms with estm.scope organisation — the imported VMs a (organisation=nokuma), b (organisation=other), c (owner=$USER), d (class infra): the scenario's account without an organisation sees c only (ESTM… |
 | `list platforms` | unit | `aoex-estm` `a_platform_says_how_it_is_connected_or_what_it_needs` | test | a platform says how it is connected or what it needs |
 | `list platforms` | unit | `estm-lib` `a_platform_not_connected_offers_its_registration_and_discovery` | test | a platform not connected offers its registration and discovery |
 | `list platforms` | unit | `estm-lib` `a_node_is_written_read_noted_and_taken_off` | test | a node is written read noted and taken off |
@@ -152,6 +155,7 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `list platforms` | integration | `import-registry` | asserted | estm import registry --from vvft/vcft + list platforms — the old registries read as they stand until imported |
 | `list platforms` | integration | `import-tabular` | asserted | estm import findings --format csv/netbox — cmdb.csv with --columns gives erp01, "erp02, standby" (quoted) and container mq, cost-centre as a label, addresses read |
 | `list platforms` | integration | `kubernetes-collector` | asserted | estm collect node with estm.collect.kubernetes lab=…,down=… — kubernetes://lab connected with pods web-7d4 (class service, port 80/tcp) and coredns-1 (class infra) |
+| `list platforms` | integration | `organisation-scope` | asserted | estm list vms/platforms with estm.scope organisation — the imported VMs a (organisation=nokuma), b (organisation=other), c (owner=$USER), d (class infra): the scenario's account without an organisation sees c only (ESTM… |
 | `list queries` | cli | `query-filter` | asserted | estm list vms --where 'node=n2 and name~web' keeps web01 on n2 |
 | `list queries` | integration | `query-filter` | asserted | estm list vms --where 'node=n2 and name~web' keeps web01 on n2 |
 | `list rules` | cli | `declared-rules` | asserted | estm check classes + list rules — rules.yaml declares service-owner (fail), placement shop (min 2, nodes 2, never ao02) and expect mail01 |
@@ -173,6 +177,7 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `list vms` | cli | `hypervisor-collector` | asserted | estm collect node with estm.collect.hypervisors reach — registry platforms proxmox://pve9 (reach n1) and proxmox://down (reach n1), vsphere://vc1 (reach n2): db01 read through the vvft stand-in (source collect:n1), host… |
 | `list vms` | cli | `import-findings` | asserted | estm import findings + list platforms/vms/containers — disc findings (vCenter, Docker host) and a vvft export imported |
 | `list vms` | cli | `import-tabular` | asserted | estm import findings --format csv/netbox — cmdb.csv with --columns gives erp01, "erp02, standby" (quoted) and container mq, cost-centre as a label, addresses read |
+| `list vms` | cli | `organisation-scope` | asserted | estm list vms/platforms with estm.scope organisation — the imported VMs a (organisation=nokuma), b (organisation=other), c (owner=$USER), d (class infra): the scenario's account without an organisation sees c only (ESTM… |
 | `list vms` | cli | `query-filter` | asserted | estm list vms --where 'node=n2 and name~web' keeps web01 on n2 |
 | `list vms` | cli | `set-overlay` | asserted | estm set owner/label — web01's owner anna and label cost-centre=c42 kept in estm/overlay.yaml, list vms shows them with overlay {by, at}, the domain XML unchanged |
 | `list vms` | unit | `aoex-estm` `installed_is_the_install_stamp_rule` | test | installed is the install stamp rule |
@@ -181,11 +186,12 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `list vms` | unit | `aoex-estm` `the_former_forms_run_with_a_warning_until_their_release` | test | the former forms run with a warning until their release |
 | `list vms` | unit | `estm-lib` `a_missing_family_is_one_needs_entry_with_its_install_hint` | test | a missing family is one needs entry with its install hint |
 | `list vms` | unit | `estm-lib` `the_lab_and_its_owner` | test | the lab and its owner |
-| `list vms` | unit | 7 more in `estm-lib` | test | |
+| `list vms` | unit | 8 more in `estm-lib` | test | |
 | `list vms` | integration | `estate-store` | asserted | estm collect node on n1 and n2 into one estate store, list vms from either shows both |
 | `list vms` | integration | `hypervisor-collector` | asserted | estm collect node with estm.collect.hypervisors reach — registry platforms proxmox://pve9 (reach n1) and proxmox://down (reach n1), vsphere://vc1 (reach n2): db01 read through the vvft stand-in (source collect:n1), host… |
 | `list vms` | integration | `import-findings` | asserted | estm import findings + list platforms/vms/containers — disc findings (vCenter, Docker host) and a vvft export imported |
 | `list vms` | integration | `import-tabular` | asserted | estm import findings --format csv/netbox — cmdb.csv with --columns gives erp01, "erp02, standby" (quoted) and container mq, cost-centre as a label, addresses read |
+| `list vms` | integration | `organisation-scope` | asserted | estm list vms/platforms with estm.scope organisation — the imported VMs a (organisation=nokuma), b (organisation=other), c (owner=$USER), d (class infra): the scenario's account without an organisation sees c only (ESTM… |
 | `list vms` | integration | `query-filter` | asserted | estm list vms --where 'node=n2 and name~web' keeps web01 on n2 |
 | `list vms` | integration | `set-overlay` | asserted | estm set owner/label — web01's owner anna and label cost-centre=c42 kept in estm/overlay.yaml, list vms shows them with overlay {by, at}, the domain XML unchanged |
 | `list workloads` | cli | `query-filter` | asserted | estm list vms --where 'node=n2 and name~web' keeps web01 on n2 |
