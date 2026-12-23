@@ -875,6 +875,7 @@ fn ctx(read_here: bool) -> Result<Ctx, Fail> {
     // the fleet's one installed rule (command-spec over fndn_prim::place)
     let installed = command_spec::rights::installed_families(&roots.home);
     let interval_s = settings.duration_secs("estm.collect.interval", 300);
+    let scope = scope_of(&settings);
     let ages = estm_lib::model::collected_ages_now(&inv.nodes, interval_s);
     for a in ages.iter().filter(|a| a["stale"] == true) {
         say(
@@ -898,7 +899,7 @@ fn ctx(read_here: bool) -> Result<Ctx, Fail> {
         ages,
         interval_s,
         overlay,
-        scope: scope_of(&settings),
+        scope,
     })
 }
 
