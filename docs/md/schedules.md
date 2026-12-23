@@ -18,17 +18,17 @@ topic: schedules
 - `activate: true`: the engine switches it on in the live schedule map once after the install.
 - The engine never stacks a run of `collect` on one still queued or running.
 - `aoex wfen schedule map disable estm.collect@estm-collect --space live` switches it off on that node; `enabled: false` in the card's block switches it off everywhere.
-- The shipped file is read-only; a schedule of the same name defined with `aoex wfen schedule define` (stored under `$AO_DATA/wfen/schedules`) takes its place.
+- The shipped file is read-only; a schedule of the same name defined with `aoex wfen define schedule` (stored under `$AO_DATA/wfen/schedules`) takes its place.
 
 ```sh
-aoex wfen schedule list                           # estm-collect  every 5m  … estm collect @ estm-collect
-aoex wfen schedule run --schedule estm-collect    # fire it now
+aoex wfen list schedules                           # estm-collect  every 5m  … estm collect @ estm-collect
+aoex wfen run schedule --schedule estm-collect    # fire it now
 ```
 
 ## The interval and the age
 
 - `estm.collect.interval` (default `5m`) is the interval the tables judge a collection by: older than 3 × it (15 minutes) is stale — the node's rows are marked, the listing says it (ESTM1015W), the GUI's Inventory window shows each node's age.
-- A different cadence is both: the schedule (`aoex wfen schedule define estm-collect --calendar 'every 10m'`) and the setting (`aoex cfgs set key --key estm.collect.interval --value 10m`).
+- A different cadence is both: the schedule (`aoex wfen define schedule --schedule estm-collect --calendar 'every 10m'`) and the setting (`aoex cfgs set key --key estm.collect.interval --value 10m`).
 
 ## Why the workflow engine and not a systemd timer
 
