@@ -1,0 +1,52 @@
+.ie \n(.g .ds Aq \(aq
+.el .ds Aq '
+.TH aoex-estm-set-owner 1  "aoex-estm-set-owner " 
+.SH NAME
+aoex\-estm\-set\-owner \- A row\*(Aqs owner, kept in estm\*(Aqs overlay: it wins over a collected owner label; empty takes it away
+.SH SYNOPSIS
+\fBaoex\-estm\-set\-owner\fR <\fB\-\-row\fR> <\fB\-\-owner\fR> [\fB\-\-dry\-run\fR] [\fB\-\-output\fR] [\fB\-h\fR|\fB\-\-help\fR] 
+.SH DESCRIPTION
+A row\*(Aqs owner, kept in estm\*(Aqs overlay: it wins over a collected owner label; empty takes it away.
+.PP
+The row is named by its URI, or by its name when that is one row only (`list workloads` names them). The owner is kept in the store\*(Aqs `estm/overlay.yaml` — the VM\*(Aqs or container\*(Aqs own metadata is never changed. Every listing shows it as the row\*(Aqs `owner`, the label `owner`, and the row\*(Aqs `overlay` says who set it and when. `\-\-owner \*(Aq\*(Aq` takes it away: the collected owner shows again. `\-\-dry\-run true`: what it would set. Exit 0; 3 the row or the store does not hold.
+.SH OPTIONS
+.TP
+\fB\-\-row\fR \fI<ROW>\fR
+The row: its URI, or its name when that is one row only
+.TP
+\fB\-\-owner\fR \fI<OWNER>\fR
+The owner (an account or a team); none = take the overlay\*(Aqs owner away
+.TP
+\fB\-\-dry\-run\fR [\fI<DRY_RUN>\fR] [default: false]
+true = say what would be set, write nothing
+.br
+
+.br
+\fIPossible values:\fR
+.RS 14
+.IP \(bu 2
+true
+.IP \(bu 2
+false
+.RE
+.TP
+\fB\-\-output\fR \fI<OUTPUT>\fR [default: text]
+The form of the answer: text or json (json: jSON instead of lines)
+.br
+
+.br
+\fIPossible values:\fR
+.RS 14
+.IP \(bu 2
+text
+.IP \(bu 2
+json
+.RE
+.TP
+\fB\-h\fR, \fB\-\-help\fR
+Print help (see a summary with \*(Aq\-h\*(Aq)
+.SH EXTRA
+Examples:
+  aoex estm set owner \-\-row web01 \-\-owner anna
+  aoex estm set owner \-\-row libvirt+node://ao01/system/web01 \-\-owner anna \-\-dry\-run true
+  aoex estm set owner \-\-row web01 \-\-owner \*(Aq\*(Aq

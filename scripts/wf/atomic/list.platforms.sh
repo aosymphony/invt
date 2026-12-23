@@ -4,7 +4,7 @@
 # is connected, and what it holds
 # 1 step(s).
 # Optional (--flag, or environment variable): --workflow, --workload,
-# --kind, --output, --time-limit, --memory-limit
+# --kind, --output, --where, --query, --time-limit, --memory-limit
 # Generated from the wfen workflow by ao/gen-wf-scripts.py — edit the yaml.
 
 set -euo pipefail
@@ -13,6 +13,8 @@ WORKFLOW="${WORKFLOW:-wfen}"
 WORKLOAD="${WORKLOAD:-wlen}"
 KIND="${KIND:-all}"
 OUTPUT="${OUTPUT:-text}"
+WHERE="${WHERE:-}"
+QUERY="${QUERY:-}"
 TIME_LIMIT="${TIME_LIMIT:-}"
 MEMORY_LIMIT="${MEMORY_LIMIT:-}"
 
@@ -22,6 +24,8 @@ while [ $# -gt 0 ]; do
     --workload) WORKLOAD="$2"; shift 2 ;;
     --kind) KIND="$2"; shift 2 ;;
     --output) OUTPUT="$2"; shift 2 ;;
+    --where) WHERE="$2"; shift 2 ;;
+    --query) QUERY="$2"; shift 2 ;;
     --time-limit) TIME_LIMIT="$2"; shift 2 ;;
     --memory-limit) MEMORY_LIMIT="$2"; shift 2 ;;
     -h | --help) grep "^# " "$0" | sed "s/^# //"; exit 0 ;;
@@ -32,6 +36,6 @@ done
 log() { printf '[%s] %s\n' "$(date -u +%FT%TZ)" "$*" >&2; }
 
 log "Step 1/1: platforms"
-${TIME_LIMIT:+timeout ${TIME_LIMIT}} aoex estm list platforms --kind "${KIND}" --output "${OUTPUT}"
+${TIME_LIMIT:+timeout ${TIME_LIMIT}} aoex estm list platforms --kind "${KIND}" --output "${OUTPUT}" --where "${WHERE}" --query "${QUERY}"
 
 log "list platforms complete."

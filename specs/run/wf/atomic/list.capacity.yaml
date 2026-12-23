@@ -12,11 +12,13 @@ variables:
   WORKFLOW: 'wfen'  # wfen | queue — the workflow engine that runs this card
   WORKLOAD: 'wlen'  # wlen | slurm — the workload engine that places its work
   NODE: ''  # Only this node; empty = every node
-  OUTPUT: 'text'  # The form of the answer: text or json (json: jSON instead of the table)
+  OUTPUT: 'text'  # The form of the answer: text, json or csv (json: jSON instead of the table; csv: the rows, a header and one row per line)
+  WHERE: ''  # Only the rows that hold this: clauses <field><op><value> joined by and / or (op = != ~ !~ > < >= <=; a=x|y one of); a field is a key of the row's JSON, labels.<name> a label; empty = every row
+  QUERY: ''  # Only the rows that hold this saved query (`aoex estm set query`); with --where both must hold; empty = none
   TIME_LIMIT: ''  # the step's time limit (90s, 30m, 2h); empty = none — wlen ends the step at it
   MEMORY_LIMIT: ''  # the step's memory limit (512MiB, 8GiB); empty = none
 tasks:
 - name: capacity
   command: >-
-    aoex estm list capacity --node "${NODE}" --output "${OUTPUT}"
+    aoex estm list capacity --node "${NODE}" --output "${OUTPUT}" --where "${WHERE}" --query "${QUERY}"
   constraints: {time: '${TIME_LIMIT}', memory: '${MEMORY_LIMIT}'}
