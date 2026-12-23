@@ -467,7 +467,7 @@ enum SetCmd {
         /// The row: its URI, or its name when that is one row only.
         #[arg(long, value_name = "ROW", required = true)]
         row: String,
-        /// The owner (an account or a team); empty = take the overlay's owner away.
+        /// The owner (an account or a team); none = take the overlay's owner away.
         #[arg(long, value_name = "OWNER", required = true)]
         owner: String,
         /// true = say what would be set, write nothing.
@@ -1228,7 +1228,7 @@ fn show(cmd: ShowCmd) -> Result<ExitCode, Fail> {
 /// `set owner`, `set label`: one change of a row's overlay, under the store's lock.
 fn set(cmd: SetCmd) -> Result<ExitCode, Fail> {
     let (row, owner, labels, dry_run, j, command) = match cmd {
-        SetCmd::Owner { row, owner, dry_run, json } => (row, Some(owner), Vec::new(), dry_run, json, "aoex estm set owner"),
+        SetCmd::Owner { row, owner, dry_run, json } => (row, Some(if owner.trim() == "none" { String::new() } else { owner }), Vec::new(), dry_run, json, "aoex estm set owner"),
         SetCmd::Label { row, label, dry_run, json } => {
             let mut l = Vec::new();
             for x in &label {
