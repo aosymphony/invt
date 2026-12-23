@@ -1,0 +1,32 @@
+.ie \n(.g .ds Aq \(aq
+.el .ds Aq '
+.TH aoex-estm-list-rules 1  "aoex-estm-list-rules " 
+.SH NAME
+aoex\-estm\-list\-rules \- The rules in force: the five built\-in class rules and the declared rules, placements and expected rows (estm.rules.file)
+.SH SYNOPSIS
+\fBaoex\-estm\-list\-rules\fR [\fB\-\-output\fR] [\fB\-h\fR|\fB\-\-help\fR] 
+.SH DESCRIPTION
+The rules in force: the five built\-in class rules and the declared rules, placements and expected rows (estm.rules.file).
+.PP
+What `check classes` holds the rows to: rule, built\-in or declared, what it says, its severity. A declared file that does not hold is refused with every problem in it (ESTM1035E). Read only. Exit 0; 3 the file or the store does not hold.
+.SH OPTIONS
+.TP
+\fB\-\-output\fR \fI<OUTPUT>\fR [default: text]
+The form of the answer: text or json (json: jSON instead of the table)
+.br
+
+.br
+\fIPossible values:\fR
+.RS 14
+.IP \(bu 2
+text
+.IP \(bu 2
+json
+.RE
+.TP
+\fB\-h\fR, \fB\-\-help\fR
+Print help (see a summary with \*(Aq\-h\*(Aq)
+.SH EXTRA
+Examples:
+  aoex estm list rules
+  aoex estm list rules \-\-output json

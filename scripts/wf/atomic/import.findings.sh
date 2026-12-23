@@ -5,7 +5,8 @@
 # 1 step(s).
 # Required (export as environment variables): FILE
 # Optional (--flag, or environment variable): --workflow, --workload,
-# --format, --name, --dry-run, --output, --time-limit, --memory-limit
+# --format, --columns, --name, --dry-run, --output, --time-limit,
+# --memory-limit
 # Generated from the wfen workflow by ao/gen-wf-scripts.py — edit the yaml.
 
 set -euo pipefail
@@ -15,6 +16,7 @@ set -euo pipefail
 WORKFLOW="${WORKFLOW:-wfen}"
 WORKLOAD="${WORKLOAD:-wlen}"
 FORMAT="${FORMAT:-auto}"
+COLUMNS="${COLUMNS:-}"
 NAME="${NAME:-}"
 DRY_RUN="${DRY_RUN:-false}"
 OUTPUT="${OUTPUT:-text}"
@@ -26,6 +28,7 @@ while [ $# -gt 0 ]; do
     --workflow) WORKFLOW="$2"; shift 2 ;;
     --workload) WORKLOAD="$2"; shift 2 ;;
     --format) FORMAT="$2"; shift 2 ;;
+    --columns) COLUMNS="$2"; shift 2 ;;
     --name) NAME="$2"; shift 2 ;;
     --dry-run) DRY_RUN="$2"; shift 2 ;;
     --output) OUTPUT="$2"; shift 2 ;;
@@ -39,6 +42,6 @@ done
 log() { printf '[%s] %s\n' "$(date -u +%FT%TZ)" "$*" >&2; }
 
 log "Step 1/1: findings"
-${TIME_LIMIT:+timeout ${TIME_LIMIT}} aoex estm import findings --file "${FILE}" --format "${FORMAT}" --name "${NAME}" --dry-run "${DRY_RUN}" --output "${OUTPUT}"
+${TIME_LIMIT:+timeout ${TIME_LIMIT}} aoex estm import findings --file "${FILE}" --format "${FORMAT}" --columns "${COLUMNS}" --name "${NAME}" --dry-run "${DRY_RUN}" --output "${OUTPUT}"
 
 log "import findings complete."
