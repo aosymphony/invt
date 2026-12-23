@@ -17,4 +17,5 @@ import-registry      single       wf/import-registry.yaml
 search-and-capacity  single-fake  wf/search-and-capacity.yaml
 security-table       single-fake  wf/security-table.yaml
 set-overlay          single-fake  wf/set-overlay.yaml
+show-row             single-fake  wf/show-row.yaml
 sudoers-helper       single-fake  wf/sudoers-helper.yaml
