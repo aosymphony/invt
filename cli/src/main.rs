@@ -776,6 +776,8 @@ struct Ctx {
     interval_s: u64,
     /// what operators said of the rows (`set owner`, `set label`)
     overlay: estm_lib::overlay::Overlay,
+    /// the organisation scope: on, an estate account, the account, its organisation
+    scope: (bool, bool, String, String),
 }
 
 impl Ctx {
@@ -865,7 +867,36 @@ fn ctx(read_here: bool) -> Result<Ctx, Fail> {
         ages,
         interval_s,
         overlay,
+        scope: scope_of(&settings),
     })
+}
+
+/// Who looks and whether the listings are scoped (estm.scope).
+fn scope_of(settings: &Settings) -> (bool, bool, String, String) {
+    let on = settings.get("estm.scope").trim() == "organisation";
+    let me = estm_lib::account();
+    let estate = settings.list("estm.scope.estate-accounts").iter().any(|a| a == &me);
+    let org = if on && !estate { estm_lib::scope::usrm_org(&me) } else { String::new() };
+    (on, estate, me, org)
+}
+
+/// THE SCOPE: keep the rows the account may see (`estate_only`: a node
+/// table — none unless every row shows); said once (ESTM1036I).
+fn scoped(c: &Ctx, rows: &mut Vec<Value>, estate_only: bool) {
+    let f = |u: &str| estm_lib::scope::usrm_org(u);
+    let sc = estm_lib::scope::Scope { on: c.scope.0, estate: c.scope.1, account: c.scope.2.clone(), organisation: c.scope.3.clone(), org_of: &f };
+    if sc.all() {
+        return;
+    }
+    let left = if estate_only {
+        let n = rows.len();
+        rows.clear();
+        n
+    } else {
+        sc.keep(rows)
+    };
+    let org = if sc.organisation.is_empty() { "no organisation".to_string() } else { format!("organisation {}", sc.organisation) };
+    say(1036, &[("account", &sc.account), ("organisation", &org), ("left", &left.to_string())]);
 }
 
 fn cell(v: &Value, k: &str) -> String {
@@ -1058,6 +1089,7 @@ fn run(cli: Cli) -> Result<ExitCode, Fail> {
             let c = ctx(true)?;
             let mut rows = vm_rows(&c);
             rows.extend(container_rows(&c));
+            scoped(&c, &mut rows, false);
             let mut f = classes::findings(&rows, &c.settings);
             // THE DECLARED RULES beside the built-in ones
             let declared = declared_rules(&c)?;
@@ -1448,8 +1480,8 @@ fn show(cmd: ShowCmd) -> Result<ExitCode, Fail> {
     }
     let c = ctx(true)?;
     let (mut r, j) = match cmd {
-        ShowCmd::Vm { row, json } => (one_row(vm_rows(&c), &row, "VM")?, json),
-        ShowCmd::Container { row, json } => (one_row(container_rows(&c), &row, "container")?, json),
+        ShowCmd::Vm { row, json } => (one_row({ let mut r = vm_rows(&c); scoped(&c, &mut r, false); r }, &row, "VM")?, json),
+        ShowCmd::Container { row, json } => (one_row({ let mut r = container_rows(&c); scoped(&c, &mut r, false); r }, &row, "container")?, json),
         ShowCmd::History { .. } => unreachable!("answered above"),
     };
     let src = estm_lib::coverage::Sources::read(&c.roots, &c.installed);
@@ -1640,6 +1672,7 @@ fn list(cmd: ListCmd) -> Result<ExitCode, Fail> {
                         || cell(r, "platform_name") == platform)
                     && (state.is_empty() || cell(r, "state") == state)
             });
+            scoped(&c, &mut rows, false);
             filter.apply(&mut rows)?;
             let unreached: Vec<Value> = c
                 .inv
@@ -1714,6 +1747,7 @@ fn list(cmd: ListCmd) -> Result<ExitCode, Fail> {
                     && owner_hit(&owner, &cell(r, "owner"))
                     && (state.is_empty() || cell(r, "state").eq_ignore_ascii_case(&state))
             });
+            scoped(&c, &mut rows, false);
             filter.apply(&mut rows)?;
             let unreached: Vec<Value> = c
                 .inv
@@ -1781,6 +1815,7 @@ fn list(cmd: ListCmd) -> Result<ExitCode, Fail> {
             let mut rows = vm_rows(&c);
             rows.extend(container_rows(&c));
             rows.retain(|r| found(r, &words));
+            scoped(&c, &mut rows, false);
             filter.apply(&mut rows)?;
             for n in &c.not_collected {
                 say(1003, &[("node", n)]);
@@ -1803,6 +1838,7 @@ fn list(cmd: ListCmd) -> Result<ExitCode, Fail> {
             let c = ctx(true)?;
             let mut rows = estm_lib::capacity::rows(&c.inv);
             rows.retain(|r| node.is_empty() || r["node"] == node.as_str());
+            scoped(&c, &mut rows, true);
             filter.apply(&mut rows)?;
             for r in rows.iter_mut() {
                 r["stale"] = json!(c.stale(&cell(r, "node")));
@@ -1859,6 +1895,7 @@ fn list(cmd: ListCmd) -> Result<ExitCode, Fail> {
                     r
                 })
                 .collect();
+            scoped(&c, &mut rows, true);
             filter.apply(&mut rows)?;
             for n in &c.not_collected {
                 say(1003, &[("node", n)]);
@@ -1931,6 +1968,17 @@ fn list(cmd: ListCmd) -> Result<ExitCode, Fail> {
             let (recs, from) = history_since(&since)?;
             let mut rows = estm_lib::history::change_rows(&recs);
             rows.retain(|r| (node.is_empty() || cell(r, "node") == node) && (kind.is_empty() || cell(r, "kind") == kind));
+            // scoped: only the changes of the rows the account sees now
+            let roots_ = roots();
+            let sc = scope_of(&load_settings(&roots_.home));
+            if sc.0 && !sc.1 {
+                let c = ctx(false)?;
+                let mut seen = vm_rows(&c);
+                seen.extend(container_rows(&c));
+                scoped(&c, &mut seen, false);
+                let uris: std::collections::BTreeSet<String> = seen.iter().map(|r| cell(r, "uri")).collect();
+                rows.retain(|r| uris.contains(&cell(r, "row")));
+            }
             filter.apply(&mut rows)?;
             let count = |c: &str| rows.iter().filter(|r| r["change"] == c).count();
             put(
@@ -1953,6 +2001,7 @@ fn list(cmd: ListCmd) -> Result<ExitCode, Fail> {
                 rows.extend(container_rows(&c));
             }
             rows.retain(|r| node.is_empty() || cell(r, "node") == node);
+            scoped(&c, &mut rows, false);
             let src = estm_lib::coverage::Sources::read(&c.roots, &c.installed);
             let mut cov: Vec<Value> = rows.iter().map(|r| estm_lib::coverage::row(r, &src)).collect();
             if !missing.is_empty() {
@@ -2009,6 +2058,7 @@ fn list(cmd: ListCmd) -> Result<ExitCode, Fail> {
                     RowKind::Container => k == "container",
                 }) && (node.is_empty() || cell(r, "node") == node)
             });
+            scoped(&c, &mut rows, true);
             filter.apply(&mut rows)?;
             for r in rows.iter_mut() {
                 let k = cell(r, "kind");
@@ -2144,7 +2194,7 @@ mod tests {
     fn the_catalog_has_every_message_the_command_emits() {
         for n in [
             1001, 1002, 1003, 1004, 1005, 1006, 1007, 1008, 1009, 1010, 1011, 1012, 1013, 1014,
-            1015, 1016, 1017, 1018, 1019, 1020, 1021, 1022, 1023, 1024, 1025, 1026, 1027, 1028, 1029, 1030, 1031, 1032, 1033, 1034, 1035, 8120, 8121, 8122,
+            1015, 1016, 1017, 1018, 1019, 1020, 1021, 1022, 1023, 1024, 1025, 1026, 1027, 1028, 1029, 1030, 1031, 1032, 1033, 1034, 1035, 1036, 8120, 8121, 8122,
         ] {
             assert!(!msg(n, &[]).contains("(no text)"), "ESTM{n}");
         }

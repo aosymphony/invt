@@ -26,6 +26,7 @@
 //! - [`rules`]: the declared rules, placements and expected rows beside the
 //!   built-in class rules (`config/estm/rules.yaml`).
 //! - [`actions`]: what the installed families offer on a row.
+//! - [`scope`]: the organisation scope of the listings (estm.scope).
 //! - [`security`]: the security table — certificates, secrets, sudo,
 //!   ports against the firewall zone, four eyes and break-glass.
 //! - [`overlay`]: the owner and labels an operator sets on a row, kept
@@ -50,6 +51,7 @@ pub mod overlay;
 pub mod query;
 pub mod registry;
 pub mod rules;
+pub mod scope;
 pub mod security;
 pub mod settings;
 pub mod store;

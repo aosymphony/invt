@@ -1,0 +1,53 @@
+# AO workflow — scenario: organisation-scope
+#
+# A VIEW PER ORGANISATION: with estm.scope organisation an account sees the
+# rows of its organisation — a row's label organisation=, else its owner's
+# organisation (usrm's) or its own rows —, never infra rows and never the
+# node tables; the estate's accounts (estm.scope.estate-accounts) see every
+# row; off shows every row to everyone.
+name: organisation-scope
+description: |-
+  Scenario: estm list vms|platforms with estm.scope organisation — the imported VMs a (organisation=nokuma), b (organisation=other), c (owner=$USER), d (class infra): the scenario's account without an organisation sees c only (ESTM1036I), no platforms; listed as an estate account it sees all four; off shows all four.
+runner: shell
+variables:
+  WORK: ''      # the scratch for the captures. Required.
+sandbox:
+  env:
+    WORK: $CASE_TMP/work
+    AO_HOME: $CASE_TMP/appl
+    AO_DATA: $CASE_TMP/data
+    AO_NODE: n1
+    AO_ESTM_ESTATE_STORE: none
+    AO_ESTM_COLLECT_LIBVIRT: 'false'
+    AO_ESTM_COLLECT_PODMAN: 'false'
+    AO_ESTM_COLLECT_SECURITY: 'false'
+    AO_USERS_FILE: $CASE_TMP/data/ao/users.toml
+tier: single
+audience: quick
+kinds: [cli, integration]
+tasks:
+- name: scoped
+  command: >-
+    set -e; mkdir -p "${WORK}"; ME="${USER:-$(id -un)}";
+    printf '%s\n' 'vms:'
+    '- {uri: "x://h/a", name: a, platform: "x://h", node: n1, state: running, labels: {organisation: nokuma}}'
+    '- {uri: "x://h/b", name: b, platform: "x://h", node: n1, state: running, labels: {organisation: other}}'
+    "- {uri: \"x://h/c\", name: c, platform: \"x://h\", node: n1, state: running, labels: {owner: $ME}}"
+    '- {uri: "x://h/d", name: d, platform: "x://h", node: n1, state: running, labels: {class: infra}}' > "${WORK}/inv.yaml";
+    aoex estm import findings --file "${WORK}/inv.yaml" --format estm --name inv 2> /dev/null;
+    AO_ESTM_SCOPE=organisation AO_ESTM_SCOPE_ESTATE_ACCOUNTS=nobody-else aoex estm list vms --output json > "${WORK}/s.json" 2> "${WORK}/s.err";
+    python3 -c 'import json,sys; assert [x["name"] for x in json.load(open(sys.argv[1]))["vms"]] == ["c"]' "${WORK}/s.json";
+    grep -q "^ESTM1036I scoped to $ME (no organisation): 3 row(s)" "${WORK}/s.err";
+    AO_ESTM_SCOPE=organisation AO_ESTM_SCOPE_ESTATE_ACCOUNTS=nobody-else aoex estm list platforms --output json > "${WORK}/p.json" 2> /dev/null;
+    python3 -c 'import json,sys; assert json.load(open(sys.argv[1]))["platforms"] == []' "${WORK}/p.json"
+- name: estate-and-off
+  depends_on: [scoped]
+  command: >-
+    set -e; ME="${USER:-$(id -un)}";
+    AO_ESTM_SCOPE=organisation AO_ESTM_SCOPE_ESTATE_ACCOUNTS="aoadm,$ME" aoex estm list vms --output json > "${WORK}/e.json" 2> /dev/null;
+    python3 -c 'import json,sys; assert len(json.load(open(sys.argv[1]))["vms"]) == 4' "${WORK}/e.json";
+    aoex estm list vms --output json > "${WORK}/o.json" 2> /dev/null;
+    python3 -c 'import json,sys; assert len(json.load(open(sys.argv[1]))["vms"]) == 4' "${WORK}/o.json"
+edges:
+- from: scoped
+  to: estate-and-off

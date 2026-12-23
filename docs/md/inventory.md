@@ -206,6 +206,16 @@ expect:
 - A missing aspect is a finding with the command that closes it; a family not installed is `unknown — needs <family>`, never covered and never missing.
 - It reads the families' own files on this node (prot's policies, moni's estate, cert's inventory) and changes nothing.
 
+## The organisation scope
+
+- With `estm.scope organisation` (default `off`) the listings are a view per organisation: an account sees the rows of its organisation — usrm's organisation of the account, the lab scope per organisation.
+- A row belongs to the organisation its label `organisation=` names, else to its owner (a lab's, a label's, the overlay's) and the owner's organisation.
+- Infra rows and the node tables (platforms, capacity, security) are the estate's: only its accounts (`estm.scope.estate-accounts`, default `aoadm,root`) see them.
+- `list changes` shows the changes of the rows the account sees now; `check classes` and `list coverage` judge the rows it sees.
+- What was left out is said once (ESTM1036I).
+- A view, not a wall: who reads the store's files reads every row, and the commands on a row stay gated by the families' rights.
+- The GUI's tables run the listings as the GUI daemon's account; they are scoped when the daemon names the signed-in account to the command (an fgui change, not built here).
+
 ## In the GUI
 
 - Estate › Inventory opens VMs, Containers and Security; a click on one opens that one (op/fgui: the route `GET /api/v1/estm/<table>` runs `aoex estm list <table> --output json`, `GET /api/v1/estm/findings` runs `aoex estm check classes --output json`).

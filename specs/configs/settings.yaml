@@ -90,6 +90,39 @@ settings:
       `$AO_HOME/config/estm/rules.yaml`; a relative path is under $AO_HOME.
       No file = none declared.
     applies: [next-command]
+  - key: estm.scope
+    group: security
+    scope: estate
+    store: env-file
+    file: config/estm/estm.env
+    env: AO_ESTM_SCOPE
+    label: listings scoped
+    type: enum
+    values:
+      - { value: "off", meaning: "every account sees every row" }
+      - { value: organisation, meaning: "an account sees the rows of its organisation (usrm), the estate's accounts every row" }
+    default: "off"
+    help: >-
+      Whether the listings are scoped by the account's organisation (usrm's,
+      the lab scope per organisation): a row belongs to the organisation its
+      label organisation= names, else to its owner's; infra rows and the
+      node tables (platforms, capacity, security) are the estate accounts'
+      only. A view, not a wall: the commands on a row stay gated by the
+      families' rights.
+    applies: [next-command]
+  - key: estm.scope.estate-accounts
+    group: security
+    scope: estate
+    store: env-file
+    file: config/estm/estm.env
+    env: AO_ESTM_SCOPE_ESTATE_ACCOUNTS
+    label: estate accounts
+    type: string
+    default: aoadm,root
+    help: >-
+      The accounts that see every row when the listings are scoped: the
+      estate's own (comma separated).
+    applies: [next-command]
   - key: estm.collect.libvirt
     group: connections
     scope: estate
