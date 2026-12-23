@@ -24,7 +24,7 @@ topic: inventory
 | host beyond the own nodes | its URI (`proxmox://pve9:8006/pve9`) | name, platform, cluster, CPUs, memory, running VMs, maintenance, source, seen — an import of a family's hosts (`aoex vvft list hosts`) |
 | container | `<engine URI>/<name>` | platform (its engine), node, id, image, state, published ports, pod, labels, source, seen |
 
-- `source` says where a row comes from: `collect:<node>`, `import:<name>`, `vvft`, `vcft`, `registry`.
+- `source` says where a row comes from: `collect:<node>`, `import:<name>`, `vvft`, `vcft`, `registry`; `overlay` what an operator set on it (estm's overlay).
 - A field a source does not say is empty, never made up.
 - Two sources naming one row are one row: a node's own collection wins, then the families' registries, then the imports; a later source fills what the first left empty.
 - A platform a VM or container names that no source registered is a row of its own, not connected.
@@ -41,11 +41,21 @@ topic: inventory
 | `estm/collected/<node>.yaml` | one node's collection: platforms, VMs, containers, capacity, security state | `collect node` on that node — each node its own file |
 | `estm/imports/<name>.yaml` | one import | `import findings` |
 | `estm/platforms.yaml` | THE ESTATE'S PLATFORM REGISTRY: the VM platforms (kind `vm`) and the container engines (kind `container`), and which families' old registries were imported (`imported`) | vvft and vcft through estm's library (`estm-lib`, module `registry`), `import registry` |
+| `estm/overlay.yaml` | THE OVERLAY: the owner and labels operators set on rows, by row URI, each with who and when | `set owner`, `set label` (under the store's lock) |
 | `estm/platforms.yaml.lock` | held for one change of the registry (`flock`) — by vvft and vcft alike, on every node | the writer |
 | `nodes/<node>.yaml` (in the estate store) | the estate's nodes: name, the address its GUI daemon answers its peers at, its libvirt (`system`: a VM platform by itself) | `aoex vvft add node` through estm's library (module `estate`) |
 
 - Every write is a whole file renamed into place: a reader never sees half a file, two nodes never write the same one.
 - Read beside it until imported, never written by estm: the registries the families kept before — vvft's `vvft/platforms.yaml`, vcft's `vcft/platforms.yaml` (a single node's under `$AO_HOME`: `vvft.platforms.file`, `vcft.engines.file`).
+
+## The overlay
+
+- An operator's owner and labels (custom fields) on a VM or container row, set by `aoex estm set owner` and `set label`, kept in `estm/overlay.yaml`.
+- The overlay wins over a collected label of the same name; where it says nothing the collected label shows.
+- Its owner is the row's `owner` and the label `owner`; its labels count for the classes like collected ones.
+- Each row says what the overlay set (`overlay`: owner, label names, by, at).
+- estm stays read only towards the estate: the overlay is estm's own file, never the VM's metadata or the container's labels.
+- A row the overlay names that no source holds any more is not listed; its entry stays until it is taken away.
 
 ## The collectors
 

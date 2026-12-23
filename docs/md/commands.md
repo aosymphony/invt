@@ -65,11 +65,14 @@ The rule and the table: ao `docs/md/commands.md`, "The command groups".
 | `check` | `classes` | execute | every VM and container held to its class's rules |
 | `collect` | `node` | execute | this node's collectors into the store |
 | `import` | `findings` | execute | disc's findings or a family's export into the store |
+| `set` | `owner` | execute | a row's owner in estm's overlay |
+| `set` | `label` | execute | a row's labels (custom fields) in estm's overlay |
 | `set` | `policy` | govern | a parameter policy of a command |
 | `get` | `policy` | govern | the stored policies |
 
 - Every command is **atomic**: one compiled command, one card — the generated cards in `specs/run/wf/atomic/` (8), and `collect` in `specs/run/wf/base/collect.yaml`, hand-written because it carries its own schedule (`SUBCOMMAND` `node`; the verb stays compiled).
 - `list` and `check` are reads: they change nothing.
+- `set owner` and `set label` write estm's overlay (`estm/overlay.yaml`), never the estate.
 - `collect node` and `import findings` write one file of the store each, `import registry` the estate's platform registry; each has its own dry run (`--dry-run`).
 - Every listing takes `--json`.
 - Exit: 0; 1 class findings (`check classes`); 2 usage; 3 the store, a file or a value does not hold.
@@ -195,6 +198,24 @@ aoex estm import registry --from vvft|vcft [--file FILE] [--dry-run] [--json]
 - `--dry-run`: what would be added; nothing written, no lock taken (ESTM8120I).
 - `--json`: `{family, file, registry, dry_run, found, added, kept, differ, imported_before}`.
 - The node migration: [`inventory.md`](inventory.md#the-families-old-registries).
+
+## set owner · set label
+
+```sh
+aoex estm set owner --row ROW --owner OWNER [--dry-run true] [--output json]
+aoex estm set label --row ROW --label NAME=VALUE [--label NAME=VALUE …] [--dry-run true] [--output json]
+```
+
+- What an operator says of a row that no collector reads: its owner and its labels (custom fields: a cost centre, a contact, an application).
+- Kept in estm's overlay `estm/overlay.yaml` beside the collected rows, under the store's lock; the VM's or container's own metadata is never changed.
+- `--row` (must): the row's URI, or its name when that is one row only; a name of several rows is refused with their URIs, an unknown row too (ESTM1023E, exit 3).
+- The overlay wins over a collected label of the same name; a collected label shows where the overlay says nothing.
+- `set owner`: the row's `owner` in every listing and the label `owner`; `--owner ''` takes it away.
+- `set label`: `NAME=VALUE`, one or more; `NAME=` takes the overlay's label away; a label that is not `name=value` is refused (ESTM1024E, exit 3).
+- A label `class=`, `lab=` or `service=` set here counts for the classes and `check classes` like a collected one.
+- Every listing's row carries `overlay`: `{owner, labels, by, at}` — what the overlay set, who and when; null where it says nothing.
+- ESTM1022I says what changed; `--dry-run true`: what would be set, nothing written (ESTM8120I).
+- `--json`: `{row, kind, changed, dry_run, file, overlay}`.
 
 ## set policy · get policy
 

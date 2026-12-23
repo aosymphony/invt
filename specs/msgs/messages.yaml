@@ -74,6 +74,16 @@ messages:
     severity: W
     text: "{uri}: in {family}'s old registry with other values than the estate's registry — the registry's row stays (`aoex {family} update platform` changes it)"
 
+  1022:
+    severity: I
+    text: "{row}: {what} — kept in estm's overlay {file}; the estate itself is untouched"
+  1023:
+    severity: E
+    text: "--row {row}: {reason}"
+  1024:
+    severity: E
+    text: "--label {value}: {reason}"
+
   # ── the shared policy command (ao-clap policy-lib; block 8000-8099 in
   # every family) ─────────────────────────────────────────────────
   8001:

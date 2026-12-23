@@ -8,6 +8,8 @@
 //!   export into the store.
 //! - `aoex estm import registry --from vvft|vcft` — a family's old platform
 //!   registry into the estate's registry, once.
+//! - `aoex estm set owner | label --row R` — what an operator says of a row,
+//!   kept in estm's overlay beside the collected rows.
 //!
 //! Exit: 0 · 1 class findings (check classes) · 2 usage · 3 the store, a
 //! file or a value does not hold.
@@ -67,6 +69,11 @@ enum Top {
     Import {
         #[command(subcommand)]
         cmd: ImportCmd,
+    },
+    /// Set: owner, label — what an operator says of a row, kept in estm's overlay beside the collected rows (the estate untouched).
+    Set {
+        #[command(subcommand)]
+        cmd: SetCmd,
     },
     /// Write the man pages (`aoex-estm.1`, `aoex-estm-<verb>.1`).
     #[command(hide = true)]
@@ -363,6 +370,63 @@ enum ImportCmd {
     },
 }
 
+#[derive(Subcommand)]
+enum SetCmd {
+    /// A row's owner, kept in estm's overlay: it wins over a collected owner label; empty takes it away.
+    ///
+    /// The row is named by its URI, or by its name when that is one row
+    /// only (`list workloads` names them). The owner is kept in the store's
+    /// `estm/overlay.yaml` — the VM's or container's own metadata is never
+    /// changed. Every listing shows it as the row's `owner`, the label
+    /// `owner`, and the row's `overlay` says who set it and when. `--owner
+    /// ''` takes it away: the collected owner shows again. `--dry-run
+    /// true`: what it would set. Exit 0; 3 the row or the store does not
+    /// hold.
+    #[command(
+        after_long_help = "Examples:\n  aoex estm set owner --row web01 --owner anna\n  aoex estm set owner --row libvirt+node://ao01/system/web01 --owner anna --dry-run true\n  aoex estm set owner --row web01 --owner ''"
+    )]
+    Owner {
+        /// The row: its URI, or its name when that is one row only.
+        #[arg(long, value_name = "ROW", required = true)]
+        row: String,
+        /// The owner (an account or a team); empty = take the overlay's owner away.
+        #[arg(long, value_name = "OWNER", required = true)]
+        owner: String,
+        /// true = say what would be set, write nothing.
+        #[arg(long = "dry-run", value_name = "DRY_RUN", num_args = 0..=1, default_missing_value = "true", action = clap::ArgAction::Set, default_value_t = false)]
+        dry_run: bool,
+        /// The form of the answer: text or json (json: jSON instead of lines).
+        #[arg(long = "output", value_name = "OUTPUT", default_value = "text", action = clap::ArgAction::Set, value_parser = crate::output_json())]
+        json: bool,
+    },
+    /// A row's labels (custom fields) name=value, kept in estm's overlay: they win over collected labels; name= takes one away.
+    ///
+    /// Each `--label name=value` is set on the row in the store's
+    /// `estm/overlay.yaml`; `name=` (empty value) takes the overlay's label
+    /// away and the collected one, if any, shows again. A label `class=`,
+    /// `lab=` or `service=` set here counts for the classes and their
+    /// checks like a collected one. The estate itself is never changed.
+    /// `--dry-run true`: what it would set. Exit 0; 3 the row, a label or
+    /// the store does not hold.
+    #[command(
+        after_long_help = "Examples:\n  aoex estm set label --row web01 --label cost-centre=c42\n  aoex estm set label --row web01 --label class=service --label service=shop\n  aoex estm set label --row web01 --label cost-centre="
+    )]
+    Label {
+        /// The row: its URI, or its name when that is one row only.
+        #[arg(long, value_name = "ROW", required = true)]
+        row: String,
+        /// A label name=value; name= takes it away; one or more.
+        #[arg(long = "label", value_name = "LABEL", required = true, num_args = 1, action = clap::ArgAction::Append)]
+        label: Vec<String>,
+        /// true = say what would be set, write nothing.
+        #[arg(long = "dry-run", value_name = "DRY_RUN", num_args = 0..=1, default_missing_value = "true", action = clap::ArgAction::Set, default_value_t = false)]
+        dry_run: bool,
+        /// The form of the answer: text or json (json: jSON instead of lines).
+        #[arg(long = "output", value_name = "OUTPUT", default_value = "text", action = clap::ArgAction::Set, value_parser = crate::output_json())]
+        json: bool,
+    },
+}
+
 /// A failure: its exit code and its catalog message.
 struct Fail(u8, String);
 
@@ -428,6 +492,8 @@ struct Ctx {
     /// each collected node's age against the interval (`collected_ages`)
     ages: Vec<Value>,
     interval_s: u64,
+    /// what operators said of the rows (`set owner`, `set label`)
+    overlay: estm_lib::overlay::Overlay,
 }
 
 impl Ctx {
@@ -471,7 +537,13 @@ fn ctx(read_here: bool) -> Result<Ctx, Fail> {
         say(1004, &[("node", &here)]);
         parts.push(collect::collect(&Sys::default(), &roots, &settings));
     }
-    let inv = Inventory::merge(parts);
+    let mut inv = Inventory::merge(parts);
+    // THE OVERLAY: what operators said of the rows wins over the collected labels
+    let overlay = store.overlay().unwrap_or_else(|e| {
+        say(1002, &[("count", "1"), ("files", &e)]);
+        estm_lib::overlay::Overlay::default()
+    });
+    estm_lib::overlay::apply(&mut inv, &overlay);
     // THE ESTATE'S NODES: those collected and those a platform names; a node never collected is said
     let mut nodes: std::collections::BTreeSet<String> = inv
         .platforms
@@ -510,6 +582,7 @@ fn ctx(read_here: bool) -> Result<Ctx, Fail> {
         not_collected,
         ages,
         interval_s,
+        overlay,
     })
 }
 
@@ -594,6 +667,11 @@ fn print(json_out: bool, v: &Value, text: &str) {
     }
 }
 
+/// The owner the overlay names for a row (it wins over a collected one).
+fn overlay_owner(c: &Ctx, uri: &str) -> Option<String> {
+    c.overlay.rows.get(uri).map(|m| m.owner.clone()).filter(|o| !o.is_empty())
+}
+
 /// THE VM ROWS: the stored VM with its class, lab, owner, platform name, actions.
 fn vm_rows(c: &Ctx) -> Vec<Value> {
     let (cls, _) = classes::enrich(&c.inv, &c.settings);
@@ -608,9 +686,9 @@ fn vm_rows(c: &Ctx) -> Vec<Value> {
             }
             r["kind"] = json!("vm");
             r["stale"] = json!(c.stale(&v.node));
-            r["owner"] = json!(k["lab_owner"]
-                .as_str()
-                .map(str::to_string)
+            r["overlay"] = estm_lib::overlay::row_note(&c.overlay, &v.uri);
+            r["owner"] = json!(overlay_owner(c, &v.uri)
+                .or_else(|| k["lab_owner"].as_str().map(str::to_string))
                 .or_else(|| v.labels.get("owner").cloned())
                 .unwrap_or_default());
             r["platform_name"] = json!(c
@@ -644,9 +722,9 @@ fn container_rows(c: &Ctx) -> Vec<Value> {
             r["kind"] = json!("container");
             r["stale"] = json!(c.stale(&x.node));
             r["read_only"] = json!(k["acts"] == "none");
-            r["owner"] = json!(k["lab_owner"]
-                .as_str()
-                .map(str::to_string)
+            r["overlay"] = estm_lib::overlay::row_note(&c.overlay, &x.uri);
+            r["owner"] = json!(overlay_owner(c, &x.uri)
+                .or_else(|| k["lab_owner"].as_str().map(str::to_string))
                 .or_else(|| x.labels.get("owner").cloned())
                 .or_else(|| x.labels.get("ao.owner").cloned())
                 .unwrap_or_default());
@@ -688,6 +766,7 @@ fn connection(p: &estm_lib::model::Platform, installed: &Option<Vec<String>>) ->
 fn run(cli: Cli) -> Result<ExitCode, Fail> {
     match cli.command {
         Top::List { cmd } => list(cmd),
+        Top::Set { cmd } => set(cmd),
         Top::Check {
             cmd: CheckCmd::Classes { json: j },
         } => {
@@ -982,6 +1061,44 @@ fn run(cli: Cli) -> Result<ExitCode, Fail> {
             .map(|_| ExitCode::SUCCESS)
             .map_err(|e| Fail(2, e)),
     }
+}
+
+/// `set owner`, `set label`: one change of a row's overlay, under the store's lock.
+fn set(cmd: SetCmd) -> Result<ExitCode, Fail> {
+    let (row, owner, labels, dry_run, j, command) = match cmd {
+        SetCmd::Owner { row, owner, dry_run, json } => (row, Some(owner), Vec::new(), dry_run, json, "aoex estm set owner"),
+        SetCmd::Label { row, label, dry_run, json } => {
+            let mut l = Vec::new();
+            for x in &label {
+                l.push(estm_lib::overlay::parse_label(x).map_err(|e| Fail(3, msg(1024, &[("value", x), ("reason", &e)])))?);
+            }
+            (row, None, l, dry_run, json, "aoex estm set label")
+        }
+    };
+    let roots = roots();
+    let settings = load_settings(&roots.home);
+    let store = Store::resolve(&roots, &settings).map_err(|e| Fail(3, msg(1001, &[("reason", &e)])))?;
+    let (inv, _) = store.inventory();
+    let (uri, kind) = estm_lib::overlay::find_row(&inv, &row).map_err(|e| Fail(3, msg(1023, &[("row", &row), ("reason", &e)])))?;
+    let _held = if dry_run { None } else { Some(store.hold().map_err(|e| Fail(3, msg(1001, &[("reason", &e)])))?) };
+    let mut o = store.overlay().map_err(|e| Fail(3, msg(1001, &[("reason", &e)])))?;
+    let said = estm_lib::overlay::change(&mut o, &uri, owner.as_deref(), &labels, &estm_lib::account(), &estm_lib::now());
+    let file = store.overlay_file().display().to_string();
+    let what = if said.is_empty() { "nothing changed".to_string() } else { said.join(", ") };
+    if dry_run {
+        say(8120, &[("command", command), ("summary", &format!("{uri}: {what} — {file} would be written"))]);
+    } else {
+        if !said.is_empty() {
+            store.save_overlay(&o).map_err(|e| Fail(3, msg(1001, &[("reason", &e)])))?;
+        }
+        say(1022, &[("row", &uri), ("what", &what), ("file", &file)]);
+    }
+    print(
+        j,
+        &json!({ "row": uri, "kind": kind, "changed": said, "dry_run": dry_run, "file": file, "overlay": estm_lib::overlay::row_note(&o, &uri) }),
+        "",
+    );
+    Ok(ExitCode::SUCCESS)
 }
 
 fn list(cmd: ListCmd) -> Result<ExitCode, Fail> {
@@ -1416,7 +1533,7 @@ mod tests {
     fn the_catalog_has_every_message_the_command_emits() {
         for n in [
             1001, 1002, 1003, 1004, 1005, 1006, 1007, 1008, 1009, 1010, 1011, 1012, 1013, 1014,
-            1015, 1016, 1017, 1018, 1019, 1020, 1021, 8120, 8121, 8122,
+            1015, 1016, 1017, 1018, 1019, 1020, 1021, 1022, 1023, 1024, 8120, 8121, 8122,
         ] {
             assert!(!msg(n, &[]).contains("(no text)"), "ESTM{n}");
         }
