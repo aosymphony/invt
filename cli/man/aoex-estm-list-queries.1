@@ -1,0 +1,32 @@
+.ie \n(.g .ds Aq \(aq
+.el .ds Aq '
+.TH aoex-estm-list-queries 1  "aoex-estm-list-queries " 
+.SH NAME
+aoex\-estm\-list\-queries \- The saved queries: name, the \-\-where expression, the listing it is for, who saved it and when
+.SH SYNOPSIS
+\fBaoex\-estm\-list\-queries\fR [\fB\-\-output\fR] [\fB\-h\fR|\fB\-\-help\fR] 
+.SH DESCRIPTION
+The saved queries: name, the \-\-where expression, the listing it is for, who saved it and when.
+.PP
+The store\*(Aqs `estm/queries.yaml`; every listing takes one by its name (`\-\-query NAME`). Read only. Exit 0; 3 the store does not hold.
+.SH OPTIONS
+.TP
+\fB\-\-output\fR \fI<OUTPUT>\fR [default: text]
+The form of the answer: text or json (json: jSON instead of the table)
+.br
+
+.br
+\fIPossible values:\fR
+.RS 14
+.IP \(bu 2
+text
+.IP \(bu 2
+json
+.RE
+.TP
+\fB\-h\fR, \fB\-\-help\fR
+Print help (see a summary with \*(Aq\-h\*(Aq)
+.SH EXTRA
+Examples:
+  aoex estm list queries
+  aoex estm list queries \-\-output json

@@ -13,10 +13,10 @@ The gate `check-command-tests` reads the same model; the rules are in [`command-
 
 | suite | where | tests |
 |---|---|---|
-| CLI scenarios | `specs/test/cli/scenarios.tab` | 16 cases in 16 scenario files |
+| CLI scenarios | `specs/test/cli/scenarios.tab` | 17 cases in 17 scenario files |
 | CLI scenarios, tier single | `specs/test/cli/scenarios.tab` | 5 |
-| CLI scenarios, tier single-fake | `specs/test/cli/scenarios.tab` | 11 |
-| unit tests | `#[test]` in the crates' `src/` | 78 |
+| CLI scenarios, tier single-fake | `specs/test/cli/scenarios.tab` | 12 |
+| unit tests | `#[test]` in the crates' `src/` | 81 |
 | integration tests | `#[test]` in the crates' `tests/` | 0 |
 
 ### Rust tests per crate
@@ -24,11 +24,11 @@ The gate `check-command-tests` reads the same model; the rules are in [`command-
 | crate | unit | integration | ignored |
 |---|---|---|---|
 | `aoex-estm` | 8 | 0 | 0 |
-| `estm-lib` | 70 | 0 | 0 |
+| `estm-lib` | 73 | 0 | 0 |
 
 ## 2. The commands and their tests
 
-21 commands; 16 have every test kind their class requires.
+24 commands; 17 have every test kind their class requires.
 One row per command and test: the kind, the test, what it proves.
 A scenario with cases names them; `exit` in the check column means only the exit code is checked, `asserted` that the outcome is.
 `<family>:<scenario>` is a scenario of another family that calls the command.
@@ -50,6 +50,7 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `collect node` | cli | `collected-age` | exit | estm list vms/security — each node's collection age against estm.collect.interval (default 5m): a collection 20 minutes old is stale after 15 (rows stale, ESTM1015W), fresh with the interval 10m |
 | `collect node` | cli | `coverage` | exit | estm list coverage — prot policy daily with source web01's URI makes it backed up, lab-anna missing backup with fix `aoex vvft backup vm` |
 | `collect node` | cli | `estate-store` | exit | estm collect node on n1 and n2 into one estate store, list vms from either shows both |
+| `collect node` | cli | `query-filter` | exit | estm list vms --where 'node=n2 and name~web' keeps web01 on n2 |
 | `collect node` | cli | `row-history` | asserted | estm list changes/show history — the first collection records every row as appeared (ESTM1026I) |
 | `collect node` | cli | `search-and-capacity` | exit | estm list workloads/capacity — a VM and a container found by the words of one text, no row for words nothing has |
 | `collect node` | cli | `security-table` | exit | estm list security — sudo NOPASSWD ALL flagged, ports against the public zone (open and listening, behind the firewall, opened with nothing listening) |
@@ -66,10 +67,13 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `collect node` | integration | `change-events` | asserted | estm collect node raises change events through ntfr — first collection silent |
 | `collect node` | integration | `coverage` | exit | estm list coverage — prot policy daily with source web01's URI makes it backed up, lab-anna missing backup with fix `aoex vvft backup vm` |
 | `collect node` | integration | `estate-store` | exit | estm collect node on n1 and n2 into one estate store, list vms from either shows both |
+| `collect node` | integration | `query-filter` | exit | estm list vms --where 'node=n2 and name~web' keeps web01 on n2 |
 | `collect node` | integration | `row-history` | asserted | estm list changes/show history — the first collection records every row as appeared (ESTM1026I) |
 | `collect node` | integration | `set-overlay` | exit | estm set owner/label — web01's owner anna and label cost-centre=c42 kept in estm/overlay.yaml, list vms shows them with overlay {by, at}, the domain XML unchanged |
 | `collect node` | integration | `show-row` | exit | estm show vm/container — web01 by its URI with labels, disks, coverage (owner missing) and actions |
 | `delete policy` | — | — | — | excluded by the test plan |
+| `delete query` | cli | `query-filter` | exit | estm list vms --where 'node=n2 and name~web' keeps web01 on n2 |
+| `delete query` | integration | `query-filter` | exit | estm list vms --where 'node=n2 and name~web' keeps web01 on n2 |
 | `get policy` | — | — | — | excluded by the test plan |
 | `import findings` | cli | `actions-needs` | exit | estm list vms/containers — only estm installed: the tables are there, each row {family, needs: true, hint: aoex install --family <fam>} |
 | `import findings` | cli | `check-classes` | exit | estm check classes — two service VMs on ao02 alone and a lab VM without an owner are findings (exit 1, ESTM1011W per warning) |
@@ -88,9 +92,11 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `import registry` | unit | `estm-lib` `an_old_registry_is_read_as_it_stands_and_imported_once` | test | an old registry is read as it stands and imported once |
 | `import registry` | unit | `estm-lib` `a_vcft_registry_holds_engines_and_a_missing_file_is_said` | test | a vcft registry holds engines and a missing file is said |
 | `import registry` | integration | `import-registry` | asserted | estm import registry --from vvft/vcft + list platforms — the old registries read as they stand until imported |
+| `list capacity` | cli | `query-filter` | asserted | estm list vms --where 'node=n2 and name~web' keeps web01 on n2 |
 | `list capacity` | cli | `search-and-capacity` | asserted | estm list workloads/capacity — a VM and a container found by the words of one text, no row for words nothing has |
 | `list capacity` | unit | `estm-lib` `what_is_free_is_read_per_node_over_vms_and_containers` | test | what is free is read per node over vms and containers |
 | `list capacity` | unit | `estm-lib` `the_hosts_beyond_the_own_nodes_say_what_their_vms_are_not_given` | test | the hosts beyond the own nodes say what their vms are not given |
+| `list capacity` | integration | `query-filter` | asserted | estm list vms --where 'node=n2 and name~web' keeps web01 on n2 |
 | `list changes` | cli | `change-events` | asserted | estm collect node raises change events through ntfr — first collection silent |
 | `list changes` | cli | `row-history` | asserted | estm list changes/show history — the first collection records every row as appeared (ESTM1026I) |
 | `list changes` | unit | `estm-lib` `a_collection_against_the_one_it_replaces_says_what_appeared_vanished_and_changed` | test | a collection against the one it replaces says what appeared vanished and changed |
@@ -127,6 +133,8 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `list platforms` | integration | `import-findings` | asserted | estm import findings + list platforms/vms/containers — disc findings (vCenter, Docker host) and a vvft export imported |
 | `list platforms` | integration | `import-registry` | asserted | estm import registry --from vvft/vcft + list platforms — the old registries read as they stand until imported |
 | `list platforms` | integration | `import-tabular` | asserted | estm import findings --format csv/netbox — cmdb.csv with --columns gives erp01, "erp02, standby" (quoted) and container mq, cost-centre as a label, addresses read |
+| `list queries` | cli | `query-filter` | asserted | estm list vms --where 'node=n2 and name~web' keeps web01 on n2 |
+| `list queries` | integration | `query-filter` | asserted | estm list vms --where 'node=n2 and name~web' keeps web01 on n2 |
 | `list security` | cli | `collected-age` | asserted | estm list vms/security — each node's collection age against estm.collect.interval (default 5m): a collection 20 minutes old is stale after 15 (rows stale, ESTM1015W), fresh with the interval 10m |
 | `list security` | cli | `security-table` | asserted | estm list security — sudo NOPASSWD ALL flagged, ports against the public zone (open and listening, behind the firewall, opened with nothing listening) |
 | `list security` | cli | `sudoers-helper` | asserted | estm collect node + list security — sudoers not readable, read through the node's helper (sudo -n <helper>, no arguments): NOPASSWD ALL flagged, via said, visudo verdict kept |
@@ -143,6 +151,7 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `list vms` | cli | `estate-store` | asserted | estm collect node on n1 and n2 into one estate store, list vms from either shows both |
 | `list vms` | cli | `import-findings` | asserted | estm import findings + list platforms/vms/containers — disc findings (vCenter, Docker host) and a vvft export imported |
 | `list vms` | cli | `import-tabular` | asserted | estm import findings --format csv/netbox — cmdb.csv with --columns gives erp01, "erp02, standby" (quoted) and container mq, cost-centre as a label, addresses read |
+| `list vms` | cli | `query-filter` | asserted | estm list vms --where 'node=n2 and name~web' keeps web01 on n2 |
 | `list vms` | cli | `set-overlay` | asserted | estm set owner/label — web01's owner anna and label cost-centre=c42 kept in estm/overlay.yaml, list vms shows them with overlay {by, at}, the domain XML unchanged |
 | `list vms` | unit | `aoex-estm` `installed_is_the_install_stamp_rule` | test | installed is the install stamp rule |
 | `list vms` | unit | `aoex-estm` `filters_take_empty_for_every_row_and_none_for_the_rows_without` | test | filters take empty for every row and none for the rows without |
@@ -150,13 +159,16 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `list vms` | unit | `aoex-estm` `the_former_forms_run_with_a_warning_until_their_release` | test | the former forms run with a warning until their release |
 | `list vms` | unit | `estm-lib` `a_missing_family_is_one_needs_entry_with_its_install_hint` | test | a missing family is one needs entry with its install hint |
 | `list vms` | unit | `estm-lib` `the_lab_and_its_owner` | test | the lab and its owner |
-| `list vms` | unit | 5 more in `estm-lib` | test | |
+| `list vms` | unit | 7 more in `estm-lib` | test | |
 | `list vms` | integration | `estate-store` | asserted | estm collect node on n1 and n2 into one estate store, list vms from either shows both |
 | `list vms` | integration | `import-findings` | asserted | estm import findings + list platforms/vms/containers — disc findings (vCenter, Docker host) and a vvft export imported |
 | `list vms` | integration | `import-tabular` | asserted | estm import findings --format csv/netbox — cmdb.csv with --columns gives erp01, "erp02, standby" (quoted) and container mq, cost-centre as a label, addresses read |
+| `list vms` | integration | `query-filter` | asserted | estm list vms --where 'node=n2 and name~web' keeps web01 on n2 |
 | `list vms` | integration | `set-overlay` | asserted | estm set owner/label — web01's owner anna and label cost-centre=c42 kept in estm/overlay.yaml, list vms shows them with overlay {by, at}, the domain XML unchanged |
+| `list workloads` | cli | `query-filter` | asserted | estm list vms --where 'node=n2 and name~web' keeps web01 on n2 |
 | `list workloads` | cli | `search-and-capacity` | asserted | estm list workloads/capacity — a VM and a container found by the words of one text, no row for words nothing has |
 | `list workloads` | unit | `aoex-estm` `a_row_is_found_by_every_word_of_the_text` | test | a row is found by every word of the text |
+| `list workloads` | integration | `query-filter` | asserted | estm list vms --where 'node=n2 and name~web' keeps web01 on n2 |
 | `set label` | cli | `set-overlay` | asserted | estm set owner/label — web01's owner anna and label cost-centre=c42 kept in estm/overlay.yaml, list vms shows them with overlay {by, at}, the domain XML unchanged |
 | `set label` | unit | `estm-lib` `a_label_is_name_equals_value_and_a_row_is_named_by_uri_or_a_unique_name` | test | a label is name equals value and a row is named by uri or a unique name |
 | `set label` | integration | `set-overlay` | asserted | estm set owner/label — web01's owner anna and label cost-centre=c42 kept in estm/overlay.yaml, list vms shows them with overlay {by, at}, the domain XML unchanged |
@@ -165,6 +177,9 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `set owner` | unit | `estm-lib` `the_overlay_is_written_whole_and_read_back` | test | the overlay is written whole and read back |
 | `set owner` | integration | `set-overlay` | asserted | estm set owner/label — web01's owner anna and label cost-centre=c42 kept in estm/overlay.yaml, list vms shows them with overlay {by, at}, the domain XML unchanged |
 | `set policy` | — | — | — | excluded by the test plan |
+| `set query` | cli | `query-filter` | asserted | estm list vms --where 'node=n2 and name~web' keeps web01 on n2 |
+| `set query` | unit | `estm-lib` `saved_queries_are_kept_whole_by_name` | test | saved queries are kept whole by name |
+| `set query` | integration | `query-filter` | asserted | estm list vms --where 'node=n2 and name~web' keeps web01 on n2 |
 | `show container` | cli | `show-row` | asserted | estm show vm/container — web01 by its URI with labels, disks, coverage (owner missing) and actions |
 | `show container` | integration | `show-row` | asserted | estm show vm/container — web01 by its URI with labels, disks, coverage (owner missing) and actions |
 | `show history` | cli | `row-history` | asserted | estm list changes/show history — the first collection records every row as appeared (ESTM1026I) |
@@ -180,6 +195,8 @@ A required kind without a test, and the rule that requires it.
 
 | command | missing | required because |
 |---|---|---|
+| `delete query` | unit | a spec command of a family with Rust crates |
+| `list queries` | unit | a spec command of a family with Rust crates |
 | `show container` | unit | a spec command of a family with Rust crates |
 | `show vm` | unit | a spec command of a family with Rust crates |
 

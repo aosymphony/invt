@@ -16,6 +16,7 @@ estate-store         single-fake  wf/estate-store.yaml
 import-findings      single       wf/import-findings.yaml
 import-registry      single       wf/import-registry.yaml
 import-tabular       single       wf/import-tabular.yaml
+query-filter         single-fake  wf/query-filter.yaml
 row-history          single-fake  wf/row-history.yaml
 search-and-capacity  single-fake  wf/search-and-capacity.yaml
 security-table       single-fake  wf/security-table.yaml
