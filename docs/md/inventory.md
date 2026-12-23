@@ -127,7 +127,7 @@ topic: inventory
 
 ## In the GUI
 
-- Estate › Inventory opens VMs, Containers and Security; a click on one opens that one (op/fgui: the route `GET /api/v1/estm/<table>` runs `aoex estm list <table> --output json`, `GET /api/v1/estm/findings` runs `aoex estm check classes --output json`).
+- Estate › Inventory opens VMs, Containers and Security; a click on one opens that one (op/guip: the route `GET /api/v1/estm/<table>` runs `aoex estm list <table> --output json`, `GET /api/v1/estm/findings` runs `aoex estm check classes --output json`).
 - Each table says every node's collection age: `collected: ao01 2m ago · ao02 20m ago (stale)`; the rows of a stale node are greyed, their title says the age and the schedule to look at.
 - The class findings show above the VMs and the containers, the FAILs first: FAIL red, WARN amber; a row with a finding is marked on its left edge by its worst severity.
 - Each row's buttons run the installed families' commands as their cards (rights, four eyes and the dry run the family's).
