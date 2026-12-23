@@ -13,10 +13,10 @@ The gate `check-command-tests` reads the same model; the rules are in [`command-
 
 | suite | where | tests |
 |---|---|---|
-| CLI scenarios | `specs/test/cli/scenarios.tab` | 17 cases in 17 scenario files |
-| CLI scenarios, tier single | `specs/test/cli/scenarios.tab` | 5 |
+| CLI scenarios | `specs/test/cli/scenarios.tab` | 18 cases in 18 scenario files |
+| CLI scenarios, tier single | `specs/test/cli/scenarios.tab` | 6 |
 | CLI scenarios, tier single-fake | `specs/test/cli/scenarios.tab` | 12 |
-| unit tests | `#[test]` in the crates' `src/` | 81 |
+| unit tests | `#[test]` in the crates' `src/` | 83 |
 | integration tests | `#[test]` in the crates' `tests/` | 0 |
 
 ### Rust tests per crate
@@ -24,11 +24,11 @@ The gate `check-command-tests` reads the same model; the rules are in [`command-
 | crate | unit | integration | ignored |
 |---|---|---|---|
 | `aoex-estm` | 8 | 0 | 0 |
-| `estm-lib` | 73 | 0 | 0 |
+| `estm-lib` | 75 | 0 | 0 |
 
 ## 2. The commands and their tests
 
-24 commands; 17 have every test kind their class requires.
+25 commands; 17 have every test kind their class requires.
 One row per command and test: the kind, the test, what it proves.
 A scenario with cases names them; `exit` in the check column means only the exit code is checked, `asserted` that the outcome is.
 `<family>:<scenario>` is a scenario of another family that calls the command.
@@ -37,12 +37,15 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | command | kind | test | check | what it proves |
 |---|---|---|---|---|
 | `check classes` | cli | `check-classes` | asserted | estm check classes — two service VMs on ao02 alone and a lab VM without an owner are findings (exit 1, ESTM1011W per warning) |
+| `check classes` | cli | `declared-rules` | asserted | estm check classes + list rules — rules.yaml declares service-owner (fail), placement shop (min 2, nodes 2, never ao02) and expect mail01 |
 | `check classes` | unit | `aoex-estm` `the_catalog_has_every_message_the_command_emits` | test | the catalog has every message the command emits |
 | `check classes` | unit | `estm-lib` `a_service_vm_never_only_on_one_node_nor_on_a_node_it_may_not_run_on` | test | a service vm never only on one node nor on a node it may not run on |
 | `check classes` | unit | `estm-lib` `a_service_without_a_second_placement_warns_and_fails_on_the_fail_nodes` | test | a service without a second placement warns and fails on the fail nodes |
 | `check classes` | unit | `estm-lib` `infra_containers_are_read_only` | test | infra containers are read only |
 | `check classes` | unit | `estm-lib` `every_class_has_its_nodes_its_spread_and_its_acts` | test | every class has its nodes its spread and its acts |
-| `check classes` | unit | `estm-lib` `the_old_names_of_vvft_and_vcft_are_read_one_release_where_estm_says_nothing` | test | the old names of vvft and vcft are read one release where estm says nothing |
+| `check classes` | unit | `estm-lib` `declared_rules_placements_and_expected_rows_are_findings` | test | declared rules placements and expected rows are findings |
+| `check classes` | unit | 2 more in `estm-lib` | test | |
+| `check classes` | integration | `declared-rules` | asserted | estm check classes + list rules — rules.yaml declares service-owner (fail), placement shop (min 2, nodes 2, never ao02) and expect mail01 |
 | `collect` | cli | `collect-node` | asserted | estm collect node + list vms/containers/platforms — the node's libvirt and Podman (rootful through the read-only sudo rule) read by stand-ins, only reads called |
 | `collect` | unit | `estm-lib` `the_collect_card_fires_by_its_schedule_at_the_default_interval` | test | the collect card fires by its schedule at the default interval |
 | `collect node` | cli | `change-events` | asserted | estm collect node raises change events through ntfr — first collection silent |
@@ -77,6 +80,7 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `get policy` | — | — | — | excluded by the test plan |
 | `import findings` | cli | `actions-needs` | exit | estm list vms/containers — only estm installed: the tables are there, each row {family, needs: true, hint: aoex install --family <fam>} |
 | `import findings` | cli | `check-classes` | exit | estm check classes — two service VMs on ao02 alone and a lab VM without an owner are findings (exit 1, ESTM1011W per warning) |
+| `import findings` | cli | `declared-rules` | exit | estm check classes + list rules — rules.yaml declares service-owner (fail), placement shop (min 2, nodes 2, never ao02) and expect mail01 |
 | `import findings` | cli | `import-findings` | asserted | estm import findings + list platforms/vms/containers — disc findings (vCenter, Docker host) and a vvft export imported |
 | `import findings` | cli | `import-tabular` | asserted | estm import findings --format csv/netbox — cmdb.csv with --columns gives erp01, "erp02, standby" (quoted) and container mq, cost-centre as a label, addresses read |
 | `import findings` | unit | `estm-lib` `the_hosts_beyond_the_own_nodes_say_what_their_vms_are_not_given` | test | the hosts beyond the own nodes say what their vms are not given |
@@ -86,6 +90,7 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `import findings` | unit | `estm-lib` `estm_shape_and_a_wrong_format` | test | estm shape and a wrong format |
 | `import findings` | unit | `estm-lib` `a_csv_reads_quotes_commas_and_crlf` | test | a csv reads quotes commas and crlf |
 | `import findings` | unit | 3 more in `estm-lib` | test | |
+| `import findings` | integration | `declared-rules` | exit | estm check classes + list rules — rules.yaml declares service-owner (fail), placement shop (min 2, nodes 2, never ao02) and expect mail01 |
 | `import findings` | integration | `import-findings` | asserted | estm import findings + list platforms/vms/containers — disc findings (vCenter, Docker host) and a vvft export imported |
 | `import findings` | integration | `import-tabular` | asserted | estm import findings --format csv/netbox — cmdb.csv with --columns gives erp01, "erp02, standby" (quoted) and container mq, cost-centre as a label, addresses read |
 | `import registry` | cli | `import-registry` | asserted | estm import registry --from vvft/vcft + list platforms — the old registries read as they stand until imported |
@@ -135,6 +140,8 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `list platforms` | integration | `import-tabular` | asserted | estm import findings --format csv/netbox — cmdb.csv with --columns gives erp01, "erp02, standby" (quoted) and container mq, cost-centre as a label, addresses read |
 | `list queries` | cli | `query-filter` | asserted | estm list vms --where 'node=n2 and name~web' keeps web01 on n2 |
 | `list queries` | integration | `query-filter` | asserted | estm list vms --where 'node=n2 and name~web' keeps web01 on n2 |
+| `list rules` | cli | `declared-rules` | asserted | estm check classes + list rules — rules.yaml declares service-owner (fail), placement shop (min 2, nodes 2, never ao02) and expect mail01 |
+| `list rules` | integration | `declared-rules` | asserted | estm check classes + list rules — rules.yaml declares service-owner (fail), placement shop (min 2, nodes 2, never ao02) and expect mail01 |
 | `list security` | cli | `collected-age` | asserted | estm list vms/security — each node's collection age against estm.collect.interval (default 5m): a collection 20 minutes old is stale after 15 (rows stale, ESTM1015W), fresh with the interval 10m |
 | `list security` | cli | `security-table` | asserted | estm list security — sudo NOPASSWD ALL flagged, ports against the public zone (open and listening, behind the firewall, opened with nothing listening) |
 | `list security` | cli | `sudoers-helper` | asserted | estm collect node + list security — sudoers not readable, read through the node's helper (sudo -n <helper>, no arguments): NOPASSWD ALL flagged, via said, visudo verdict kept |
@@ -197,6 +204,7 @@ A required kind without a test, and the rule that requires it.
 |---|---|---|
 | `delete query` | unit | a spec command of a family with Rust crates |
 | `list queries` | unit | a spec command of a family with Rust crates |
+| `list rules` | unit | a spec command of a family with Rust crates |
 | `show container` | unit | a spec command of a family with Rust crates |
 | `show vm` | unit | a spec command of a family with Rust crates |
 

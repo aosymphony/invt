@@ -693,6 +693,29 @@ commands:
             possible_values:
             - text
             - json
+      rules:
+        about: |-
+          The rules in force: the five built-in class rules and the
+          declared rules, placements and expected rows (estm.rules.file)
+        about_long: |-
+          The rules in force: the five built-in class rules and the
+          declared rules, placements and expected rows (estm.rules.file).
+
+          What `check classes` holds the rows to: rule, built-in or
+          declared, what it says, its severity. A declared file that does
+          not hold is refused with every problem in it (ESTM1035E). Read
+          only. Exit 0; 3 the file or the store does not hold.
+        parameters:
+          output:
+            help: |-
+              The form of the answer: text or json (json: jSON instead
+              of the table)
+            type: enum
+            value: OUTPUT
+            default: text
+            possible_values:
+            - text
+            - json
       security:
         about: |-
           The security state of every node, VM and container:
@@ -1014,6 +1037,7 @@ commands:
             - list platforms
             - list coverage
             - list changes
+            - list rules
             - list queries
             - list security
             - check classes
@@ -1160,6 +1184,12 @@ commands:
             about: |-
               The saved queries: name, the --where expression, the listing it
               is for, who saved it and when
+            parameters:
+            - output
+          list rules:
+            about: |-
+              The rules in force: the five built-in class rules and the
+              declared rules, placements and expected rows (estm.rules.file)
             parameters:
             - output
           list security:
