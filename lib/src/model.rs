@@ -362,6 +362,27 @@ impl Inventory {
     }
 }
 
+/// THE REFERENCE OF A ROW for the families that point at it without a
+/// copy (the asset register asum, icsf's CMDB, asim's audits): `estm:<row
+/// URI>` — resolved by `aoex estm show vm|container --row <URI>` or the
+/// library ([`resolve_ref`]).
+pub const REF_SCHEME: &str = "estm:";
+
+/// A row's reference.
+pub fn row_ref(uri: &str) -> String {
+    format!("{REF_SCHEME}{uri}")
+}
+
+/// The row a reference names in an inventory: ("vm" | "container", URI);
+/// none when it is not an estm reference or the row is not there (any more).
+pub fn resolve_ref(inv: &Inventory, r: &str) -> Option<(&'static str, String)> {
+    let uri = r.strip_prefix(REF_SCHEME)?;
+    if inv.vms.iter().any(|v| v.uri == uri) {
+        return Some(("vm", uri.to_string()));
+    }
+    inv.containers.iter().any(|c| c.uri == uri).then(|| ("container", uri.to_string()))
+}
+
 /// Does a state say the VM or container runs (`running`, vSphere's
 /// `poweredOn`, Kubernetes' `Running`, `up`)?
 pub fn running(state: &str) -> bool {
@@ -411,6 +432,17 @@ mod tests {
             state: state.into(),
             ..Vm::default()
         }
+    }
+
+    // tests: show vm
+    #[test]
+    fn a_row_is_referenced_by_its_uri_and_resolved_while_it_is_there() {
+        let inv = Inventory { vms: vec![vm("libvirt+node://ao01/system/web01", "collect:ao01", "running")], ..Inventory::default() };
+        let r = row_ref("libvirt+node://ao01/system/web01");
+        assert_eq!(r, "estm:libvirt+node://ao01/system/web01");
+        assert_eq!(resolve_ref(&inv, &r), Some(("vm", "libvirt+node://ao01/system/web01".to_string())));
+        assert_eq!(resolve_ref(&inv, "estm:libvirt+node://ao01/system/gone"), None);
+        assert_eq!(resolve_ref(&inv, "libvirt+node://ao01/system/web01"), None, "not a reference");
     }
 
     // tests: list vms

@@ -263,7 +263,7 @@ aoex estm show container --row ROW [--output json]
 ```
 
 - One row with every field, as `list vms` or `list containers` has it, and its `coverage` (`list coverage`'s cells).
-- `--row` (must): the row's URI, or its name when that is one row of the kind only; a name of several rows is refused with their URIs, an unknown row too (ESTM1023E, exit 3).
+- `--row` (must): the row's URI or its reference `estm:<URI>`, or its name when that is one row of the kind only; a name of several rows is refused with their URIs, an unknown row too (ESTM1023E, exit 3).
 - The table: one line per field, the labels, addresses, ports, disks, the overlay, each coverage aspect and the actions.
 - `--json`: the row with `coverage` and the freshness fields (`collected`, `interval_s`, `stale_after_s`).
 - The API around it: [`api.md`](api.md).

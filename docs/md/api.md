@@ -53,3 +53,11 @@ topic: api
 - A container row's fields: `uri`, `name`, `kind`, `platform`, `platform_name`, `node`, `id`, `image`, `state`, `ports`, `pod`, `labels`, `class`, `lab`, `lab_owner`, `owner`, `overlay`, `acts`, `read_only`, `source`, `seen`, `stale`, `actions`.
 - A row is named by its URI everywhere: `<platform URI>/<name>` (`libvirt+node://ao01/system/web01`, `podman+node://ao02/system/ceph-mon-ao02`).
 - Exit: 0 an answer; 1 class findings (`check classes`); 2 usage; 3 the store, a file, a value or a row does not hold.
+
+## The reference of a row
+
+- Every VM and container row carries `ref`: `estm:<row URI>` (`estm:libvirt+node://ao01/system/web01`).
+- The families that point at a row keep the reference, never a copy of the row: the asset register asum, icsf's CMDB, asim's register audits.
+- `aoex estm show vm --row estm:<URI>` and `show container --row estm:<URI>` resolve it; the library resolves it as `estm_lib::model::resolve_ref`.
+- A reference to a row that is no longer in the inventory resolves to nothing (ESTM1023E, exit 3); `show history --row <URI>` says when it vanished.
+- asum's side — taking the references in as asset records — is asum's.

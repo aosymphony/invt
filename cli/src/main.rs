@@ -998,6 +998,7 @@ fn vm_rows(c: &Ctx) -> Vec<Value> {
                 r[f] = k[f].clone();
             }
             r["kind"] = json!("vm");
+            r["ref"] = json!(estm_lib::model::row_ref(&v.uri));
             r["stale"] = json!(c.stale(&v.node));
             r["overlay"] = estm_lib::overlay::row_note(&c.overlay, &v.uri);
             r["owner"] = json!(overlay_owner(c, &v.uri)
@@ -1033,6 +1034,7 @@ fn container_rows(c: &Ctx) -> Vec<Value> {
                 r[f] = k[f].clone();
             }
             r["kind"] = json!("container");
+            r["ref"] = json!(estm_lib::model::row_ref(&x.uri));
             r["stale"] = json!(c.stale(&x.node));
             r["read_only"] = json!(k["acts"] == "none");
             r["overlay"] = estm_lib::overlay::row_note(&c.overlay, &x.uri);
@@ -1461,7 +1463,9 @@ fn declared_rules(c: &Ctx) -> Result<estm_lib::rules::Rules, Fail> {
 
 /// One row of a kind by its URI or its unique name.
 fn one_row(rows: Vec<Value>, row: &str, kind: &str) -> Result<Value, Fail> {
+    // a reference (`estm:<URI>`) names the row by its URI
     let row = row.trim();
+    let row = row.strip_prefix(estm_lib::model::REF_SCHEME).unwrap_or(row);
     if let Some(r) = rows.iter().find(|r| r["uri"] == row) {
         return Ok(r.clone());
     }
