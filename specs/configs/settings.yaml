@@ -46,6 +46,35 @@ settings:
       - { value: 90d, gives: "three months of changes" }
       - { value: 365d, gives: "a year" }
     applies: [next-command]
+  - key: estm.events
+    group: connections
+    scope: estate
+    store: env-file
+    file: config/estm/estm.env
+    env: AO_ESTM_EVENTS
+    label: raise change events
+    type: bool
+    default: true
+    help: >-
+      Hand every change a collection or an import records to the notifier
+      (family ntfr): estm.row.appeared, estm.row.vanished, estm.row.changed,
+      estm.security.changed; its routes (`$AO_HOME/config/estm/notify.toml`
+      over the central file) send them on. false = none raised; the history
+      is kept all the same.
+    applies: [next-command]
+  - key: estm.events.max
+    group: connections
+    scope: estate
+    store: env-file
+    file: config/estm/estm.env
+    env: AO_ESTM_EVENTS_MAX
+    label: events per write
+    type: int
+    default: 20
+    help: >-
+      More changes in one collection or import than this: one notice
+      estm.rows.changed that counts them, instead of one per change.
+    applies: [next-command]
   - key: estm.collect.libvirt
     group: connections
     scope: estate

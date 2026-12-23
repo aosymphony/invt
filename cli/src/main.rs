@@ -1237,6 +1237,14 @@ fn keep_history(store: &Store, settings: &Settings, before: Option<&Part>, part:
         Ok((None, _)) => {}
         Err(e) => say(1027, &[("source", &part.source), ("reason", &e)]),
     }
+    // THE CHANGE EVENTS: handed to the notifier; raising never fails the write
+    if settings.on("estm.events") {
+        let max = settings.int("estm.events.max", 20).max(1) as usize;
+        let list = estm_lib::events::notices(&rec, max);
+        for l in estm_lib::events::raise(&list, std::time::Duration::from_secs(10)) {
+            say(1030, &[("line", &l)]);
+        }
+    }
     changes
 }
 
@@ -1885,7 +1893,7 @@ mod tests {
     fn the_catalog_has_every_message_the_command_emits() {
         for n in [
             1001, 1002, 1003, 1004, 1005, 1006, 1007, 1008, 1009, 1010, 1011, 1012, 1013, 1014,
-            1015, 1016, 1017, 1018, 1019, 1020, 1021, 1022, 1023, 1024, 1025, 1026, 1027, 1028, 1029, 8120, 8121, 8122,
+            1015, 1016, 1017, 1018, 1019, 1020, 1021, 1022, 1023, 1024, 1025, 1026, 1027, 1028, 1029, 1030, 8120, 8121, 8122,
         ] {
             assert!(!msg(n, &[]).contains("(no text)"), "ESTM{n}");
         }

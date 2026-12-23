@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# STAND-IN for the notifier (estm's scenarios, AO_NOTIFY_BIN): every call
+# one line in $ESTM_NOTIFY_LOG; answers as ntfr does, delivered to `log`.
+set -u
+printf '%s\n' "$*" >> "${ESTM_NOTIFY_LOG:?}"
+printf '{"delivered":[{"channel":"log","kind":"log","ok":true,"detail":""}],"ok":true}\n'

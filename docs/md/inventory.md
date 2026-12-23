@@ -59,6 +59,24 @@ topic: inventory
 - A record that cannot be written is said (ESTM1027W); the collection or import itself stands.
 - Read by `aoex estm list changes` and `show history`.
 
+## The change events
+
+- Each change a collection or import records is handed to the notifier, family ntfr (`aoex ntfr send`); its routes send it on — a webhook, a chat, a mail, a service desk. Nobody polls a listing.
+
+| Event | Severity | When |
+|---|---|---|
+| `estm.row.appeared` | info | a VM, container or platform appeared |
+| `estm.row.vanished` | warning | a VM, container or platform is no longer in its source |
+| `estm.row.changed` | info | its state, node, class, owner or another field changed |
+| `estm.security.changed` | warning | a node's sudo, NOPASSWD ALL, listening ports or firewall changed |
+| `estm.rows.changed` | info | more changes in one write than estm.events.max (20): one notice that counts them |
+
+- Each notice carries the labels `row` and `source` and the fields `kind`, `node`, `change`, `fields` (before → after), `at`.
+- A source's first write raises nothing: every row would be new.
+- The routes: `$AO_HOME/config/estm/notify.toml` over the central file; an example in `specs/example/ntfr/notify.toml`.
+- Raising never fails the collection or import; what was sent where, or why not, is said (ESTM1030I); ntfr not installed: nothing sent, the history kept.
+- `estm.events false`: none raised.
+
 ## The overlay
 
 - An operator's owner and labels (custom fields) on a VM or container row, set by `aoex estm set owner` and `set label`, kept in `estm/overlay.yaml`.

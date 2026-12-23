@@ -201,6 +201,7 @@ aoex estm collect node [--dry-run true] [--output json]
 - `--dry-run`: what the collectors read and the file that would be written; nothing written (ESTM8120I).
 - `--json`: `{node, file, dry_run, platforms, vms, containers, security, unreached}`.
 - The sudoers: the files when the account may read them, else the answer of the node's read helper as the node publishes it (`/run/ao-read/ao-invt-sudoers-read.out`, written by a root timer; the collector gets no privilege; [`security.md`](security.md#sudo-through-the-read-helper)).
+- Its differences against the node's last collection are kept in the history (ESTM1026I) and handed to the notifier as change events ([`inventory.md`](inventory.md#the-change-events)); the dry run keeps and raises nothing.
 - **Every 5 minutes on every node:** the card `collect` carries its own schedule `estm-collect` (`every 5m`); each node's workflow engine fires it as its service account ([`schedules.md`](schedules.md)).
 
 ## import findings

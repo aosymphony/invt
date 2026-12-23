@@ -98,6 +98,9 @@ messages:
   1029:
     severity: W
     text: "{row} names more than one row in the history: {uris} — give one by its URI"
+  1030:
+    severity: I
+    text: "{line}"
 
   # ── the shared policy command (ao-clap policy-lib; block 8000-8099 in
   # every family) ─────────────────────────────────────────────────

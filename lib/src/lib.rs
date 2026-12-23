@@ -11,6 +11,8 @@
 //!   Podman (rootless and rootful), the node's security state.
 //! - [`coverage`]: is every row backed up (prot), watched (moni),
 //!   certified (cert) and owned — each gap with the command that closes it.
+//! - [`events`]: the changes handed to the notifier (ntfr): a row
+//!   appeared, vanished, changed; a node's security state changed.
 //! - [`history`]: each collection's and import's differences against the
 //!   one it replaces (`estm/history/<source>/`), kept `estm.history.keep`.
 //! - [`import`]: disc findings and the families' exports into the store.
@@ -31,6 +33,7 @@ pub mod classes;
 pub mod collect;
 pub mod coverage;
 pub mod estate;
+pub mod events;
 pub mod history;
 pub mod import;
 pub mod model;
