@@ -8,7 +8,7 @@
 # nothing; a name of two rows is refused with their URIs.
 name: set-overlay
 description: |-
-  Scenario: estm set owner|label — web01's owner anna and label cost-centre=c42 kept in estm/overlay.yaml, list vms shows them with overlay {by, at}, the domain XML unchanged; class=service set by label makes the VM a service; --owner '' takes it away; --dry-run writes nothing; web01 (two nodes) refused (ESTM1023E, exit 3) until given by URI.
+  Scenario: estm set owner|label — web01's owner anna and label cost-centre=c42 kept in estm/overlay.yaml, list vms shows them with overlay {by, at}, the domain XML unchanged; class=service set by label makes the VM a service; --owner none takes it away; --dry-run writes nothing; web01 (two nodes) refused (ESTM1023E, exit 3) until given by URI.
 runner: shell
 variables:
   WORK: ''      # the scratch for the captures. Required.
@@ -48,7 +48,7 @@ tasks:
   depends_on: [owner-and-label]
   command: >-
     set -e; export PATH="${FIXTURES}/standins:$PATH"; U=libvirt+node://n1/system/web01;
-    aoex estm set owner --row "$U" --owner '' 2> /dev/null;
+    aoex estm set owner --row "$U" --owner none 2> /dev/null;
     aoex estm set label --row "$U" --label cost-centre= --label class= 2> /dev/null;
     aoex estm list vms --output json > "${WORK}/v2.json" 2> /dev/null;
     python3 -c 'import json,sys; r={x["uri"]: x for x in json.load(open(sys.argv[1]))["vms"]}; a=r["libvirt+node://n1/system/web01"];
