@@ -4,7 +4,7 @@
 .SH NAME
 aoex\-estm\-list\-platforms \- The estate\*(Aqs platforms: hypervisors and container engines, how each is connected, and what it holds
 .SH SYNOPSIS
-\fBaoex\-estm\-list\-platforms\fR [\fB\-\-kind\fR] [\fB\-\-output\fR] [\fB\-h\fR|\fB\-\-help\fR] 
+\fBaoex\-estm\-list\-platforms\fR [\fB\-\-kind\fR] [\fB\-\-output\fR] [\fB\-\-where\fR] [\fB\-\-query\fR] [\fB\-h\fR|\fB\-\-help\fR] 
 .SH DESCRIPTION
 The estate\*(Aqs platforms: hypervisors and container engines, how each is connected, and what it holds.
 .PP
@@ -27,7 +27,7 @@ container
 .RE
 .TP
 \fB\-\-output\fR \fI<OUTPUT>\fR [default: text]
-The form of the answer: text or json (json: jSON instead of the table)
+The form of the answer: text, json or csv (json: jSON instead of the table; csv: the rows, a header and one row per line)
 .br
 
 .br
@@ -37,7 +37,15 @@ The form of the answer: text or json (json: jSON instead of the table)
 text
 .IP \(bu 2
 json
+.IP \(bu 2
+csv
 .RE
+.TP
+\fB\-\-where\fR \fI<WHERE>\fR [default: ]
+Only the rows that hold this: clauses <field><op><value> joined by and / or (op = != ~ !~ > < >= <=; a=x|y one of); a field is a key of the row\*(Aqs JSON, labels.<name> a label; empty = every row
+.TP
+\fB\-\-query\fR \fI<QUERY>\fR [default: ]
+Only the rows that hold this saved query (`aoex estm set query`); with \-\-where both must hold; empty = none
 .TP
 \fB\-h\fR, \fB\-\-help\fR
 Print help (see a summary with \*(Aq\-h\*(Aq)

@@ -1,0 +1,35 @@
+.ie \n(.g .ds Aq \(aq
+.el .ds Aq '
+.TH aoex-estm-show-vm 1  "aoex-estm-show-vm " 
+.SH NAME
+aoex\-estm\-show\-vm \- One VM with every field: platform, node, state, CPUs, memory, disks, addresses, labels, class, owner, overlay, coverage, actions
+.SH SYNOPSIS
+\fBaoex\-estm\-show\-vm\fR <\fB\-\-row\fR> [\fB\-\-output\fR] [\fB\-h\fR|\fB\-\-help\fR] 
+.SH DESCRIPTION
+One VM with every field: platform, node, state, CPUs, memory, disks, addresses, labels, class, owner, overlay, coverage, actions.
+.PP
+The row as `list vms \-\-output json` has it, and its coverage (`list coverage`): named by its URI, or by its name when that is one VM only. Read only. Exit 0; 3 the row or the store does not hold.
+.SH OPTIONS
+.TP
+\fB\-\-row\fR \fI<ROW>\fR
+The VM: its URI, or its name when that is one VM only
+.TP
+\fB\-\-output\fR \fI<OUTPUT>\fR [default: text]
+The form of the answer: text or json (json: jSON instead of lines)
+.br
+
+.br
+\fIPossible values:\fR
+.RS 14
+.IP \(bu 2
+text
+.IP \(bu 2
+json
+.RE
+.TP
+\fB\-h\fR, \fB\-\-help\fR
+Print help (see a summary with \*(Aq\-h\*(Aq)
+.SH EXTRA
+Examples:
+  aoex estm show vm \-\-row web01
+  aoex estm show vm \-\-row libvirt+node://ao01/system/web01 \-\-output json

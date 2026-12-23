@@ -1,0 +1,48 @@
+.ie \n(.g .ds Aq \(aq
+.el .ds Aq '
+.TH aoex-estm-delete-query 1  "aoex-estm-delete-query " 
+.SH NAME
+aoex\-estm\-delete\-query \- A saved query, by its name: the listings\*(Aq \-\-query no longer finds it
+.SH SYNOPSIS
+\fBaoex\-estm\-delete\-query\fR <\fB\-\-name\fR> [\fB\-\-dry\-run\fR] [\fB\-\-output\fR] [\fB\-h\fR|\fB\-\-help\fR] 
+.SH DESCRIPTION
+A saved query, by its name: the listings\*(Aq \-\-query no longer finds it.
+.PP
+Taken out of the store\*(Aqs `estm/queries.yaml` under the store\*(Aqs lock. `\-\-dry\-run true`: what would be deleted. Exit 0; 3 no such query or the store does not hold.
+.SH OPTIONS
+.TP
+\fB\-\-name\fR \fI<NAME>\fR
+The saved query\*(Aqs name
+.TP
+\fB\-\-dry\-run\fR [\fI<DRY_RUN>\fR] [default: false]
+true = say what would be deleted, write nothing
+.br
+
+.br
+\fIPossible values:\fR
+.RS 14
+.IP \(bu 2
+true
+.IP \(bu 2
+false
+.RE
+.TP
+\fB\-\-output\fR \fI<OUTPUT>\fR [default: text]
+The form of the answer: text or json (json: jSON instead of lines)
+.br
+
+.br
+\fIPossible values:\fR
+.RS 14
+.IP \(bu 2
+text
+.IP \(bu 2
+json
+.RE
+.TP
+\fB\-h\fR, \fB\-\-help\fR
+Print help (see a summary with \*(Aq\-h\*(Aq)
+.SH EXTRA
+Examples:
+  aoex estm delete query \-\-name service\-off\-ao02
+  aoex estm delete query \-\-name service\-off\-ao02 \-\-dry\-run true

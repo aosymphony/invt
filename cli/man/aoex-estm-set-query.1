@@ -1,0 +1,58 @@
+.ie \n(.g .ds Aq \(aq
+.el .ds Aq '
+.TH aoex-estm-set-query 1  "aoex-estm-set-query " 
+.SH NAME
+aoex\-estm\-set\-query \- A query saved by name for every listing\*(Aqs \-\-query: a \-\-where expression, the listing it is for, a description
+.SH SYNOPSIS
+\fBaoex\-estm\-set\-query\fR <\fB\-\-name\fR> <\fB\-\-where\fR> [\fB\-\-command\fR] [\fB\-\-description\fR] [\fB\-\-dry\-run\fR] [\fB\-\-output\fR] [\fB\-h\fR|\fB\-\-help\fR] 
+.SH DESCRIPTION
+A query saved by name for every listing\*(Aqs \-\-query: a \-\-where expression, the listing it is for, a description.
+.PP
+Kept in the store\*(Aqs `estm/queries.yaml` (the estate\*(Aqs, every node sees it) under the store\*(Aqs lock; the same name again replaces it. The expression is checked when it is saved: clauses <field><op><value> joined by and / or (op = != ~ !~ > < >= <=). `\-\-dry\-run true`: what would be saved. Exit 0; 3 the name, the expression or the store does not hold.
+.SH OPTIONS
+.TP
+\fB\-\-name\fR \fI<NAME>\fR
+The query\*(Aqs name: letters, digits, \-, _
+.TP
+\fB\-\-where\fR \fI<WHERE>\fR
+The expression, as a listing\*(Aqs \-\-where takes it
+.TP
+\fB\-\-command\fR \fI<COMMAND>\fR [default: ]
+The listing it is for (list vms, list containers, …); empty = any
+.TP
+\fB\-\-description\fR \fI<DESCRIPTION>\fR [default: ]
+What it finds, in words; empty = none
+.TP
+\fB\-\-dry\-run\fR [\fI<DRY_RUN>\fR] [default: false]
+true = say what would be saved, write nothing
+.br
+
+.br
+\fIPossible values:\fR
+.RS 14
+.IP \(bu 2
+true
+.IP \(bu 2
+false
+.RE
+.TP
+\fB\-\-output\fR \fI<OUTPUT>\fR [default: text]
+The form of the answer: text or json (json: jSON instead of lines)
+.br
+
+.br
+\fIPossible values:\fR
+.RS 14
+.IP \(bu 2
+text
+.IP \(bu 2
+json
+.RE
+.TP
+\fB\-h\fR, \fB\-\-help\fR
+Print help (see a summary with \*(Aq\-h\*(Aq)
+.SH EXTRA
+Examples:
+  aoex estm set query \-\-name service\-off\-ao02 \-\-where \*(Aqclass=service and node!=ao02\*(Aq \-\-command \*(Aqlist vms\*(Aq
+  aoex estm list vms \-\-query service\-off\-ao02
+  aoex estm set query \-\-name big \-\-where \*(Aqmemory_mib>=16384\*(Aq \-\-dry\-run true
