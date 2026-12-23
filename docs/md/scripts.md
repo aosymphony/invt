@@ -18,7 +18,7 @@ aoex sdlc run example --family estm --name estate-tables
 
 ## The shell forms of the cards
 
-- `scripts/wf/atomic/<command>.sh` — one standalone shell form per card of `specs/run/wf/atomic/` (14 of them), and `scripts/wf/base/collect.sh` for the card `specs/run/wf/base/collect.yaml`: the compiled command as plain shell, for a host without the workflow engine.
+- `scripts/wf/atomic/<command>.sh` — one standalone shell form per card of `specs/run/wf/atomic/` (15 of them), and `scripts/wf/base/collect.sh` for the card `specs/run/wf/base/collect.yaml`: the compiled command as plain shell, for a host without the workflow engine.
 - How the shell forms are made and run: [the shell forms of the cards](../../../ao/docs/md/scripts.md#the-shell-forms-of-the-cards-in-every-family).
 
 | Script | Card |
@@ -31,6 +31,7 @@ aoex sdlc run example --family estm --name estate-tables
 | `import.registry.sh` | `import registry` |
 | `list.capacity.sh` | `list capacity` |
 | `list.containers.sh` | `list containers` |
+| `list.coverage.sh` | `list coverage` |
 | `list.platforms.sh` | `list platforms` |
 | `list.security.sh` | `list security` |
 | `list.vms.sh` | `list vms` |

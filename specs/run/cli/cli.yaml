@@ -396,6 +396,58 @@ commands:
             possible_values:
             - text
             - json
+      coverage:
+        about: |-
+          Is every VM and container backed up (prot), watched (moni),
+          certified (cert) and owned? Each gap with the command that
+          closes it
+        about_long: |-
+          Is every VM and container backed up (prot), watched (moni),
+          certified (cert) and owned? Each gap with the command that
+          closes it.
+
+          One row per VM and container: backup — a prot policy's entry
+          names it as its source; monitoring — moni's estate names it;
+          certificate — cert's inventory has one naming it; owner —
+          the row has one (a lab's, a label's, estm's overlay's). Each
+          aspect is covered, missing (with `fix`, the command that closes
+          it) or unknown (the family is not installed or holds nothing
+          yet: `unknown — needs <family>`). `--missing ASPECT`: only the
+          rows that miss it. Read only. Exit 0; 3 the store does not hold.
+        parameters:
+          kind:
+            help: |-
+              The rows: all, vm, container
+            type: enum
+            value: KIND
+            default: all
+            possible_values:
+            - all
+            - vm
+            - container
+          node:
+            help: |-
+              Only the rows of this node; empty = every node
+            type: string
+            value: NODE
+            default: ''
+          missing:
+            help: |-
+              Only the rows that miss this: backup, monitoring,
+              certificate, owner; empty = every row
+            type: string
+            value: ASPECT
+            default: ''
+          output:
+            help: |-
+              The form of the answer: text or json (json: jSON instead
+              of the table)
+            type: enum
+            value: OUTPUT
+            default: text
+            possible_values:
+            - text
+            - json
       platforms:
         about: |-
           The estate's platforms: hypervisors and container engines, how
@@ -696,6 +748,7 @@ commands:
             - list workloads
             - list capacity
             - list platforms
+            - list coverage
             - list security
             - check classes
             - collect node
@@ -781,6 +834,16 @@ commands:
             - class
             - owner
             - state
+            - output
+          list coverage:
+            about: |-
+              Is every VM and container backed up (prot), watched (moni),
+              certified (cert) and owned? Each gap with the command that
+              closes it
+            parameters:
+            - kind
+            - node
+            - missing
             - output
           list platforms:
             about: |-

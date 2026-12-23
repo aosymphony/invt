@@ -13,10 +13,10 @@ The gate `check-command-tests` reads the same model; the rules are in [`command-
 
 | suite | where | tests |
 |---|---|---|
-| CLI scenarios | `specs/test/cli/scenarios.tab` | 11 cases in 11 scenario files |
+| CLI scenarios | `specs/test/cli/scenarios.tab` | 12 cases in 12 scenario files |
 | CLI scenarios, tier single | `specs/test/cli/scenarios.tab` | 4 |
-| CLI scenarios, tier single-fake | `specs/test/cli/scenarios.tab` | 7 |
-| unit tests | `#[test]` in the crates' `src/` | 67 |
+| CLI scenarios, tier single-fake | `specs/test/cli/scenarios.tab` | 8 |
+| unit tests | `#[test]` in the crates' `src/` | 70 |
 | integration tests | `#[test]` in the crates' `tests/` | 0 |
 
 ### Rust tests per crate
@@ -24,11 +24,11 @@ The gate `check-command-tests` reads the same model; the rules are in [`command-
 | crate | unit | integration | ignored |
 |---|---|---|---|
 | `aoex-estm` | 8 | 0 | 0 |
-| `estm-lib` | 59 | 0 | 0 |
+| `estm-lib` | 62 | 0 | 0 |
 
 ## 2. The commands and their tests
 
-16 commands; 13 have every test kind their class requires.
+17 commands; 14 have every test kind their class requires.
 One row per command and test: the kind, the test, what it proves.
 A scenario with cases names them; `exit` in the check column means only the exit code is checked, `asserted` that the outcome is.
 `<family>:<scenario>` is a scenario of another family that calls the command.
@@ -47,6 +47,7 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `collect` | unit | `estm-lib` `the_collect_card_fires_by_its_schedule_at_the_default_interval` | test | the collect card fires by its schedule at the default interval |
 | `collect node` | cli | `collect-node` | asserted | estm collect node + list vms/containers/platforms — the node's libvirt and Podman (rootful through the read-only sudo rule) read by stand-ins, only reads called |
 | `collect node` | cli | `collected-age` | exit | estm list vms/security — each node's collection age against estm.collect.interval (default 5m): a collection 20 minutes old is stale after 15 (rows stale, ESTM1015W), fresh with the interval 10m |
+| `collect node` | cli | `coverage` | exit | estm list coverage — prot policy daily with source web01's URI makes it backed up, lab-anna missing backup with fix `aoex vvft backup vm` |
 | `collect node` | cli | `estate-store` | exit | estm collect node on n1 and n2 into one estate store, list vms from either shows both |
 | `collect node` | cli | `search-and-capacity` | exit | estm list workloads/capacity — a VM and a container found by the words of one text, no row for words nothing has |
 | `collect node` | cli | `security-table` | exit | estm list security — sudo NOPASSWD ALL flagged, ports against the public zone (open and listening, behind the firewall, opened with nothing listening) |
@@ -59,6 +60,7 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `collect node` | unit | `estm-lib` `podman_rootless_and_rootful_through_the_sudoers_rule` | test | podman rootless and rootful through the sudoers rule |
 | `collect node` | unit | `estm-lib` `podman_refused_is_said_and_off_is_not_read` | test | podman refused is said and off is not read |
 | `collect node` | unit | 9 more in `estm-lib` | test | |
+| `collect node` | integration | `coverage` | exit | estm list coverage — prot policy daily with source web01's URI makes it backed up, lab-anna missing backup with fix `aoex vvft backup vm` |
 | `collect node` | integration | `estate-store` | exit | estm collect node on n1 and n2 into one estate store, list vms from either shows both |
 | `collect node` | integration | `set-overlay` | exit | estm set owner/label — web01's owner anna and label cost-centre=c42 kept in estm/overlay.yaml, list vms shows them with overlay {by, at}, the domain XML unchanged |
 | `delete policy` | — | — | — | excluded by the test plan |
@@ -84,6 +86,11 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `list containers` | unit | `estm-lib` `a_read_only_row_offers_reads_only` | test | a read only row offers reads only |
 | `list containers` | unit | `estm-lib` `a_class_is_the_rows_then_the_platforms_then_lab_then_recognised` | test | a class is the rows then the platforms then lab then recognised |
 | `list containers` | unit | `estm-lib` `the_old_names_of_vvft_and_vcft_are_read_one_release_where_estm_says_nothing` | test | the old names of vvft and vcft are read one release where estm says nothing |
+| `list coverage` | cli | `coverage` | asserted | estm list coverage — prot policy daily with source web01's URI makes it backed up, lab-anna missing backup with fix `aoex vvft backup vm` |
+| `list coverage` | unit | `estm-lib` `each_aspect_is_covered_missing_or_unknown_with_its_fix` | test | each aspect is covered missing or unknown with its fix |
+| `list coverage` | unit | `estm-lib` `a_name_counts_only_as_a_whole_word_and_a_family_not_installed_is_unknown` | test | a name counts only as a whole word and a family not installed is unknown |
+| `list coverage` | unit | `estm-lib` `prot_policies_are_read_by_their_entries_sources` | test | prot policies are read by their entries sources |
+| `list coverage` | integration | `coverage` | asserted | estm list coverage — prot policy daily with source web01's URI makes it backed up, lab-anna missing backup with fix `aoex vvft backup vm` |
 | `list platforms` | cli | `collect-node` | asserted | estm collect node + list vms/containers/platforms — the node's libvirt and Podman (rootful through the read-only sudo rule) read by stand-ins, only reads called |
 | `list platforms` | cli | `estate-store` | asserted | estm collect node on n1 and n2 into one estate store, list vms from either shows both |
 | `list platforms` | cli | `import-findings` | asserted | estm import findings + list platforms/vms/containers — disc findings (vCenter, Docker host) and a vvft export imported |
