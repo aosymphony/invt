@@ -14,6 +14,8 @@
 //! - [`actions`]: what the installed families offer on a row.
 //! - [`security`]: the security table — certificates, secrets, sudo,
 //!   ports against the firewall zone, four eyes and break-glass.
+//! - [`overlay`]: the owner and labels an operator sets on a row, kept
+//!   beside the collected rows (`estm/overlay.yaml`).
 //! - [`settings`]: the family's settings (catalogue defaults, estm.env,
 //!   the environment).
 
@@ -24,6 +26,7 @@ pub mod collect;
 pub mod estate;
 pub mod import;
 pub mod model;
+pub mod overlay;
 pub mod registry;
 pub mod security;
 pub mod settings;

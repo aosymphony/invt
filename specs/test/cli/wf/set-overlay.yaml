@@ -1,0 +1,59 @@
+# AO workflow — scenario: set-overlay
+#
+# WHAT AN OPERATOR SAYS OF A ROW: `set owner` and `set label` keep an owner
+# and labels in estm's overlay beside the collected rows; the listings show
+# them (the overlay wins over a collected label), a label class=service
+# counts for the class; the VM's own metadata (the stand-in's domain XML) is
+# never changed; an empty value takes the entry away; the dry run writes
+# nothing; a name of two rows is refused with their URIs.
+name: set-overlay
+description: |-
+  Scenario: estm set owner|label — web01's owner anna and label cost-centre=c42 kept in estm/overlay.yaml, list vms shows them with overlay {by, at}, the domain XML unchanged; class=service set by label makes the VM a service; --owner none takes it away; --dry-run writes nothing; web01 (two nodes) refused (ESTM1023E, exit 3) until given by URI.
+runner: shell
+variables:
+  WORK: ''      # the scratch for the captures. Required.
+  FIXTURES: ''  # the committed fixtures (standins/, estate/). Required.
+sandbox:
+  env:
+    WORK: $CASE_TMP/work
+    AO_HOME: $CASE_TMP/appl
+    AO_DATA: $CASE_TMP/data
+    AO_NODE: n1
+    AO_ESTM_ESTATE_STORE: $CASE_TMP/estate-store
+    ESTM_FIX: $CASE_TMP/estate
+    AO_ESTM_SUDOERS: $CASE_TMP/estate/sudoers
+tier: single-fake
+audience: quick
+kinds: [cli, integration]
+tasks:
+- name: owner-and-label
+  command: >-
+    set -e; mkdir -p "${WORK}" "$ESTM_FIX" "$AO_HOME/estm" "$AO_ESTM_ESTATE_STORE"; cp -r "${FIXTURES}/estate/." "$ESTM_FIX/"; export PATH="${FIXTURES}/standins:$PATH";
+    aoex estm collect node 2> /dev/null; AO_NODE=n2 aoex estm collect node 2> /dev/null;
+    cp "$ESTM_FIX/libvirt/web01.xml" "${WORK}/web01.before";
+    rc=0; aoex estm set owner --row web01 --owner anna 2> "${WORK}/amb" || rc=$?; test "$rc" -eq 3;
+    grep -q '^ESTM1023E --row web01: "web01" names 2 rows' "${WORK}/amb";
+    U=libvirt+node://n1/system/web01;
+    aoex estm set owner --row "$U" --owner anna --dry-run true 2> "${WORK}/dry"; grep -q '^ESTM8120I DRY RUN' "${WORK}/dry"; test ! -e "$AO_ESTM_ESTATE_STORE/estm/overlay.yaml";
+    aoex estm set owner --row "$U" --owner anna 2> "${WORK}/set"; grep -q "^ESTM1022I $U: owner anna" "${WORK}/set";
+    aoex estm set label --row "$U" --label cost-centre=c42 --label class=service --output json > "${WORK}/l.json" 2> /dev/null;
+    python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); assert d["changed"] == ["label cost-centre=c42", "label class=service"], d' "${WORK}/l.json";
+    aoex estm list vms --output json > "${WORK}/v.json" 2> /dev/null;
+    python3 -c 'import json,sys; r={x["uri"]: x for x in json.load(open(sys.argv[1]))["vms"]}; a=r["libvirt+node://n1/system/web01"];
+    assert (a["owner"], a["labels"]["cost-centre"], a["class"]) == ("anna", "c42", "service"), a;
+    assert a["overlay"]["owner"] == "anna" and a["overlay"]["labels"] == ["class", "cost-centre"] and a["overlay"]["at"], a;
+    assert r["libvirt+node://n2/system/web01"]["overlay"] is None' "${WORK}/v.json";
+    cmp "$ESTM_FIX/libvirt/web01.xml" "${WORK}/web01.before"
+- name: taken-away
+  depends_on: [owner-and-label]
+  command: >-
+    set -e; export PATH="${FIXTURES}/standins:$PATH"; U=libvirt+node://n1/system/web01;
+    aoex estm set owner --row "$U" --owner none 2> /dev/null;
+    aoex estm set label --row "$U" --label cost-centre= --label class= 2> /dev/null;
+    aoex estm list vms --output json > "${WORK}/v2.json" 2> /dev/null;
+    python3 -c 'import json,sys; r={x["uri"]: x for x in json.load(open(sys.argv[1]))["vms"]}; a=r["libvirt+node://n1/system/web01"];
+    assert a["overlay"] is None and "cost-centre" not in a["labels"] and a["owner"] != "anna", a' "${WORK}/v2.json";
+    rc=0; aoex estm set label --row "$U" --label 'no equals' 2> "${WORK}/bad" || rc=$?; test "$rc" -eq 3; grep -q '^ESTM1024E --label no equals' "${WORK}/bad"
+edges:
+- from: owner-and-label
+  to: taken-away
