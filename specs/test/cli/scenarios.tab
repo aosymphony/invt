@@ -22,6 +22,7 @@ kubernetes-collector  single-fake  wf/kubernetes-collector.yaml
 node-recorded-run     single-fake  wf/node-recorded-run.yaml
 organisation-scope    single       wf/organisation-scope.yaml
 query-filter          single-fake  wf/query-filter.yaml
+relations             single-fake  wf/relations.yaml
 row-history           single-fake  wf/row-history.yaml
 search-and-capacity   single-fake  wf/search-and-capacity.yaml
 security-table        single-fake  wf/security-table.yaml

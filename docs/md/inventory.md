@@ -206,12 +206,21 @@ expect:
 - A missing aspect is a finding with the command that closes it; a family not installed is `unknown — needs <family>`, never covered and never missing.
 - It reads the families' own files on this node (prot's policies, moni's estate, cert's inventory) and changes nothing.
 
+## The relations
+
+- `aoex estm list relations`: what runs on what, who owns it, which service, lab and pod it belongs to, which image and storage it uses — one row per relation.
+- Every relation is read from a field a row already has (`platform`, `node`, `cluster`, the owner, the label `service`, the lab, `pod`, `image`, the disks' sources); estm stores no relation of its own.
+- `--row` asks from one object — everything on a node, every member of a service, everything an account owns — and `--depth` follows the relations further: what shares a node or a service with a VM.
+- The relation rows take `--where`, saved queries and CSV like every listing.
+- A table to query, not a graph view: the CMDB's typed relationships and their view are icsf's.
+
 ## The organisation scope
 
 - With `estm.scope organisation` (default `off`) the listings are a view per organisation: an account sees the rows of its organisation — usrm's organisation of the account, the lab scope per organisation.
 - A row belongs to the organisation its label `organisation=` names, else to its owner (a lab's, a label's, the overlay's) and the owner's organisation.
 - Infra rows and the node tables (platforms, capacity, security) are the estate's: only its accounts (`estm.scope.estate-accounts`, default `aoadm,root`) see them.
 - `list changes` shows the changes of the rows the account sees now; `check classes` and `list coverage` judge the rows it sees.
+- `list relations` shows the relations of the rows the account sees; the platforms' own relations are the estate's accounts'.
 - What was left out is said once (ESTM1036I).
 - A view, not a wall: who reads the store's files reads every row, and the commands on a row stay gated by the families' rights.
 - The GUI's tables run the listings as the GUI daemon's account; they are scoped when the daemon names the signed-in account to the command (an fgui change, not built here).
