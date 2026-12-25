@@ -139,6 +139,40 @@ pub struct Container {
     pub seen: String,
 }
 
+/// The types of a cloud resource.
+pub const RESOURCE_TYPES: &[&str] = &["identity-user", "identity-group", "identity-role", "policy", "bucket", "security-group", "trail"];
+
+/// One resource of a cloud account: an identity, a policy, a bucket, a
+/// security group, a trail — what a reading of the account names, read
+/// only (secm's `collect cloud`, taken in by `import findings`).
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, Default)]
+pub struct Resource {
+    /// `<account's platform URI>/<type>/<region or global>/<name>`
+    pub uri: String,
+    pub name: String,
+    /// identity-user, identity-group, identity-role, policy, bucket, security-group, trail
+    #[serde(default, rename = "type")]
+    pub rtype: String,
+    /// the provider's own id of it (an ARN, a group id); empty = the reading names none
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub id: String,
+    /// the account's platform row
+    #[serde(default)]
+    pub platform: String,
+    /// the account, as its reader names it
+    #[serde(default)]
+    pub account: String,
+    /// the region; empty = the account's, in no region (identities, policies, buckets)
+    #[serde(default)]
+    pub region: String,
+    #[serde(default)]
+    pub labels: BTreeMap<String, String>,
+    #[serde(default)]
+    pub source: String,
+    #[serde(default)]
+    pub seen: String,
+}
+
 /// A node of the estate.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, Default)]
 pub struct Node {
@@ -216,6 +250,9 @@ pub struct Part {
     /// hosts beyond the estate's own nodes, with what they have (an import of a family's hosts)
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub hosts: Vec<crate::capacity::HostCapacity>,
+    /// a cloud account's resources (an import of secm's cloud reading)
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub resources: Vec<Resource>,
 }
 
 /// THE INVENTORY: every part merged — a platform, VM or container named by
@@ -236,6 +273,9 @@ pub struct Inventory {
     /// the hosts beyond the own nodes, by their URI (the best source first)
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub hosts: BTreeMap<String, crate::capacity::HostCapacity>,
+    /// the cloud accounts' resources
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub resources: Vec<Resource>,
 }
 
 fn rank(source: &str) -> u8 {
@@ -257,7 +297,11 @@ impl Inventory {
         let mut plats: BTreeMap<String, Platform> = BTreeMap::new();
         let mut vms: BTreeMap<String, Vm> = BTreeMap::new();
         let mut cts: BTreeMap<String, Container> = BTreeMap::new();
+        let mut res: BTreeMap<String, Resource> = BTreeMap::new();
         for p in parts {
+            for x in p.resources.iter().cloned() {
+                res.entry(x.uri.clone()).or_insert(x);
+            }
             if p.source.starts_with("collect:") && !p.node.is_empty() {
                 nodes.insert(
                     p.node.clone(),
@@ -349,6 +393,8 @@ impl Inventory {
         inv.vms.sort_by(|a, b| {
             (a.node.as_str(), a.name.as_str()).cmp(&(b.node.as_str(), b.name.as_str()))
         });
+        inv.resources = res.into_values().collect();
+        inv.resources.sort_by(|a, b| (a.platform.as_str(), a.rtype.as_str(), a.region.as_str(), a.name.as_str()).cmp(&(b.platform.as_str(), b.rtype.as_str(), b.region.as_str(), b.name.as_str())));
         inv.containers = cts.into_values().collect();
         inv.containers.sort_by(|a, b| {
             (a.node.as_str(), a.name.as_str()).cmp(&(b.node.as_str(), b.name.as_str()))
