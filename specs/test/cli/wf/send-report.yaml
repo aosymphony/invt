@@ -44,6 +44,15 @@ tasks:
     AO_ESTM_REPORT_KEEP=1 aoex estm send report --query n2-web 2> /dev/null;
     test "$(ls "$AO_ESTM_ESTATE_STORE/estm/reports/n2-web" | wc -l)" = 1;
     rc=0; aoex estm send report --query nope 2> "${WORK}/e" || rc=$?; test "$rc" = 3; grep -q '^ESTM1032E' "${WORK}/e"
+- name: the-card-that-runs-daily
+  depends_on: [keep-and-refuse]
+  command: >-
+    set -e; export AO_NOTIFY_BIN="${FIXTURES}/standins/ntfr-standin"; sleep 1; n=$(ls "$AO_ESTM_ESTATE_STORE/estm/reports/n2-web" | wc -l);
+    aoex estm report --query n2-web --output json > "${WORK}/card.json" 2> "${WORK}/card.err";
+    python3 -c 'import json,sys; r=json.load(open(sys.argv[1])); assert r["rows"] == 1, r' "${WORK}/card.json";
+    test "$(ls "$AO_ESTM_ESTATE_STORE/estm/reports/n2-web" | wc -l)" -eq $((n + 1))
 edges:
 - from: report
   to: keep-and-refuse
+- from: keep-and-refuse
+  to: the-card-that-runs-daily
