@@ -1,4 +1,4 @@
-//! THE ORGANISATION SCOPE OF THE LISTINGS — with estm.scope `organisation`
+//! THE ORGANISATION SCOPE OF THE LISTINGS — with estm.scope.listings `organisation`
 //! an account sees the rows of its own organisation (usrm's organisation of
 //! the account: the lab scope per organisation), the estate's accounts
 //! (estm.scope.estate-accounts) every row.

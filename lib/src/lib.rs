@@ -26,7 +26,7 @@
 //! - [`rules`]: the declared rules, placements and expected rows beside the
 //!   built-in class rules (`config/estm/rules.yaml`).
 //! - [`actions`]: what the installed families offer on a row.
-//! - [`scope`]: the organisation scope of the listings (estm.scope).
+//! - [`scope`]: the organisation scope of the listings (estm.scope.listings).
 //! - [`security`]: the security table — certificates, secrets, sudo,
 //!   ports against the firewall zone, four eyes and break-glass.
 //! - [`overlay`]: the owner and labels an operator sets on a row, kept

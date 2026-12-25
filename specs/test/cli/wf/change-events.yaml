@@ -3,12 +3,12 @@
 # A CHANGE IS AN EVENT, NOBODY POLLS: the second collection's changes are
 # handed to the notifier (a stand-in named by AO_NOTIFY_BIN) — a VM vanished
 # (estm.row.vanished, warning), a VM's state changed (estm.row.changed);
-# the first collection raises nothing; estm.events false raises nothing and
+# the first collection raises nothing; estm.events.enabled false raises nothing and
 # keeps the history; more changes than estm.events.max are one notice that
 # counts them.
 name: change-events
 description: |-
-  Scenario: estm collect node raises change events through ntfr — first collection silent; lab-anna removed and web01 stopped: estm.row.vanished (warning) and estm.row.changed with the row label; AO_ESTM_EVENTS=false raises nothing but the history is kept; AO_ESTM_EVENTS_MAX=1 makes two changes one estm.rows.changed.
+  Scenario: estm collect node raises change events through ntfr — first collection silent; lab-anna removed and web01 stopped: estm.row.vanished (warning) and estm.row.changed with the row label; AO_ESTM_EVENTS_ENABLED=false raises nothing but the history is kept; AO_ESTM_EVENTS_MAX=1 makes two changes one estm.rows.changed.
 runner: shell
 variables:
   WORK: ''      # the scratch for the captures. Required.
@@ -42,7 +42,7 @@ tasks:
   command: >-
     set -e; export PATH="${FIXTURES}/standins:$PATH"; export AO_NOTIFY_BIN="${FIXTURES}/standins/ntfr-standin";
     : > "$ESTM_NOTIFY_LOG"; printf 'running\n' > "$ESTM_FIX/libvirt/web01.state";
-    sleep 1; AO_ESTM_EVENTS=false aoex estm collect node 2> /dev/null; test ! -s "$ESTM_NOTIFY_LOG";
+    sleep 1; AO_ESTM_EVENTS_ENABLED=false aoex estm collect node 2> /dev/null; test ! -s "$ESTM_NOTIFY_LOG";
     aoex estm list changes --since 1h --output json > "${WORK}/ch.json" 2> /dev/null;
     python3 -c 'import json,sys; c=json.load(open(sys.argv[1]))["changes"]; assert any(x["name"] == "web01" and x["fields"].get("state", {}).get("to") == "running" for x in c), c' "${WORK}/ch.json";
     printf 'shut off\n' > "$ESTM_FIX/libvirt/web01.state"; cp "${FIXTURES}/estate/libvirt/lab-anna.xml" "${FIXTURES}/estate/libvirt/lab-anna.state" "$ESTM_FIX/libvirt/";

@@ -118,7 +118,7 @@ messages:
     text: "the declared rules do not hold — {reason}"
   1036:
     severity: I
-    text: "scoped to {account} ({organisation}): {left} row(s) of other organisations, of infra or of the estate's nodes not shown (estm.scope)"
+    text: "scoped to {account} ({organisation}): {left} row(s) of other organisations, of infra or of the estate's nodes not shown (estm.scope.listings)"
   1037:
     severity: I
     text: "report {query}: {rows} row(s) of aoex estm {listing} written to {file}"

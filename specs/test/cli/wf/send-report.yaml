@@ -29,7 +29,7 @@ tasks:
 - name: report
   command: >-
     set -e; mkdir -p "${WORK}" "$ESTM_FIX" "$AO_ESTM_ESTATE_STORE"; cp -r "${FIXTURES}/estate/." "$ESTM_FIX/"; export PATH="${FIXTURES}/standins:$PATH"; export AO_NOTIFY_BIN="${FIXTURES}/standins/ntfr-standin";
-    AO_ESTM_EVENTS=false aoex estm collect node 2> /dev/null; AO_ESTM_EVENTS=false AO_NODE=n2 aoex estm collect node 2> /dev/null;
+    AO_ESTM_EVENTS_ENABLED=false aoex estm collect node 2> /dev/null; AO_ESTM_EVENTS_ENABLED=false AO_NODE=n2 aoex estm collect node 2> /dev/null;
     aoex estm set query --name n2-web --where 'node=n2 and name~web' --command 'list vms' 2> /dev/null;
     aoex estm send report --query n2-web --dry-run true 2> "${WORK}/d"; test ! -d "$AO_ESTM_ESTATE_STORE/estm/reports"; test ! -s "$ESTM_NOTIFY_LOG";
     aoex estm send report --query n2-web --output json > "${WORK}/r.json" 2> "${WORK}/r.err";
