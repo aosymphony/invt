@@ -70,6 +70,11 @@ enum Top {
         #[command(subcommand)]
         cmd: ImportCmd,
     },
+    /// Show: vm, container — one row of the inventory with every field, its class, owner, overlay, coverage and actions.
+    Show {
+        #[command(subcommand)]
+        cmd: ShowCmd,
+    },
     /// Set: owner, label — what an operator says of a row, kept in estm's overlay beside the collected rows (the estate untouched).
     Set {
         #[command(subcommand)]
@@ -391,6 +396,43 @@ enum ImportCmd {
         /// true = read the old registry, say what would be added, write nothing.
         #[arg(long = "dry-run", value_name = "DRY_RUN", num_args = 0..=1, default_missing_value = "true", action = clap::ArgAction::Set, default_value_t = false)]
         dry_run: bool,
+        /// The form of the answer: text or json (json: jSON instead of lines).
+        #[arg(long = "output", value_name = "OUTPUT", default_value = "text", action = clap::ArgAction::Set, value_parser = crate::output_json())]
+        json: bool,
+    },
+}
+
+#[derive(Subcommand)]
+enum ShowCmd {
+    /// One VM with every field: platform, node, state, CPUs, memory, disks, addresses, labels, class, owner, overlay, coverage, actions.
+    ///
+    /// The row as `list vms --output json` has it, and its coverage (`list
+    /// coverage`): named by its URI, or by its name when that is one VM
+    /// only. Read only. Exit 0; 3 the row or the store does not hold.
+    #[command(
+        after_long_help = "Examples:\n  aoex estm show vm --row web01\n  aoex estm show vm --row libvirt+node://ao01/system/web01 --output json"
+    )]
+    Vm {
+        /// The VM: its URI, or its name when that is one VM only.
+        #[arg(long, value_name = "ROW", required = true)]
+        row: String,
+        /// The form of the answer: text or json (json: jSON instead of lines).
+        #[arg(long = "output", value_name = "OUTPUT", default_value = "text", action = clap::ArgAction::Set, value_parser = crate::output_json())]
+        json: bool,
+    },
+    /// One container with every field: engine, node, image, state, ports, pod, labels, class, owner, overlay, coverage, actions.
+    ///
+    /// The row as `list containers --output json` has it, and its coverage
+    /// (`list coverage`): named by its URI, or by its name when that is one
+    /// container only. Read only. Exit 0; 3 the row or the store does not
+    /// hold.
+    #[command(
+        after_long_help = "Examples:\n  aoex estm show container --row ceph-mon-ao02\n  aoex estm show container --row podman+node://ao02/system/ceph-mon-ao02 --output json"
+    )]
+    Container {
+        /// The container: its URI, or its name when that is one container only.
+        #[arg(long, value_name = "ROW", required = true)]
+        row: String,
         /// The form of the answer: text or json (json: jSON instead of lines).
         #[arg(long = "output", value_name = "OUTPUT", default_value = "text", action = clap::ArgAction::Set, value_parser = crate::output_json())]
         json: bool,
@@ -794,6 +836,7 @@ fn run(cli: Cli) -> Result<ExitCode, Fail> {
     match cli.command {
         Top::List { cmd } => list(cmd),
         Top::Set { cmd } => set(cmd),
+        Top::Show { cmd } => show(cmd),
         Top::Check {
             cmd: CheckCmd::Classes { json: j },
         } => {
@@ -1088,6 +1131,60 @@ fn run(cli: Cli) -> Result<ExitCode, Fail> {
             .map(|_| ExitCode::SUCCESS)
             .map_err(|e| Fail(2, e)),
     }
+}
+
+/// One row of a kind by its URI or its unique name.
+fn one_row(rows: Vec<Value>, row: &str, kind: &str) -> Result<Value, Fail> {
+    let row = row.trim();
+    if let Some(r) = rows.iter().find(|r| r["uri"] == row) {
+        return Ok(r.clone());
+    }
+    let hits: Vec<&Value> = rows.iter().filter(|r| r["name"] == row).collect();
+    match hits.len() {
+        1 => Ok(hits[0].clone()),
+        0 => Err(Fail(3, msg(1023, &[("row", row), ("reason", &format!("no {kind} of that URI or name in the inventory"))]))),
+        n => Err(Fail(3, msg(1023, &[("row", row), ("reason", &format!("{row:?} names {n} rows — give one by its URI: {}", hits.iter().map(|r| cell(r, "uri")).collect::<Vec<_>>().join(", ")))]))),
+    }
+}
+
+/// `show vm`, `show container`: one row with every field and its coverage.
+fn show(cmd: ShowCmd) -> Result<ExitCode, Fail> {
+    let c = ctx(true)?;
+    let (mut r, j) = match cmd {
+        ShowCmd::Vm { row, json } => (one_row(vm_rows(&c), &row, "VM")?, json),
+        ShowCmd::Container { row, json } => (one_row(container_rows(&c), &row, "container")?, json),
+    };
+    let src = estm_lib::coverage::Sources::read(&c.roots, &c.installed);
+    r["coverage"] = estm_lib::coverage::row(&r, &src);
+    let mut lines = Vec::new();
+    for k in ["kind", "name", "uri", "state", "node", "platform", "platform_name", "class", "owner", "image", "cpus", "memory_mib", "uuid", "id", "pod", "source", "seen"] {
+        let v = cell(&r, k);
+        if !v.is_empty() {
+            lines.push(vec![k.to_uppercase(), v]);
+        }
+    }
+    for (k, v) in r["labels"].as_object().into_iter().flatten() {
+        lines.push(vec![format!("LABEL {k}"), v.as_str().unwrap_or("").to_string()]);
+    }
+    for k in ["addresses", "ports"] {
+        let v: Vec<String> = r[k].as_array().into_iter().flatten().filter_map(|x| x.as_str().map(str::to_string)).collect();
+        if !v.is_empty() {
+            lines.push(vec![k.to_uppercase(), v.join(" ")]);
+        }
+    }
+    for d in r["disks"].as_array().into_iter().flatten() {
+        lines.push(vec!["DISK".into(), format!("{} {} {}", cell(d, "target"), cell(d, "source"), cell(d, "format")).trim().to_string()]);
+    }
+    if !r["overlay"].is_null() {
+        lines.push(vec!["OVERLAY".into(), format!("set by {} at {}", cell(&r["overlay"], "by"), cell(&r["overlay"], "at"))]);
+    }
+    for a in estm_lib::coverage::ASPECTS {
+        lines.push(vec![format!("COVERAGE {a}"), cell(&r["coverage"][*a], "text")]);
+    }
+    lines.push(vec!["ACTIONS".into(), actions_text(r["actions"].as_array().map(Vec::as_slice).unwrap_or(&[]))]);
+    let text = table::table(&["FIELD", "VALUE"], &lines);
+    print(j, &with(r, c.freshness()), &text);
+    Ok(ExitCode::SUCCESS)
 }
 
 /// `set owner`, `set label`: one change of a row's overlay, under the store's lock.

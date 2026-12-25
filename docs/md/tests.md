@@ -13,9 +13,9 @@ The gate `check-command-tests` reads the same model; the rules are in [`command-
 
 | suite | where | tests |
 |---|---|---|
-| CLI scenarios | `specs/test/cli/scenarios.tab` | 12 cases in 12 scenario files |
+| CLI scenarios | `specs/test/cli/scenarios.tab` | 13 cases in 13 scenario files |
 | CLI scenarios, tier single | `specs/test/cli/scenarios.tab` | 4 |
-| CLI scenarios, tier single-fake | `specs/test/cli/scenarios.tab` | 8 |
+| CLI scenarios, tier single-fake | `specs/test/cli/scenarios.tab` | 9 |
 | unit tests | `#[test]` in the crates' `src/` | 70 |
 | integration tests | `#[test]` in the crates' `tests/` | 0 |
 
@@ -28,7 +28,7 @@ The gate `check-command-tests` reads the same model; the rules are in [`command-
 
 ## 2. The commands and their tests
 
-17 commands; 14 have every test kind their class requires.
+19 commands; 14 have every test kind their class requires.
 One row per command and test: the kind, the test, what it proves.
 A scenario with cases names them; `exit` in the check column means only the exit code is checked, `asserted` that the outcome is.
 `<family>:<scenario>` is a scenario of another family that calls the command.
@@ -52,6 +52,7 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `collect node` | cli | `search-and-capacity` | exit | estm list workloads/capacity — a VM and a container found by the words of one text, no row for words nothing has |
 | `collect node` | cli | `security-table` | exit | estm list security — sudo NOPASSWD ALL flagged, ports against the public zone (open and listening, behind the firewall, opened with nothing listening) |
 | `collect node` | cli | `set-overlay` | exit | estm set owner/label — web01's owner anna and label cost-centre=c42 kept in estm/overlay.yaml, list vms shows them with overlay {by, at}, the domain XML unchanged |
+| `collect node` | cli | `show-row` | exit | estm show vm/container — web01 by its URI with labels, disks, coverage (owner missing) and actions |
 | `collect node` | cli | `sudoers-helper` | exit | estm collect node + list security — sudoers not readable, read through the node's helper (sudo -n <helper>, no arguments): NOPASSWD ALL flagged, via said, visudo verdict kept |
 | `collect node` | unit | `aoex-estm` `the_former_forms_run_with_a_warning_until_their_release` | test | the former forms run with a warning until their release |
 | `collect node` | unit | `estm-lib` `what_is_free_is_read_per_node_over_vms_and_containers` | test | what is free is read per node over vms and containers |
@@ -63,6 +64,7 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `collect node` | integration | `coverage` | exit | estm list coverage — prot policy daily with source web01's URI makes it backed up, lab-anna missing backup with fix `aoex vvft backup vm` |
 | `collect node` | integration | `estate-store` | exit | estm collect node on n1 and n2 into one estate store, list vms from either shows both |
 | `collect node` | integration | `set-overlay` | exit | estm set owner/label — web01's owner anna and label cost-centre=c42 kept in estm/overlay.yaml, list vms shows them with overlay {by, at}, the domain XML unchanged |
+| `collect node` | integration | `show-row` | exit | estm show vm/container — web01 by its URI with labels, disks, coverage (owner missing) and actions |
 | `delete policy` | — | — | — | excluded by the test plan |
 | `get policy` | — | — | — | excluded by the test plan |
 | `import findings` | cli | `actions-needs` | exit | estm list vms/containers — only estm installed: the tables are there, each row {family, needs: true, hint: aoex install --family <fam>} |
@@ -83,9 +85,11 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `list containers` | cli | `actions-needs` | asserted | estm list vms/containers — only estm installed: the tables are there, each row {family, needs: true, hint: aoex install --family <fam>} |
 | `list containers` | cli | `check-classes` | asserted | estm check classes — two service VMs on ao02 alone and a lab VM without an owner are findings (exit 1, ESTM1011W per warning) |
 | `list containers` | cli | `collect-node` | asserted | estm collect node + list vms/containers/platforms — the node's libvirt and Podman (rootful through the read-only sudo rule) read by stand-ins, only reads called |
+| `list containers` | cli | `show-row` | asserted | estm show vm/container — web01 by its URI with labels, disks, coverage (owner missing) and actions |
 | `list containers` | unit | `estm-lib` `a_read_only_row_offers_reads_only` | test | a read only row offers reads only |
 | `list containers` | unit | `estm-lib` `a_class_is_the_rows_then_the_platforms_then_lab_then_recognised` | test | a class is the rows then the platforms then lab then recognised |
 | `list containers` | unit | `estm-lib` `the_old_names_of_vvft_and_vcft_are_read_one_release_where_estm_says_nothing` | test | the old names of vvft and vcft are read one release where estm says nothing |
+| `list containers` | integration | `show-row` | asserted | estm show vm/container — web01 by its URI with labels, disks, coverage (owner missing) and actions |
 | `list coverage` | cli | `coverage` | asserted | estm list coverage — prot policy daily with source web01's URI makes it backed up, lab-anna missing backup with fix `aoex vvft backup vm` |
 | `list coverage` | unit | `estm-lib` `each_aspect_is_covered_missing_or_unknown_with_its_fix` | test | each aspect is covered missing or unknown with its fix |
 | `list coverage` | unit | `estm-lib` `a_name_counts_only_as_a_whole_word_and_a_family_not_installed_is_unknown` | test | a name counts only as a whole word and a family not installed is unknown |
@@ -141,10 +145,19 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `set owner` | unit | `estm-lib` `the_overlay_is_written_whole_and_read_back` | test | the overlay is written whole and read back |
 | `set owner` | integration | `set-overlay` | asserted | estm set owner/label — web01's owner anna and label cost-centre=c42 kept in estm/overlay.yaml, list vms shows them with overlay {by, at}, the domain XML unchanged |
 | `set policy` | — | — | — | excluded by the test plan |
+| `show container` | cli | `show-row` | asserted | estm show vm/container — web01 by its URI with labels, disks, coverage (owner missing) and actions |
+| `show container` | integration | `show-row` | asserted | estm show vm/container — web01 by its URI with labels, disks, coverage (owner missing) and actions |
+| `show vm` | cli | `show-row` | asserted | estm show vm/container — web01 by its URI with labels, disks, coverage (owner missing) and actions |
+| `show vm` | integration | `show-row` | asserted | estm show vm/container — web01 by its URI with labels, disks, coverage (owner missing) and actions |
 
 ## 3. Not tested yet
 
-Every command has every required kind.
+A required kind without a test, and the rule that requires it.
+
+| command | missing | required because |
+|---|---|---|
+| `show container` | unit | a spec command of a family with Rust crates |
+| `show vm` | unit | a spec command of a family with Rust crates |
 
 ## 4. Called, the result not checked
 

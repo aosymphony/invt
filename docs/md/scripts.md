@@ -18,7 +18,7 @@ aoex sdlc run example --family estm --name estate-tables
 
 ## The shell forms of the cards
 
-- `scripts/wf/atomic/<command>.sh` — one standalone shell form per card of `specs/run/wf/atomic/` (15 of them), and `scripts/wf/base/collect.sh` for the card `specs/run/wf/base/collect.yaml`: the compiled command as plain shell, for a host without the workflow engine.
+- `scripts/wf/atomic/<command>.sh` — one standalone shell form per card of `specs/run/wf/atomic/` (17 of them), and `scripts/wf/base/collect.sh` for the card `specs/run/wf/base/collect.yaml`: the compiled command as plain shell, for a host without the workflow engine.
 - How the shell forms are made and run: [the shell forms of the cards](../../../ao/docs/md/scripts.md#the-shell-forms-of-the-cards-in-every-family).
 
 | Script | Card |
@@ -39,6 +39,8 @@ aoex sdlc run example --family estm --name estate-tables
 | `set.label.sh` | `set label` |
 | `set.owner.sh` | `set owner` |
 | `set.policy.sh` | `set policy` |
+| `show.container.sh` | `show container` |
+| `show.vm.sh` | `show vm` |
 
 ## The node's read helper
 

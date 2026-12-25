@@ -754,6 +754,8 @@ commands:
             - collect node
             - import findings
             - import registry
+            - show vm
+            - show container
             - set owner
             - set label
           name:
@@ -897,3 +899,85 @@ commands:
             - output
           set policy:
             about: Set a parameter policy as its next version
+          show container:
+            about: |-
+              One container with every field: engine, node, image, state,
+              ports, pod, labels, class, owner, overlay, coverage, actions
+            parameters:
+            - row
+            - output
+          show vm:
+            about: |-
+              One VM with every field: platform, node, state, CPUs, memory,
+              disks, addresses, labels, class, owner, overlay, coverage,
+              actions
+            parameters:
+            - row
+            - output
+  show:
+    about: |-
+      Show: vm, container — one row of the inventory with every
+      field, its class, owner, overlay, coverage and actions
+    compiled: true
+    commands:
+      container:
+        about: |-
+          One container with every field: engine, node, image, state,
+          ports, pod, labels, class, owner, overlay, coverage, actions
+        about_long: |-
+          One container with every field: engine, node, image, state,
+          ports, pod, labels, class, owner, overlay, coverage, actions.
+
+          The row as `list containers --output json` has it, and its
+          coverage (`list coverage`): named by its URI, or by its name
+          when that is one container only. Read only. Exit 0; 3 the row or
+          the store does not hold.
+        parameters:
+          row:
+            help: |-
+              The container: its URI, or its name when that is one
+              container only
+            type: string
+            value: ROW
+            required: true
+          output:
+            help: |-
+              The form of the answer: text or json (json: jSON instead
+              of lines)
+            type: enum
+            value: OUTPUT
+            default: text
+            possible_values:
+            - text
+            - json
+      vm:
+        about: |-
+          One VM with every field: platform, node, state, CPUs, memory,
+          disks, addresses, labels, class, owner, overlay, coverage,
+          actions
+        about_long: |-
+          One VM with every field: platform, node, state, CPUs, memory,
+          disks, addresses, labels, class, owner, overlay, coverage,
+          actions.
+
+          The row as `list vms --output json` has it, and its coverage
+          (`list coverage`): named by its URI, or by its name when that is
+          one VM only. Read only. Exit 0; 3 the row or the store does not
+          hold.
+        parameters:
+          row:
+            help: |-
+              The VM: its URI, or its name when that is one VM only
+            type: string
+            value: ROW
+            required: true
+          output:
+            help: |-
+              The form of the answer: text or json (json: jSON instead
+              of lines)
+            type: enum
+            value: OUTPUT
+            default: text
+            possible_values:
+            - text
+            - json
