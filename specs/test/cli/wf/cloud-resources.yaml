@@ -24,7 +24,7 @@ sandbox:
     AO_DATA: $CASE_TMP/data
     AO_NODE: n1
     AO_ESTM_ESTATE_STORE: none
-    AO_ESTM_EVENTS: 'false'
+    AO_ESTM_EVENTS_ENABLED: 'false'
 tier: single-fake
 audience: quick
 tasks:

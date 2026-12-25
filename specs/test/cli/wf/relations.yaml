@@ -26,7 +26,7 @@ sandbox:
     AO_ESTM_ESTATE_STORE: $CASE_TMP/estate-store
     ESTM_FIX: $CASE_TMP/estate
     AO_ESTM_SUDOERS: $CASE_TMP/estate/sudoers
-    AO_ESTM_EVENTS: 'false'
+    AO_ESTM_EVENTS_ENABLED: 'false'
 tier: single-fake
 audience: quick
 tasks:
