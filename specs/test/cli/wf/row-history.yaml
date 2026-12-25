@@ -1,0 +1,50 @@
+# AO workflow — scenario: row-history
+#
+# WHAT CHANGED, WHEN, FROM WHICH SOURCE: each collection is compared with the
+# one it replaces and its differences kept (`estm/history/collect-<node>/`);
+# a VM stopped and one gone between two collections are a `changed` (state
+# running → shut off) and a `vanished`; `show history` gives one row's
+# timeline, a vanished row's too; an import replaced the same way.
+name: row-history
+description: |-
+  Scenario: estm list changes|show history — the first collection records every row as appeared (ESTM1026I); web01 stopped and lab-anna removed in the stand-in, the second collection records changed state running → shut off and vanished; list changes --kind vm --since 1h lists them; show history --row lab-anna shows appeared then vanished; a second collection without change writes no record; --since 'last week' refused (ESTM1028E, exit 3).
+runner: shell
+variables:
+  WORK: ''      # the scratch for the captures. Required.
+  FIXTURES: ''  # the committed fixtures (standins/, estate/). Required.
+sandbox:
+  env:
+    WORK: $CASE_TMP/work
+    AO_HOME: $CASE_TMP/appl
+    AO_DATA: $CASE_TMP/data
+    AO_NODE: n1
+    AO_ESTM_ESTATE_STORE: $CASE_TMP/estate-store
+    ESTM_FIX: $CASE_TMP/estate
+    AO_ESTM_SUDOERS: $CASE_TMP/estate/sudoers
+tier: single-fake
+audience: quick
+kinds: [cli, integration]
+tasks:
+- name: two-collections
+  command: >-
+    set -e; mkdir -p "${WORK}" "$ESTM_FIX" "$AO_ESTM_ESTATE_STORE"; cp -r "${FIXTURES}/estate/." "$ESTM_FIX/"; export PATH="${FIXTURES}/standins:$PATH";
+    aoex estm collect node 2> "${WORK}/c1"; grep -q '^ESTM1026I .* change(s) of collect:n1 kept in the history' "${WORK}/c1";
+    printf 'shut off\n' > "$ESTM_FIX/libvirt/web01.state"; rm "$ESTM_FIX/libvirt/lab-anna.xml" "$ESTM_FIX/libvirt/lab-anna.state";
+    sleep 1; aoex estm collect node 2> /dev/null;
+    aoex estm list changes --since 1h --kind vm --output json > "${WORK}/ch.json" 2> /dev/null;
+    python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); c=[(x["change"], x["name"]) for x in d["changes"]];
+    assert ("changed", "web01") in c and ("vanished", "lab-anna") in c and ("appeared", "web01") in c, c;
+    w=[x for x in d["changes"] if x["change"] == "changed" and x["name"] == "web01"][0];
+    assert (w["fields"]["state"]["from"], w["fields"]["state"]["to"], w["source"]) == ("running", "shut off", "collect:n1"), w' "${WORK}/ch.json"
+- name: one-row
+  depends_on: [two-collections]
+  command: >-
+    set -e; export PATH="${FIXTURES}/standins:$PATH";
+    aoex estm show history --row lab-anna --output json > "${WORK}/h.json" 2> /dev/null;
+    python3 -c 'import json,sys; assert [x["change"] for x in json.load(open(sys.argv[1]))["changes"]] == ["appeared", "vanished"]' "${WORK}/h.json";
+    aoex estm show history --row libvirt+node://n1/system/web01 > "${WORK}/h.txt" 2> /dev/null; grep -q 'changed .*state running → shut off' "${WORK}/h.txt";
+    n=$(ls "$AO_ESTM_ESTATE_STORE/estm/history/collect-n1" | wc -l); sleep 1; aoex estm collect node 2> /dev/null; test "$(ls "$AO_ESTM_ESTATE_STORE/estm/history/collect-n1" | wc -l)" -eq "$n";
+    rc=0; aoex estm list changes --since 'last week' 2> "${WORK}/e" || rc=$?; test "$rc" -eq 3; grep -q '^ESTM1028E last week' "${WORK}/e"
+edges:
+- from: two-collections
+  to: one-row

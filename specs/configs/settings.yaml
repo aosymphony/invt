@@ -28,6 +28,24 @@ settings:
       - { value: "", gives: "the estate's store, else this node alone" }
       - { value: /dat/ao/cephfs/estate, gives: "that directory" }
     applies: [next-command]
+  - key: estm.history.keep
+    group: storage
+    scope: estate
+    store: env-file
+    file: config/estm/estm.env
+    env: AO_ESTM_HISTORY_KEEP
+    label: keep the history
+    type: string
+    default: 90d
+    help: >-
+      How long the history of the rows is kept (`estm/history/<source>/`,
+      `aoex estm show history`, `list changes`): a duration — 30d, 90d, 1y
+      as 365d. A source's records older than this are deleted when it
+      writes its next one. A value that does not hold counts as 90d.
+    examples:
+      - { value: 90d, gives: "three months of changes" }
+      - { value: 365d, gives: "a year" }
+    applies: [next-command]
   - key: estm.collect.libvirt
     group: connections
     scope: estate

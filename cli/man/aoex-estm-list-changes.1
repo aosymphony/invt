@@ -1,0 +1,42 @@
+.ie \n(.g .ds Aq \(aq
+.el .ds Aq '
+.TH aoex-estm-list-changes 1  "aoex-estm-list-changes " 
+.SH NAME
+aoex\-estm\-list\-changes \- What changed in the estate since a time: rows appeared, vanished or changed (state, node, class labels, CPUs, memory, image, ports, the nodes\*(Aq security), from which source
+.SH SYNOPSIS
+\fBaoex\-estm\-list\-changes\fR [\fB\-\-since\fR] [\fB\-\-node\fR] [\fB\-\-kind\fR] [\fB\-\-output\fR] [\fB\-h\fR|\fB\-\-help\fR] 
+.SH DESCRIPTION
+What changed in the estate since a time: rows appeared, vanished or changed (state, node, class labels, CPUs, memory, image, ports, the nodes\*(Aq security), from which source.
+.PP
+The records every collection and import keeps of its differences (`estm/history/<source>/`, estm.history.keep). `\-\-since` (default 24h): a time or a duration back. Read only. Exit 0; 3 the store or a value does not hold.
+.SH OPTIONS
+.TP
+\fB\-\-since\fR \fI<SINCE>\fR [default: 24h]
+Since when: a time (2026\-12\-23T10:00:00Z, 2026\-12\-23) or a duration back (90m, 2h, 7d)
+.TP
+\fB\-\-node\fR \fI<NODE>\fR [default: ]
+Only the rows of this node; empty = every node
+.TP
+\fB\-\-kind\fR \fI<KIND>\fR [default: ]
+Only this kind of row: vm, container, platform, node; empty = every kind
+.TP
+\fB\-\-output\fR \fI<OUTPUT>\fR [default: text]
+The form of the answer: text or json (json: jSON instead of the table)
+.br
+
+.br
+\fIPossible values:\fR
+.RS 14
+.IP \(bu 2
+text
+.IP \(bu 2
+json
+.RE
+.TP
+\fB\-h\fR, \fB\-\-help\fR
+Print help (see a summary with \*(Aq\-h\*(Aq)
+.SH EXTRA
+Examples:
+  aoex estm list changes
+  aoex estm list changes \-\-since 7d \-\-kind vm
+  aoex estm list changes \-\-since 2026\-12\-23 \-\-node ao02 \-\-output json

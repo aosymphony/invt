@@ -13,10 +13,10 @@ The gate `check-command-tests` reads the same model; the rules are in [`command-
 
 | suite | where | tests |
 |---|---|---|
-| CLI scenarios | `specs/test/cli/scenarios.tab` | 14 cases in 14 scenario files |
+| CLI scenarios | `specs/test/cli/scenarios.tab` | 15 cases in 15 scenario files |
 | CLI scenarios, tier single | `specs/test/cli/scenarios.tab` | 5 |
-| CLI scenarios, tier single-fake | `specs/test/cli/scenarios.tab` | 9 |
-| unit tests | `#[test]` in the crates' `src/` | 74 |
+| CLI scenarios, tier single-fake | `specs/test/cli/scenarios.tab` | 10 |
+| unit tests | `#[test]` in the crates' `src/` | 77 |
 | integration tests | `#[test]` in the crates' `tests/` | 0 |
 
 ### Rust tests per crate
@@ -24,11 +24,11 @@ The gate `check-command-tests` reads the same model; the rules are in [`command-
 | crate | unit | integration | ignored |
 |---|---|---|---|
 | `aoex-estm` | 8 | 0 | 0 |
-| `estm-lib` | 66 | 0 | 0 |
+| `estm-lib` | 69 | 0 | 0 |
 
 ## 2. The commands and their tests
 
-19 commands; 14 have every test kind their class requires.
+21 commands; 16 have every test kind their class requires.
 One row per command and test: the kind, the test, what it proves.
 A scenario with cases names them; `exit` in the check column means only the exit code is checked, `asserted` that the outcome is.
 `<family>:<scenario>` is a scenario of another family that calls the command.
@@ -49,6 +49,7 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `collect node` | cli | `collected-age` | exit | estm list vms/security — each node's collection age against estm.collect.interval (default 5m): a collection 20 minutes old is stale after 15 (rows stale, ESTM1015W), fresh with the interval 10m |
 | `collect node` | cli | `coverage` | exit | estm list coverage — prot policy daily with source web01's URI makes it backed up, lab-anna missing backup with fix `aoex vvft backup vm` |
 | `collect node` | cli | `estate-store` | exit | estm collect node on n1 and n2 into one estate store, list vms from either shows both |
+| `collect node` | cli | `row-history` | asserted | estm list changes/show history — the first collection records every row as appeared (ESTM1026I) |
 | `collect node` | cli | `search-and-capacity` | exit | estm list workloads/capacity — a VM and a container found by the words of one text, no row for words nothing has |
 | `collect node` | cli | `security-table` | exit | estm list security — sudo NOPASSWD ALL flagged, ports against the public zone (open and listening, behind the firewall, opened with nothing listening) |
 | `collect node` | cli | `set-overlay` | exit | estm set owner/label — web01's owner anna and label cost-centre=c42 kept in estm/overlay.yaml, list vms shows them with overlay {by, at}, the domain XML unchanged |
@@ -63,6 +64,7 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `collect node` | unit | 9 more in `estm-lib` | test | |
 | `collect node` | integration | `coverage` | exit | estm list coverage — prot policy daily with source web01's URI makes it backed up, lab-anna missing backup with fix `aoex vvft backup vm` |
 | `collect node` | integration | `estate-store` | exit | estm collect node on n1 and n2 into one estate store, list vms from either shows both |
+| `collect node` | integration | `row-history` | asserted | estm list changes/show history — the first collection records every row as appeared (ESTM1026I) |
 | `collect node` | integration | `set-overlay` | exit | estm set owner/label — web01's owner anna and label cost-centre=c42 kept in estm/overlay.yaml, list vms shows them with overlay {by, at}, the domain XML unchanged |
 | `collect node` | integration | `show-row` | exit | estm show vm/container — web01 by its URI with labels, disks, coverage (owner missing) and actions |
 | `delete policy` | — | — | — | excluded by the test plan |
@@ -87,6 +89,11 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `list capacity` | cli | `search-and-capacity` | asserted | estm list workloads/capacity — a VM and a container found by the words of one text, no row for words nothing has |
 | `list capacity` | unit | `estm-lib` `what_is_free_is_read_per_node_over_vms_and_containers` | test | what is free is read per node over vms and containers |
 | `list capacity` | unit | `estm-lib` `the_hosts_beyond_the_own_nodes_say_what_their_vms_are_not_given` | test | the hosts beyond the own nodes say what their vms are not given |
+| `list changes` | cli | `row-history` | asserted | estm list changes/show history — the first collection records every row as appeared (ESTM1026I) |
+| `list changes` | unit | `estm-lib` `a_collection_against_the_one_it_replaces_says_what_appeared_vanished_and_changed` | test | a collection against the one it replaces says what appeared vanished and changed |
+| `list changes` | unit | `estm-lib` `records_are_kept_per_source_read_since_and_pruned_after_keep` | test | records are kept per source read since and pruned after keep |
+| `list changes` | unit | `estm-lib` `since_is_a_time_a_date_or_a_duration_back` | test | since is a time a date or a duration back |
+| `list changes` | integration | `row-history` | asserted | estm list changes/show history — the first collection records every row as appeared (ESTM1026I) |
 | `list containers` | cli | `actions-needs` | asserted | estm list vms/containers — only estm installed: the tables are there, each row {family, needs: true, hint: aoex install --family <fam>} |
 | `list containers` | cli | `check-classes` | asserted | estm check classes — two service VMs on ao02 alone and a lab VM without an owner are findings (exit 1, ESTM1011W per warning) |
 | `list containers` | cli | `collect-node` | asserted | estm collect node + list vms/containers/platforms — the node's libvirt and Podman (rootful through the read-only sudo rule) read by stand-ins, only reads called |
@@ -156,6 +163,10 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `set policy` | — | — | — | excluded by the test plan |
 | `show container` | cli | `show-row` | asserted | estm show vm/container — web01 by its URI with labels, disks, coverage (owner missing) and actions |
 | `show container` | integration | `show-row` | asserted | estm show vm/container — web01 by its URI with labels, disks, coverage (owner missing) and actions |
+| `show history` | cli | `row-history` | asserted | estm list changes/show history — the first collection records every row as appeared (ESTM1026I) |
+| `show history` | unit | `estm-lib` `a_collection_against_the_one_it_replaces_says_what_appeared_vanished_and_changed` | test | a collection against the one it replaces says what appeared vanished and changed |
+| `show history` | unit | `estm-lib` `records_are_kept_per_source_read_since_and_pruned_after_keep` | test | records are kept per source read since and pruned after keep |
+| `show history` | integration | `row-history` | asserted | estm list changes/show history — the first collection records every row as appeared (ESTM1026I) |
 | `show vm` | cli | `show-row` | asserted | estm show vm/container — web01 by its URI with labels, disks, coverage (owner missing) and actions |
 | `show vm` | integration | `show-row` | asserted | estm show vm/container — web01 by its URI with labels, disks, coverage (owner missing) and actions |
 

@@ -263,6 +263,29 @@ enum ListCmd {
         #[arg(long = "output", value_name = "OUTPUT", default_value = "text", action = clap::ArgAction::Set, value_parser = crate::output_json())]
         json: bool,
     },
+    /// What changed in the estate since a time: rows appeared, vanished or changed (state, node, class labels, CPUs, memory, image, ports, the nodes' security), from which source.
+    ///
+    /// The records every collection and import keeps of its differences
+    /// (`estm/history/<source>/`, estm.history.keep). `--since` (default
+    /// 24h): a time or a duration back. Read only. Exit 0; 3 the store or
+    /// a value does not hold.
+    #[command(
+        after_long_help = "Examples:\n  aoex estm list changes\n  aoex estm list changes --since 7d --kind vm\n  aoex estm list changes --since 2026-12-23 --node ao02 --output json"
+    )]
+    Changes {
+        /// Since when: a time (2026-12-23T10:00:00Z, 2026-12-23) or a duration back (90m, 2h, 7d).
+        #[arg(long, value_name = "SINCE", default_value = "24h")]
+        since: String,
+        /// Only the rows of this node; empty = every node.
+        #[arg(long, value_name = "NODE", default_value = "")]
+        node: String,
+        /// Only this kind of row: vm, container, platform, node; empty = every kind.
+        #[arg(long, value_name = "KIND", default_value = "")]
+        kind: String,
+        /// The form of the answer: text or json (json: jSON instead of the table).
+        #[arg(long = "output", value_name = "OUTPUT", default_value = "text", action = clap::ArgAction::Set, value_parser = crate::output_json())]
+        json: bool,
+    },
     /// The security state of every node, VM and container: certificates, secrets not in safe, sudo, ports against the firewall zone, four eyes, break-glass.
     ///
     /// Read only — no fixes; each row offers the commands of the installed
@@ -413,6 +436,27 @@ enum ImportCmd {
 
 #[derive(Subcommand)]
 enum ShowCmd {
+    /// The history of one row: every change the collections and imports recorded — appeared, vanished, the fields that changed — when, from which source.
+    ///
+    /// Every collection and import is compared with the one it replaces;
+    /// the differences are kept in `estm/history/<source>/` for
+    /// estm.history.keep (90d). The row is named by its URI or its name (a
+    /// row that has vanished too). `--since`: a time or a duration back
+    /// (`7d`). Read only. Exit 0; 3 the store or a value does not hold.
+    #[command(
+        after_long_help = "Examples:\n  aoex estm show history --row web01\n  aoex estm show history --row libvirt+node://ao01/system/web01 --since 7d --output json"
+    )]
+    History {
+        /// The row: its URI or its name.
+        #[arg(long, value_name = "ROW", required = true)]
+        row: String,
+        /// Only the changes after this: a time (2026-12-23T10:00:00Z, 2026-12-23) or a duration back (90m, 2h, 7d); empty = all kept.
+        #[arg(long, value_name = "SINCE", default_value = "")]
+        since: String,
+        /// The form of the answer: text or json (json: jSON instead of the table).
+        #[arg(long = "output", value_name = "OUTPUT", default_value = "text", action = clap::ArgAction::Set, value_parser = crate::output_json())]
+        json: bool,
+    },
     /// One VM with every field: platform, node, state, CPUs, memory, disks, addresses, labels, class, owner, overlay, coverage, actions.
     ///
     /// The row as `list vms --output json` has it, and its coverage (`list
@@ -958,9 +1002,11 @@ fn run(cli: Cli) -> Result<ExitCode, Fail> {
                     ],
                 );
             } else {
+                let before = store.read_part(&file);
                 store
                     .write(&file, &part)
                     .map_err(|e| Fail(3, msg(1001, &[("reason", &e)])))?;
+                keep_history(&store, &settings, before.as_ref(), &part);
                 say(
                     1005,
                     &[
@@ -1072,9 +1118,11 @@ fn run(cli: Cli) -> Result<ExitCode, Fail> {
                     ],
                 );
             } else {
+                let before = store.read_part(&out);
                 store
                     .write(&out, &part)
                     .map_err(|e| Fail(3, msg(1001, &[("reason", &e)])))?;
+                keep_history(&store, &settings, before.as_ref(), &part);
                 say(
                     1009,
                     &[
@@ -1171,6 +1219,27 @@ fn run(cli: Cli) -> Result<ExitCode, Fail> {
     }
 }
 
+/// THE HISTORY of a write: its differences against the part it replaced,
+/// kept as one record (none without changes); old records pruned. A record
+/// that cannot be written is said, never a failure of the write itself.
+fn keep_history(store: &Store, settings: &Settings, before: Option<&Part>, part: &Part) -> Vec<estm_lib::history::Change> {
+    let changes = estm_lib::history::diff(before, part);
+    let rec = estm_lib::history::Record {
+        source: part.source.clone(),
+        at: part.at.clone(),
+        by: part.by.clone(),
+        before: before.map(|b| b.at.clone()).unwrap_or_default(),
+        changes: changes.clone(),
+    };
+    let keep = settings.duration_secs("estm.history.keep", 90 * 86_400);
+    match store.record_history(&rec, keep) {
+        Ok((Some(f), _)) => say(1026, &[("count", &changes.len().to_string()), ("source", &part.source), ("file", &f.display().to_string())]),
+        Ok((None, _)) => {}
+        Err(e) => say(1027, &[("source", &part.source), ("reason", &e)]),
+    }
+    changes
+}
+
 /// One row of a kind by its URI or its unique name.
 fn one_row(rows: Vec<Value>, row: &str, kind: &str) -> Result<Value, Fail> {
     let row = row.trim();
@@ -1187,10 +1256,14 @@ fn one_row(rows: Vec<Value>, row: &str, kind: &str) -> Result<Value, Fail> {
 
 /// `show vm`, `show container`: one row with every field and its coverage.
 fn show(cmd: ShowCmd) -> Result<ExitCode, Fail> {
+    if let ShowCmd::History { row, since, json: j } = cmd {
+        return show_history(&row, &since, j);
+    }
     let c = ctx(true)?;
     let (mut r, j) = match cmd {
         ShowCmd::Vm { row, json } => (one_row(vm_rows(&c), &row, "VM")?, json),
         ShowCmd::Container { row, json } => (one_row(container_rows(&c), &row, "container")?, json),
+        ShowCmd::History { .. } => unreachable!("answered above"),
     };
     let src = estm_lib::coverage::Sources::read(&c.roots, &c.installed);
     r["coverage"] = estm_lib::coverage::row(&r, &src);
@@ -1222,6 +1295,59 @@ fn show(cmd: ShowCmd) -> Result<ExitCode, Fail> {
     lines.push(vec!["ACTIONS".into(), actions_text(r["actions"].as_array().map(Vec::as_slice).unwrap_or(&[]))]);
     let text = table::table(&["FIELD", "VALUE"], &lines);
     print(j, &with(r, c.freshness()), &text);
+    Ok(ExitCode::SUCCESS)
+}
+
+/// The history's records since a time (`--since` empty: all kept).
+fn history_since(since: &str) -> Result<(Vec<estm_lib::history::Record>, String), Fail> {
+    let roots = roots();
+    let settings = load_settings(&roots.home);
+    let store = Store::resolve(&roots, &settings).map_err(|e| Fail(3, msg(1001, &[("reason", &e)])))?;
+    let t = if since.trim().is_empty() {
+        None
+    } else {
+        Some(estm_lib::history::parse_since_now(since).map_err(|e| Fail(3, msg(1028, &[("value", since), ("reason", &e)])))?)
+    };
+    let (recs, unread) = store.history(t);
+    if !unread.is_empty() {
+        say(1002, &[("count", &unread.len().to_string()), ("files", &unread.join("; "))]);
+    }
+    Ok((recs, t.map(|t| t.format("%Y-%m-%dT%H:%M:%SZ").to_string()).unwrap_or_default()))
+}
+
+fn changes_table(rows: &[Value], with_row: bool) -> String {
+    let mut head = vec!["AT", "SOURCE", "CHANGE", "KIND"];
+    if with_row {
+        head.extend(["NAME", "NODE"]);
+    }
+    head.push("FIELDS");
+    table::table(
+        &head,
+        &rows
+            .iter()
+            .map(|r| {
+                let mut v = vec![cell(r, "at"), cell(r, "source"), cell(r, "change"), cell(r, "kind")];
+                if with_row {
+                    v.extend([cell(r, "name"), cell(r, "node")]);
+                }
+                v.push(estm_lib::history::fields_text(r));
+                v
+            })
+            .collect::<Vec<_>>(),
+    )
+}
+
+/// `show history --row R`: the row's changes, oldest first.
+fn show_history(row: &str, since: &str, j: bool) -> Result<ExitCode, Fail> {
+    let (recs, from) = history_since(since)?;
+    let row = row.trim();
+    let mut rows = estm_lib::history::change_rows(&recs);
+    rows.retain(|r| r["row"] == row || r["name"] == row);
+    let uris: std::collections::BTreeSet<String> = rows.iter().map(|r| cell(r, "row")).collect();
+    if uris.len() > 1 {
+        say(1029, &[("row", row), ("uris", &uris.into_iter().collect::<Vec<_>>().join(", "))]);
+    }
+    print(j, &json!({ "row": row, "since": from, "changes": rows }), &changes_table(&rows, false));
     Ok(ExitCode::SUCCESS)
 }
 
@@ -1543,6 +1669,21 @@ fn list(cmd: ListCmd) -> Result<ExitCode, Fail> {
             );
             Ok(ExitCode::SUCCESS)
         }
+        ListCmd::Changes { since, node, kind, json: j } => {
+            if !kind.is_empty() && !["vm", "container", "platform", "node"].contains(&kind.as_str()) {
+                return Err(Fail(3, msg(1028, &[("value", &kind), ("reason", "--kind is vm, container, platform or node")])));
+            }
+            let (recs, from) = history_since(&since)?;
+            let mut rows = estm_lib::history::change_rows(&recs);
+            rows.retain(|r| (node.is_empty() || cell(r, "node") == node) && (kind.is_empty() || cell(r, "kind") == kind));
+            let count = |c: &str| rows.iter().filter(|r| r["change"] == c).count();
+            print(
+                j,
+                &json!({ "since": from, "changes": rows, "appeared": count("appeared"), "vanished": count("vanished"), "changed": count("changed") }),
+                &changes_table(&rows, true),
+            );
+            Ok(ExitCode::SUCCESS)
+        }
         ListCmd::Coverage { kind, node, missing, json: j } => {
             if !missing.is_empty() && !estm_lib::coverage::ASPECTS.contains(&missing.as_str()) {
                 return Err(Fail(3, msg(1025, &[("value", &missing)])));
@@ -1744,7 +1885,7 @@ mod tests {
     fn the_catalog_has_every_message_the_command_emits() {
         for n in [
             1001, 1002, 1003, 1004, 1005, 1006, 1007, 1008, 1009, 1010, 1011, 1012, 1013, 1014,
-            1015, 1016, 1017, 1018, 1019, 1020, 1021, 1022, 1023, 1024, 1025, 8120, 8121, 8122,
+            1015, 1016, 1017, 1018, 1019, 1020, 1021, 1022, 1023, 1024, 1025, 1026, 1027, 1028, 1029, 8120, 8121, 8122,
         ] {
             assert!(!msg(n, &[]).contains("(no text)"), "ESTM{n}");
         }
