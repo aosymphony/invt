@@ -200,8 +200,12 @@ aoex estm collect node [--dry-run true] [--output json]
 ## import findings
 
 ```sh
-aoex estm import findings --file FILE [--format auto|estm|disc|vvft|vcft] [--name NAME] [--dry-run] [--json]
+aoex estm import findings --file FILE [--format auto|estm|disc|vvft|vcft|csv|netbox] [--columns field=Header,…] [--name NAME] [--dry-run] [--json]
 ```
+
+- `csv`: a header and one VM or container per line; `--columns` maps estm's fields (kind, name, uri, platform, node, state, image, uuid, cpus, memory_mib, addresses, owner, class, service, lab) to other headers; every other column is a label of its header's name; a `.csv` file is csv under `auto`.
+- `netbox`: NetBox's virtual machines — its REST answer (`/api/virtualization/virtual-machines/`, `auto` knows it) or its CSV export (by its headers Name, Status, Cluster, vCPUs, Memory (MB), Tenant, Primary IPv4); its clusters are platforms `netbox://<import>/<cluster>`, not connected; the tenant is the owner, a tag `key=value` a label, a custom field `cf-<name>`. Read only: estm never writes to NetBox.
+- A CSV without a name column, a number that is none, a kind other than vm or container, or a `--columns` field or header that is not there: ESTM1008E, exit 3.
 
 - `--file` (must): a JSON or YAML document; the formats: [`inventory.md`](inventory.md#the-imports).
 - Written whole to `estm/imports/<name>.yaml`; a second import of the same name replaces the first.

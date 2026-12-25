@@ -82,6 +82,8 @@ topic: inventory
 | `disc` | disc's asset records (`assets`, `relationships`) or a list of assets | a hypervisor, cluster, engine, or a host something is `hosted_on` → a platform; a virtual machine or cloud instance → a VM; a container or pod → a container |
 | `vvft` | `aoex vvft list vms --output json`, `list platforms --output json`, `list hosts --output json` | its VMs (with their address), its platforms, and its platforms' hosts — the hosts beyond the own nodes `list capacity` shows |
 | `vcft` | `aoex vcft list containers --output json`, `list platforms --output json` | its containers and engines |
+| `csv` | a header and one VM or container per line (`--columns field=Header,…`) | each line a VM (kind `vm`, the default) or a container; its platform a name (`csv://<import>/<name>`) or a URI; every other column a label |
+| `netbox` | NetBox's virtual machines: its REST answer or its CSV export | each a VM of its cluster `netbox://<import>/<cluster>`; tenant → owner, role and site → labels, tags `key=value` → labels, custom fields → `cf-<name>` |
 
 - `auto` names the format from the document.
 - An imported platform is not connected until a node's collector, vvft or vcft reaches it.

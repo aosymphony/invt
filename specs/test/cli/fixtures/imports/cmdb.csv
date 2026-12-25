@@ -1,0 +1,4 @@
+Host Name,Type,Cluster,CPU,RAM,Owner,Cost Centre,IP
+erp01,vm,prod-a,8,16384,finance,c42,10.20.0.5
+"erp02, standby",vm,prod-a,8,16384,finance,c42,10.20.0.6
+mq,container,,,,,,

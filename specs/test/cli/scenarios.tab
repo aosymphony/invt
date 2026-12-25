@@ -14,6 +14,7 @@ coverage             single-fake  wf/coverage.yaml
 estate-store         single-fake  wf/estate-store.yaml
 import-findings      single       wf/import-findings.yaml
 import-registry      single       wf/import-registry.yaml
+import-tabular       single       wf/import-tabular.yaml
 search-and-capacity  single-fake  wf/search-and-capacity.yaml
 security-table       single-fake  wf/security-table.yaml
 set-overlay          single-fake  wf/set-overlay.yaml

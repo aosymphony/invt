@@ -13,10 +13,10 @@ The gate `check-command-tests` reads the same model; the rules are in [`command-
 
 | suite | where | tests |
 |---|---|---|
-| CLI scenarios | `specs/test/cli/scenarios.tab` | 13 cases in 13 scenario files |
-| CLI scenarios, tier single | `specs/test/cli/scenarios.tab` | 4 |
+| CLI scenarios | `specs/test/cli/scenarios.tab` | 14 cases in 14 scenario files |
+| CLI scenarios, tier single | `specs/test/cli/scenarios.tab` | 5 |
 | CLI scenarios, tier single-fake | `specs/test/cli/scenarios.tab` | 9 |
-| unit tests | `#[test]` in the crates' `src/` | 70 |
+| unit tests | `#[test]` in the crates' `src/` | 74 |
 | integration tests | `#[test]` in the crates' `tests/` | 0 |
 
 ### Rust tests per crate
@@ -24,7 +24,7 @@ The gate `check-command-tests` reads the same model; the rules are in [`command-
 | crate | unit | integration | ignored |
 |---|---|---|---|
 | `aoex-estm` | 8 | 0 | 0 |
-| `estm-lib` | 62 | 0 | 0 |
+| `estm-lib` | 66 | 0 | 0 |
 
 ## 2. The commands and their tests
 
@@ -70,11 +70,16 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `import findings` | cli | `actions-needs` | exit | estm list vms/containers — only estm installed: the tables are there, each row {family, needs: true, hint: aoex install --family <fam>} |
 | `import findings` | cli | `check-classes` | exit | estm check classes — two service VMs on ao02 alone and a lab VM without an owner are findings (exit 1, ESTM1011W per warning) |
 | `import findings` | cli | `import-findings` | asserted | estm import findings + list platforms/vms/containers — disc findings (vCenter, Docker host) and a vvft export imported |
+| `import findings` | cli | `import-tabular` | asserted | estm import findings --format csv/netbox — cmdb.csv with --columns gives erp01, "erp02, standby" (quoted) and container mq, cost-centre as a label, addresses read |
 | `import findings` | unit | `estm-lib` `the_hosts_beyond_the_own_nodes_say_what_their_vms_are_not_given` | test | the hosts beyond the own nodes say what their vms are not given |
 | `import findings` | unit | `estm-lib` `disc_findings_become_platforms_vms_and_containers` | test | disc findings become platforms vms and containers |
 | `import findings` | unit | `estm-lib` `the_families_exports_are_read_as_they_list` | test | the families exports are read as they list |
 | `import findings` | unit | `estm-lib` `estm_shape_and_a_wrong_format` | test | estm shape and a wrong format |
+| `import findings` | unit | `estm-lib` `a_csv_reads_quotes_commas_and_crlf` | test | a csv reads quotes commas and crlf |
+| `import findings` | unit | `estm-lib` `a_csv_becomes_vms_and_containers_with_labels_and_a_column_map` | test | a csv becomes vms and containers with labels and a column map |
+| `import findings` | unit | 2 more in `estm-lib` | test | |
 | `import findings` | integration | `import-findings` | asserted | estm import findings + list platforms/vms/containers — disc findings (vCenter, Docker host) and a vvft export imported |
+| `import findings` | integration | `import-tabular` | asserted | estm import findings --format csv/netbox — cmdb.csv with --columns gives erp01, "erp02, standby" (quoted) and container mq, cost-centre as a label, addresses read |
 | `import registry` | cli | `import-registry` | asserted | estm import registry --from vvft/vcft + list platforms — the old registries read as they stand until imported |
 | `import registry` | unit | `estm-lib` `an_old_registry_is_read_as_it_stands_and_imported_once` | test | an old registry is read as it stands and imported once |
 | `import registry` | unit | `estm-lib` `a_vcft_registry_holds_engines_and_a_missing_file_is_said` | test | a vcft registry holds engines and a missing file is said |
@@ -99,6 +104,7 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `list platforms` | cli | `estate-store` | asserted | estm collect node on n1 and n2 into one estate store, list vms from either shows both |
 | `list platforms` | cli | `import-findings` | asserted | estm import findings + list platforms/vms/containers — disc findings (vCenter, Docker host) and a vvft export imported |
 | `list platforms` | cli | `import-registry` | asserted | estm import registry --from vvft/vcft + list platforms — the old registries read as they stand until imported |
+| `list platforms` | cli | `import-tabular` | asserted | estm import findings --format csv/netbox — cmdb.csv with --columns gives erp01, "erp02, standby" (quoted) and container mq, cost-centre as a label, addresses read |
 | `list platforms` | unit | `aoex-estm` `a_platform_says_how_it_is_connected_or_what_it_needs` | test | a platform says how it is connected or what it needs |
 | `list platforms` | unit | `estm-lib` `a_platform_not_connected_offers_its_registration_and_discovery` | test | a platform not connected offers its registration and discovery |
 | `list platforms` | unit | `estm-lib` `a_node_is_written_read_noted_and_taken_off` | test | a node is written read noted and taken off |
@@ -109,6 +115,7 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `list platforms` | integration | `estate-store` | asserted | estm collect node on n1 and n2 into one estate store, list vms from either shows both |
 | `list platforms` | integration | `import-findings` | asserted | estm import findings + list platforms/vms/containers — disc findings (vCenter, Docker host) and a vvft export imported |
 | `list platforms` | integration | `import-registry` | asserted | estm import registry --from vvft/vcft + list platforms — the old registries read as they stand until imported |
+| `list platforms` | integration | `import-tabular` | asserted | estm import findings --format csv/netbox — cmdb.csv with --columns gives erp01, "erp02, standby" (quoted) and container mq, cost-centre as a label, addresses read |
 | `list security` | cli | `collected-age` | asserted | estm list vms/security — each node's collection age against estm.collect.interval (default 5m): a collection 20 minutes old is stale after 15 (rows stale, ESTM1015W), fresh with the interval 10m |
 | `list security` | cli | `security-table` | asserted | estm list security — sudo NOPASSWD ALL flagged, ports against the public zone (open and listening, behind the firewall, opened with nothing listening) |
 | `list security` | cli | `sudoers-helper` | asserted | estm collect node + list security — sudoers not readable, read through the node's helper (sudo -n <helper>, no arguments): NOPASSWD ALL flagged, via said, visudo verdict kept |
@@ -124,6 +131,7 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `list vms` | cli | `collected-age` | asserted | estm list vms/security — each node's collection age against estm.collect.interval (default 5m): a collection 20 minutes old is stale after 15 (rows stale, ESTM1015W), fresh with the interval 10m |
 | `list vms` | cli | `estate-store` | asserted | estm collect node on n1 and n2 into one estate store, list vms from either shows both |
 | `list vms` | cli | `import-findings` | asserted | estm import findings + list platforms/vms/containers — disc findings (vCenter, Docker host) and a vvft export imported |
+| `list vms` | cli | `import-tabular` | asserted | estm import findings --format csv/netbox — cmdb.csv with --columns gives erp01, "erp02, standby" (quoted) and container mq, cost-centre as a label, addresses read |
 | `list vms` | cli | `set-overlay` | asserted | estm set owner/label — web01's owner anna and label cost-centre=c42 kept in estm/overlay.yaml, list vms shows them with overlay {by, at}, the domain XML unchanged |
 | `list vms` | unit | `aoex-estm` `installed_is_the_install_stamp_rule` | test | installed is the install stamp rule |
 | `list vms` | unit | `aoex-estm` `filters_take_empty_for_every_row_and_none_for_the_rows_without` | test | filters take empty for every row and none for the rows without |
@@ -134,6 +142,7 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `list vms` | unit | 5 more in `estm-lib` | test | |
 | `list vms` | integration | `estate-store` | asserted | estm collect node on n1 and n2 into one estate store, list vms from either shows both |
 | `list vms` | integration | `import-findings` | asserted | estm import findings + list platforms/vms/containers — disc findings (vCenter, Docker host) and a vvft export imported |
+| `list vms` | integration | `import-tabular` | asserted | estm import findings --format csv/netbox — cmdb.csv with --columns gives erp01, "erp02, standby" (quoted) and container mq, cost-centre as a label, addresses read |
 | `list vms` | integration | `set-overlay` | asserted | estm set owner/label — web01's owner anna and label cost-centre=c42 kept in estm/overlay.yaml, list vms shows them with overlay {by, at}, the domain XML unchanged |
 | `list workloads` | cli | `search-and-capacity` | asserted | estm list workloads/capacity — a VM and a container found by the words of one text, no row for words nothing has |
 | `list workloads` | unit | `aoex-estm` `a_row_is_found_by_every_word_of_the_text` | test | a row is found by every word of the text |

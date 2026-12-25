@@ -116,6 +116,8 @@ enum Format {
     Disc,
     Vvft,
     Vcft,
+    Csv,
+    Netbox,
 }
 
 #[derive(Subcommand)]
@@ -347,20 +349,27 @@ enum ImportCmd {
     ///
     /// The formats: estm (an inventory), disc (asset records and their
     /// relationships), vvft (`aoex vvft list vms|platforms|hosts --json`), vcft
-    /// (`aoex vcft list containers|platforms --json`); auto names it from
-    /// the file. Written whole to `estm/imports/<name>.yaml` — a second
+    /// (`aoex vcft list containers|platforms --json`), csv (a header and one
+    /// VM or container per line; `--columns field=Header,…` maps estm's
+    /// fields to other headers, every other column a label), netbox
+    /// (NetBox's virtual machines: its REST answer or its CSV export — read
+    /// only, its clusters not connected); auto names it from the file (a
+    /// `.csv` file is csv). Written whole to `estm/imports/<name>.yaml` — a second
     /// import of the same name replaces the first. `--dry-run true`: what it
     /// would write. Exit 0; 3 the file or the format does not hold.
     #[command(
-        after_long_help = "Examples:\n  aoex estm import findings --file disc-dc1.json\n  aoex estm import findings --file vms.json --format vvft --name vvft-ao01\n  aoex estm import findings --file disc-dc1.json --dry-run true"
+        after_long_help = "Examples:\n  aoex estm import findings --file disc-dc1.json\n  aoex estm import findings --file cmdb.csv --columns 'name=Host Name,platform=Cluster'\n  aoex estm import findings --file netbox-vms.json --format netbox --name netbox-dc1\n  aoex estm import findings --file vms.json --format vvft --name vvft-ao01\n  aoex estm import findings --file disc-dc1.json --dry-run true"
     )]
     Findings {
         /// The file (JSON or YAML).
         #[arg(value_hint = clap::ValueHint::AnyPath, long, value_name = "FILE", required = true)]
         file: String,
-        /// The format: auto, estm, disc, vvft, vcft.
+        /// The format: auto, estm, disc, vvft, vcft, csv, netbox.
         #[arg(long, value_enum, value_name = "FORMAT", default_value = "auto")]
         format: Format,
+        /// csv: estm's fields read from other headers, field=Header,… (kind, name, uri, platform, node, state, image, uuid, cpus, memory_mib, addresses, owner, class, service, lab); empty = the headers of the fields' own names.
+        #[arg(long, value_name = "COLUMNS", default_value = "")]
+        columns: String,
         /// The import's name (its file in the store); empty = the file's name without its extension.
         #[arg(long, value_name = "NAME", default_value = "")]
         name: String,
@@ -973,6 +982,7 @@ fn run(cli: Cli) -> Result<ExitCode, Fail> {
                 ImportCmd::Findings {
                     file,
                     format,
+                    columns,
                     name,
                     dry_run,
                     json: j,
@@ -984,8 +994,6 @@ fn run(cli: Cli) -> Result<ExitCode, Fail> {
                 .map_err(|e| Fail(3, msg(1001, &[("reason", &e)])))?;
             let text = std::fs::read_to_string(&file)
                 .map_err(|e| Fail(3, msg(1007, &[("file", &file), ("reason", &e.to_string())])))?;
-            let doc = import::read(&text)
-                .map_err(|e| Fail(3, msg(1007, &[("file", &file), ("reason", &e)])))?;
             let name = if name.trim().is_empty() {
                 Path::new(&file)
                     .file_stem()
@@ -1007,12 +1015,42 @@ fn run(cli: Cli) -> Result<ExitCode, Fail> {
                 .to_possible_value()
                 .map(|v| v.get_name().to_string())
                 .unwrap_or_default();
-            let detected = if fmt == "auto" {
-                import::detect(&doc).to_string()
+            let cols = estm_lib::tabular::parse_columns(&columns)
+                .map_err(|e| Fail(3, msg(1008, &[("format", "csv"), ("reason", &format!("--columns: {e}"))])))?;
+            let is_csv_file = file.to_ascii_lowercase().ends_with(".csv");
+            let bad = |f: &str, e: String| Fail(3, msg(1008, &[("format", f), ("reason", &e)]));
+            // THE TABULAR FORMATS become an inventory document in estm's own shape
+            let (doc, detected) = if fmt == "csv" || (fmt == "auto" && is_csv_file) {
+                (estm_lib::tabular::csv_doc(&text, &cols, &name).map_err(|e| bad("csv", e))?, "csv".to_string())
+            } else if fmt == "netbox" && (is_csv_file || import::read(&text).is_err()) {
+                let map = estm_lib::tabular::netbox_csv_columns(&text).into_iter().chain(cols.clone()).collect();
+                let mut d = estm_lib::tabular::csv_doc(&text, &map, &name).map_err(|e| bad("netbox", e))?;
+                // NetBox's CSV export: its clusters are NetBox's (netbox://), as its REST answer's
+                let fix = |u: &str| u.replacen("csv://", "netbox://", 1);
+                for p in d["platforms"].as_array_mut().into_iter().flatten() {
+                    p["uri"] = json!(fix(p["uri"].as_str().unwrap_or("")));
+                    p["type"] = json!("netbox");
+                }
+                for v in d["vms"].as_array_mut().into_iter().flatten() {
+                    for k in ["uri", "platform"] {
+                        v[k] = json!(fix(v[k].as_str().unwrap_or("")));
+                    }
+                }
+                (d, "netbox".to_string())
             } else {
-                fmt.clone()
+                let doc = import::read(&text)
+                    .map_err(|e| Fail(3, msg(1007, &[("file", &file), ("reason", &e)])))?;
+                if fmt == "netbox" || (fmt == "auto" && estm_lib::tabular::is_netbox(&doc)) {
+                    (estm_lib::tabular::netbox_doc(&doc, &name).map_err(|e| bad("netbox", e))?, "netbox".to_string())
+                } else if fmt == "auto" {
+                    let d = import::detect(&doc).to_string();
+                    (doc, d)
+                } else {
+                    (doc, fmt.clone())
+                }
             };
-            let part: Part = import::to_part(&doc, &detected, &name, &estm_lib::now())
+            let as_format = if matches!(detected.as_str(), "csv" | "netbox") { "estm" } else { detected.as_str() };
+            let part: Part = import::to_part(&doc, as_format, &name, &estm_lib::now())
                 .map_err(|e| Fail(3, msg(1008, &[("format", &detected), ("reason", &e)])))?;
             let out = store.import_file(&name);
             let summary = format!(
