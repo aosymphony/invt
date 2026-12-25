@@ -48,8 +48,8 @@ tasks:
   depends_on: [keep-and-refuse]
   command: >-
     set -e; export AO_NOTIFY_BIN="${FIXTURES}/standins/ntfr-standin"; sleep 1; n=$(ls "$AO_ESTM_ESTATE_STORE/estm/reports/n2-web" | wc -l);
-    aoex estm report --query n2-web --output json > "${WORK}/card.json" 2> "${WORK}/card.err";
-    python3 -c 'import json,sys; r=json.load(open(sys.argv[1])); assert r["rows"] == 1, r' "${WORK}/card.json";
+    aoex wfen run --file "$_repo"/specs/run/wf/base/report.yaml --param QUERY=n2-web > "${WORK}/card.out" 2>&1 || { cat "${WORK}/card.out"; exit 1; };
+    grep -q 'ESTM1037I report n2-web: 1 row(s) of aoex estm list vms written to' "${WORK}/card.out";
     test "$(ls "$AO_ESTM_ESTATE_STORE/estm/reports/n2-web" | wc -l)" -eq $((n + 1))
 edges:
 - from: report
