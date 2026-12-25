@@ -229,6 +229,33 @@ enum ListCmd {
         #[arg(long = "output", value_name = "OUTPUT", default_value = "text", action = clap::ArgAction::Set, value_parser = crate::output_json())]
         json: bool,
     },
+    /// Is every VM and container backed up (prot), watched (moni), certified (cert) and owned? Each gap with the command that closes it.
+    ///
+    /// One row per VM and container: backup — a prot policy's entry names
+    /// it as its source; monitoring — moni's estate names it; certificate —
+    /// cert's inventory has one naming it; owner — the row has one (a
+    /// lab's, a label's, estm's overlay's). Each aspect is covered, missing
+    /// (with `fix`, the command that closes it) or unknown (the family is
+    /// not installed or holds nothing yet: `unknown — needs <family>`).
+    /// `--missing ASPECT`: only the rows that miss it. Read only. Exit 0; 3
+    /// the store does not hold.
+    #[command(
+        after_long_help = "Examples:\n  aoex estm list coverage\n  aoex estm list coverage --missing backup\n  aoex estm list coverage --kind vm --node ao02 --output json"
+    )]
+    Coverage {
+        /// The rows: all, vm, container.
+        #[arg(long, value_enum, value_name = "KIND", default_value = "all")]
+        kind: PlatformKind,
+        /// Only the rows of this node; empty = every node.
+        #[arg(long, value_name = "NODE", default_value = "")]
+        node: String,
+        /// Only the rows that miss this: backup, monitoring, certificate, owner; empty = every row.
+        #[arg(long, value_name = "ASPECT", default_value = "")]
+        missing: String,
+        /// The form of the answer: text or json (json: jSON instead of the table).
+        #[arg(long = "output", value_name = "OUTPUT", default_value = "text", action = clap::ArgAction::Set, value_parser = crate::output_json())]
+        json: bool,
+    },
     /// The security state of every node, VM and container: certificates, secrets not in safe, sudo, ports against the firewall zone, four eyes, break-glass.
     ///
     /// Read only — no fixes; each row offers the commands of the installed
@@ -1381,6 +1408,55 @@ fn list(cmd: ListCmd) -> Result<ExitCode, Fail> {
             );
             Ok(ExitCode::SUCCESS)
         }
+        ListCmd::Coverage { kind, node, missing, json: j } => {
+            if !missing.is_empty() && !estm_lib::coverage::ASPECTS.contains(&missing.as_str()) {
+                return Err(Fail(3, msg(1025, &[("value", &missing)])));
+            }
+            let c = ctx(true)?;
+            let mut rows = Vec::new();
+            if kind != PlatformKind::Container {
+                rows.extend(vm_rows(&c));
+            }
+            if kind != PlatformKind::Vm {
+                rows.extend(container_rows(&c));
+            }
+            rows.retain(|r| node.is_empty() || cell(r, "node") == node);
+            let src = estm_lib::coverage::Sources::read(&c.roots, &c.installed);
+            let mut cov: Vec<Value> = rows.iter().map(|r| estm_lib::coverage::row(r, &src)).collect();
+            if !missing.is_empty() {
+                cov.retain(|r| r["missing"].as_array().is_some_and(|m| m.iter().any(|a| a == missing.as_str())));
+            }
+            for r in cov.iter_mut() {
+                r["stale"] = json!(c.stale(&cell(r, "node")));
+            }
+            for n in &c.not_collected {
+                say(1003, &[("node", n)]);
+            }
+            let findings = estm_lib::coverage::findings(&cov);
+            let st = |r: &Value, a: &str| match r[a]["state"].as_str().unwrap_or("") {
+                "covered" => "yes".to_string(),
+                "missing" => "MISSING".to_string(),
+                _ => r[a]["text"].as_str().unwrap_or("unknown").to_string(),
+            };
+            let text = table::table(
+                &["KIND", "NAME", "NODE", "CLASS", "BACKUP", "MONITORING", "CERTIFICATE", "OWNER"],
+                &cov.iter()
+                    .map(|r| {
+                        vec![cell(r, "kind"), cell(r, "name"), cell(r, "node"), r["class"].as_str().unwrap_or("-").into(), st(r, "backup"), st(r, "monitoring"), st(r, "certificate"), st(r, "owner")]
+                    })
+                    .collect::<Vec<_>>(),
+            );
+            let count = |a: &str| cov.iter().filter(|r| r[a]["state"] == "missing").count();
+            print(
+                j,
+                &with(
+                    json!({ "rows": cov, "findings": findings, "missing": { "backup": count("backup"), "monitoring": count("monitoring"), "certificate": count("certificate"), "owner": count("owner") }, "not_collected": c.not_collected }),
+                    c.freshness(),
+                ),
+                &text,
+            );
+            Ok(ExitCode::SUCCESS)
+        }
         ListCmd::Security {
             kind,
             node,
@@ -1533,7 +1609,7 @@ mod tests {
     fn the_catalog_has_every_message_the_command_emits() {
         for n in [
             1001, 1002, 1003, 1004, 1005, 1006, 1007, 1008, 1009, 1010, 1011, 1012, 1013, 1014,
-            1015, 1016, 1017, 1018, 1019, 1020, 1021, 1022, 1023, 1024, 8120, 8121, 8122,
+            1015, 1016, 1017, 1018, 1019, 1020, 1021, 1022, 1023, 1024, 1025, 8120, 8121, 8122,
         ] {
             assert!(!msg(n, &[]).contains("(no text)"), "ESTM{n}");
         }

@@ -135,6 +135,12 @@ topic: inventory
 
 - An infra row offers reads only; with `estm.class.infra.acts restart` it offers start and restart too.
 
+## The coverage
+
+- `aoex estm list coverage`: per VM and container whether prot backs it up, moni watches it, cert has a certificate for it and it has an owner.
+- A missing aspect is a finding with the command that closes it; a family not installed is `unknown — needs <family>`, never covered and never missing.
+- It reads the families' own files on this node (prot's policies, moni's estate, cert's inventory) and changes nothing.
+
 ## In the GUI
 
 - Estate › Inventory opens VMs, Containers and Security; a click on one opens that one (op/guip: the route `GET /api/v1/estm/<table>` runs `aoex estm list <table> --output json`, `GET /api/v1/estm/findings` runs `aoex estm check classes --output json`).
