@@ -86,6 +86,8 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `import registry` | unit | `estm-lib` `an_old_registry_is_read_as_it_stands_and_imported_once` | test | an old registry is read as it stands and imported once |
 | `import registry` | unit | `estm-lib` `a_vcft_registry_holds_engines_and_a_missing_file_is_said` | test | a vcft registry holds engines and a missing file is said |
 | `import registry` | integration | `import-registry` | asserted | estm import registry --from vvft/vcft + list platforms — the old registries read as they stand until imported |
+| `import registry` | integration | `vcft:inventory-registry` (inventory-registry) | exit | kinds: integration tests: list platforms, add engine, remove platform THE PLATFORMS ARE THE ESTATE INVENTORY'S (family estm): vcft keeps no registry of its own. |
+| `import registry` | integration | `vvft:inventory-registry` (inventory-registry) | exit | kinds: integration tests: list platforms, add platform, update platform, remove platform THE PLATFORMS ARE THE ESTATE INVENTORY'S (family estm): vvft keeps no registry of its own. |
 | `list capacity` | cli | `search-and-capacity` | asserted | estm list workloads/capacity — a VM and a container found by the words of one text, no row for words nothing has |
 | `list capacity` | unit | `estm-lib` `what_is_free_is_read_per_node_over_vms_and_containers` | test | what is free is read per node over vms and containers |
 | `list capacity` | unit | `estm-lib` `the_hosts_beyond_the_own_nodes_say_what_their_vms_are_not_given` | test | the hosts beyond the own nodes say what their vms are not given |
