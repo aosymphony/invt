@@ -44,6 +44,8 @@ topic: api
 | `list capacity` | `{nodes, not_collected, …}` | `--node` |
 | `list security` | `{rows, not_collected, …}` | `--kind`, `--node` |
 | `list coverage` | `{rows, findings, missing, not_collected, …}` | `--kind`, `--node`, `--missing` |
+| `list resources` | `{resources, count, unreached, not_collected, …}` | `--platform`, `--type`, `--region` |
+| `list relations` | `{relations, count, not_collected, …}` | `--row`, `--relation`, `--depth` |
 | `check classes` | `{findings, warn, fail, checked}` | — |
 | `show vm --row R` | the VM's row with `coverage` and the freshness fields | the row by URI or unique name |
 | `show container --row R` | the container's row with `coverage` and the freshness fields | the row by URI or unique name |

@@ -112,12 +112,13 @@ topic: inventory
 
 | Format | The document | What becomes a row |
 |---|---|---|
-| `estm` | `platforms`, `vms`, `containers` in estm's own shape | each as it is |
+| `estm` | `platforms`, `vms`, `containers`, `resources` in estm's own shape | each as it is |
 | `disc` | disc's asset records (`assets`, `relationships`) or a list of assets | a hypervisor, cluster, engine, or a host something is `hosted_on` → a platform; a virtual machine or cloud instance → a VM; a container or pod → a container |
 | `vvft` | `aoex vvft list vms --output json`, `list platforms --output json`, `list hosts --output json` | its VMs (with their address), its platforms, and its platforms' hosts — the hosts beyond the own nodes `list capacity` shows |
 | `vcft` | `aoex vcft list containers --output json`, `list platforms --output json` | its containers and engines |
 | `csv` | a header and one VM or container per line (`--columns field=Header,…`) | each line a VM (kind `vm`, the default) or a container; its platform a name (`csv://<import>/<name>`) or a URI; every other column a label |
 | `netbox` | NetBox's virtual machines: its REST answer or its CSV export | each a VM of its cluster `netbox://<import>/<cluster>`; tenant → owner, role and site → labels, tags `key=value` → labels, custom fields → `cf-<name>` |
+| `secm` | secm's kept reading of a cloud account (`secm/clouds/<account>.yaml`) | the account → a platform of kind `cloud` (`<provider>://<account>`); its identities, policies, buckets, security groups and trails → cloud resources (names, ids, regions) |
 
 - `auto` names the format from the document.
 - An imported platform is not connected until a node's collector, vvft or vcft reaches it.
@@ -206,12 +207,28 @@ expect:
 - A missing aspect is a finding with the command that closes it; a family not installed is `unknown — needs <family>`, never covered and never missing.
 - It reads the families' own files on this node (prot's policies, moni's estate, cert's inventory) and changes nothing.
 
+## The cloud resources
+
+- A cloud account's resources are rows of the inventory beside the VMs and containers: `aoex estm list resources`.
+- estm reads no cloud itself: secm reads the account, read only, and keeps its reading; `aoex estm import findings --format secm` takes the reading in — the account as a platform of kind `cloud`, its identities, policies, buckets, security groups and trails as resources with their type, id, account and region.
+- Only names, ids and regions are taken; the judging of a resource stays secm's.
+- The reading's shape is secm's (`secm/clouds/<account>.yaml`); the scenario `cloud-resources` runs on a fixture in that shape, and the row is live after a recorded run with a real account's reading.
+
+## The relations
+
+- `aoex estm list relations`: what runs on what, who owns it, which service, lab and pod it belongs to, which image and storage it uses — one row per relation.
+- Every relation is read from a field a row already has (`platform`, `node`, `cluster`, the owner, the label `service`, the lab, `pod`, `image`, the disks' sources); estm stores no relation of its own.
+- `--row` asks from one object — everything on a node, every member of a service, everything an account owns — and `--depth` follows the relations further: what shares a node or a service with a VM.
+- The relation rows take `--where`, saved queries and CSV like every listing.
+- A table to query, not a graph view: the CMDB's typed relationships and their view are icsf's.
+
 ## The organisation scope
 
 - With `estm.scope.listings organisation` (default `off`) the listings are a view per organisation: an account sees the rows of its organisation — usrm's organisation of the account, the lab scope per organisation.
 - A row belongs to the organisation its label `organisation=` names, else to its owner (a lab's, a label's, the overlay's) and the owner's organisation.
 - Infra rows and the node tables (platforms, capacity, security) are the estate's: only its accounts (`estm.scope.estate-accounts`, default `aoadm,root`) see them.
 - `list changes` shows the changes of the rows the account sees now; `check classes` and `list coverage` judge the rows it sees.
+- `list relations` shows the relations of the rows the account sees; the platforms' own relations are the estate's accounts'.
 - What was left out is said once (ESTM1036I).
 - A view, not a wall: who reads the store's files reads every row, and the commands on a row stay gated by the families' rights.
 - The GUI's tables run the listings as the GUI daemon's account; they are scoped when the daemon names the signed-in account to the command (an fgui change, not built here).

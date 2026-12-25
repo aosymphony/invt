@@ -13,10 +13,10 @@ The gate `check-command-tests` reads the same model; the rules are in [`command-
 
 | suite | where | tests |
 |---|---|---|
-| CLI scenarios | `specs/test/cli/scenarios.tab` | 22 cases in 22 scenario files |
+| CLI scenarios | `specs/test/cli/scenarios.tab` | 24 cases in 24 scenario files |
 | CLI scenarios, tier single | `specs/test/cli/scenarios.tab` | 7 |
-| CLI scenarios, tier single-fake | `specs/test/cli/scenarios.tab` | 15 |
-| unit tests | `#[test]` in the crates' `src/` | 91 |
+| CLI scenarios, tier single-fake | `specs/test/cli/scenarios.tab` | 17 |
+| unit tests | `#[test]` in the crates' `src/` | 94 |
 | integration tests | `#[test]` in the crates' `tests/` | 0 |
 
 ### Rust tests per crate
@@ -24,11 +24,11 @@ The gate `check-command-tests` reads the same model; the rules are in [`command-
 | crate | unit | integration | ignored |
 |---|---|---|---|
 | `aoex-estm` | 8 | 0 | 0 |
-| `estm-lib` | 83 | 0 | 0 |
+| `estm-lib` | 86 | 0 | 0 |
 
 ## 2. The commands and their tests
 
-27 commands; 19 have every test kind their class requires.
+28 commands; 19 have every test kind their class requires.
 One row per command and test: the kind, the test, what it proves.
 A scenario with cases names them; `exit` in the check column means only the exit code is checked, `asserted` that the outcome is.
 `<family>:<scenario>` is a scenario of another family that calls the command.
@@ -56,6 +56,7 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `collect node` | cli | `hypervisor-collector` | asserted | estm collect node with estm.collect.hypervisors reach — registry platforms proxmox://pve9 (reach n1) and proxmox://down (reach n1), vsphere://vc1 (reach n2): db01 read through the vvft stand-in (source collect:n1), host… |
 | `collect node` | cli | `kubernetes-collector` | asserted | estm collect node with estm.collect.kubernetes lab=…,down=… — kubernetes://lab connected with pods web-7d4 (class service, port 80/tcp) and coredns-1 (class infra) |
 | `collect node` | cli | `query-filter` | exit | estm list vms --where 'node=n2 and name~web' keeps web01 on n2 |
+| `collect node` | cli | `relations` | exit | estm list relations — on-platform, runs-on, stores-on, owned-by, in-service, in-lab, uses-image read from the rows of a stand-in collection |
 | `collect node` | cli | `row-history` | asserted | estm list changes/show history — the first collection records every row as appeared (ESTM1026I) |
 | `collect node` | cli | `search-and-capacity` | exit | estm list workloads/capacity — a VM and a container found by the words of one text, no row for words nothing has |
 | `collect node` | cli | `security-table` | exit | estm list security — sudo NOPASSWD ALL flagged, ports against the public zone (open and listening, behind the firewall, opened with nothing listening) |
@@ -160,6 +161,7 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `list platforms` | integration | `organisation-scope` | asserted | estm list vms/platforms with estm.scope.listings organisation — the imported VMs a (organisation=nokuma), b (organisation=other), c (owner=$USER), d (class infra): the scenario's account without an organisation sees c only (ESTM… |
 | `list queries` | cli | `query-filter` | asserted | estm list vms --where 'node=n2 and name~web' keeps web01 on n2 |
 | `list queries` | integration | `query-filter` | asserted | estm list vms --where 'node=n2 and name~web' keeps web01 on n2 |
+| `list relations` | cli | `relations` | asserted | estm list relations — on-platform, runs-on, stores-on, owned-by, in-service, in-lab, uses-image read from the rows of a stand-in collection |
 | `list rules` | cli | `declared-rules` | asserted | estm check classes + list rules — rules.yaml declares service-owner (fail), placement shop (min 2, nodes 2, never ao02) and expect mail01 |
 | `list rules` | integration | `declared-rules` | asserted | estm check classes + list rules — rules.yaml declares service-owner (fail), placement shop (min 2, nodes 2, never ao02) and expect mail01 |
 | `list security` | cli | `collected-age` | asserted | estm list vms/security — each node's collection age against estm.collect.interval (default 5m): a collection 20 minutes old is stale after 15 (rows stale, ESTM1015W), fresh with the interval 10m |
@@ -207,9 +209,11 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `send report` | unit | `estm-lib` `a_report_runs_its_querys_listing_and_counts_its_rows` | test | a report runs its querys listing and counts its rows |
 | `send report` | unit | `estm-lib` `the_newest_reports_are_kept` | test | the newest reports are kept |
 | `send report` | integration | `send-report` | asserted | estm send report --query n2-web (saved for list vms) — one row web01 in estm/reports/n2-web/<time>.csv with the header of list vms --output csv, ESTM1037I, the notice estm.report with rows=1 |
+| `set label` | cli | `relations` | exit | estm list relations — on-platform, runs-on, stores-on, owned-by, in-service, in-lab, uses-image read from the rows of a stand-in collection |
 | `set label` | cli | `set-overlay` | asserted | estm set owner/label — web01's owner anna and label cost-centre=c42 kept in estm/overlay.yaml, list vms shows them with overlay {by, at}, the domain XML unchanged |
 | `set label` | unit | `estm-lib` `a_label_is_name_equals_value_and_a_row_is_named_by_uri_or_a_unique_name` | test | a label is name equals value and a row is named by uri or a unique name |
 | `set label` | integration | `set-overlay` | asserted | estm set owner/label — web01's owner anna and label cost-centre=c42 kept in estm/overlay.yaml, list vms shows them with overlay {by, at}, the domain XML unchanged |
+| `set owner` | cli | `relations` | exit | estm list relations — on-platform, runs-on, stores-on, owned-by, in-service, in-lab, uses-image read from the rows of a stand-in collection |
 | `set owner` | cli | `set-overlay` | asserted | estm set owner/label — web01's owner anna and label cost-centre=c42 kept in estm/overlay.yaml, list vms shows them with overlay {by, at}, the domain XML unchanged |
 | `set owner` | unit | `estm-lib` `the_overlay_wins_over_a_collected_label_and_an_empty_value_takes_it_away` | test | the overlay wins over a collected label and an empty value takes it away |
 | `set owner` | unit | `estm-lib` `the_overlay_is_written_whole_and_read_back` | test | the overlay is written whole and read back |
@@ -238,6 +242,7 @@ A required kind without a test, and the rule that requires it.
 |---|---|---|
 | `delete query` | unit | a spec command of a family with Rust crates |
 | `list queries` | unit | a spec command of a family with Rust crates |
+| `list relations` | unit | a spec command of a family with Rust crates |
 | `list rules` | unit | a spec command of a family with Rust crates |
 | `report` | cli | every command |
 | `show container` | unit | a spec command of a family with Rust crates |

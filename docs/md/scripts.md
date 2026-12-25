@@ -18,7 +18,7 @@ aoex sdlc run example --family estm --name estate-tables
 
 ## The shell forms of the cards
 
-- `scripts/wf/atomic/<command>.sh` — one standalone shell form per card of `specs/run/wf/atomic/` (24 of them), and `scripts/wf/base/collect.sh` for the card `specs/run/wf/base/collect.yaml`, `scripts/wf/base/report.sh` for the card `specs/run/wf/base/report.yaml`: the compiled command as plain shell, for a host without the workflow engine.
+- `scripts/wf/atomic/<command>.sh` — one standalone shell form per card of `specs/run/wf/atomic/` (25 of them), and `scripts/wf/base/collect.sh` for the card `specs/run/wf/base/collect.yaml`, `scripts/wf/base/report.sh` for the card `specs/run/wf/base/report.yaml`: the compiled command as plain shell, for a host without the workflow engine.
 - How the shell forms are made and run: [the shell forms of the cards](../../../ao/docs/md/scripts.md#the-shell-forms-of-the-cards-in-every-family).
 
 | Script | Card |
@@ -36,6 +36,7 @@ aoex sdlc run example --family estm --name estate-tables
 | `list.coverage.sh` | `list coverage` |
 | `list.platforms.sh` | `list platforms` |
 | `list.queries.sh` | `list queries` |
+| `list.relations.sh` | `list relations` |
 | `list.rules.sh` | `list rules` |
 | `list.security.sh` | `list security` |
 | `list.vms.sh` | `list vms` |
@@ -68,5 +69,6 @@ aoex sdlc run example --family estm --name estate-tables
 
 | Script | What it records |
 |---|---|
+| `scripts/node-recorded-run.sh [<out dir>]` | the node collector against the real libvirt and Podman of the node it runs on: `virsh list --all --name`, `podman ps --all` as the account and through the read-only sudo rule, `collect node` into a scratch store, the platforms, VMs, containers, capacity and security it lists; PASS when the rows equal what the tools listed, every collected platform is connected, the capacity is measured and the node has a security row; proven on the stand-ins by the scenario `node-recorded-run` |
 | `scripts/kubernetes-recorded-run.sh <name> <viewer-kubeconfig> [<out dir>]` | the Kubernetes collector against a real cluster: `kubectl get nodes`, `get pods`, `collect node`, the platforms, containers and capacity it lists |
 | `scripts/hypervisor-recorded-run.sh <platform uri> [<out dir>]` | the hypervisor collector against a real Proxmox VE, vSphere or Nutanix registered in the estate: vvft's `list vms` and `list hosts`, `collect node` with a copy of the registry row, the platforms, VMs and capacity it lists |

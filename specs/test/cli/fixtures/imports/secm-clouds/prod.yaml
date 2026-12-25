@@ -1,0 +1,53 @@
+# A cloud account's reading in the shape secm keeps it (secm/clouds/<account>.yaml,
+# written by `aoex secm collect cloud`); written for estm's scenario cloud-resources —
+# no real account was read.
+account: prod
+provider: aws
+at: '2026-12-01T10:00:00Z'
+by: aoadm
+node: n1
+state: read
+account_id: '111122223333'
+reader: arn:aws:iam::111122223333:user/secm-reader
+regions: [eu-central-1, eu-west-1]
+identities:
+- kind: user
+  name: alice
+  arn: arn:aws:iam::111122223333:user/alice
+  groups: [admins]
+  inline:
+  - name: all
+    statements:
+    - effect: Allow
+      actions: ['*']
+      resources: ['*']
+- kind: group
+  name: admins
+  arn: arn:aws:iam::111122223333:group/admins
+- kind: role
+  name: deploy
+  arn: arn:aws:iam::111122223333:role/deploy
+policies:
+- name: ReadAll
+  arn: arn:aws:iam::111122223333:policy/ReadAll
+credentials:
+- user: alice
+  password_enabled: true
+  mfa_active: false
+buckets:
+- name: prod-logs
+  policy_public: true
+- name: prod-data
+security_groups:
+- region: eu-central-1
+  id: sg-0a1
+  name: web
+- region: eu-west-1
+  id: sg-0b2
+  name: db
+trails:
+- name: main
+  arn: arn:aws:cloudtrail:eu-central-1:111122223333:trail/main
+  home_region: eu-central-1
+  multi_region: true
+  logging: true

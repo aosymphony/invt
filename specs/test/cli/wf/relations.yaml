@@ -1,0 +1,81 @@
+# AO workflow — scenario: relations
+#
+# THE RELATIONS BETWEEN THE INVENTORY'S OBJECTS, TO QUERY: after a
+# collection from the stand-ins (two libvirt VMs, three rootful containers)
+# and two labels service=shop and an owner set by the operator, `list
+# relations` reads every relation from the rows' fields — a VM on its
+# platform and node, its storage, its owner, its service and lab, a
+# container's image, a platform on its node. `--row` keeps the relations
+# that reach one object (by name, URI, reference or <kind>:<name>),
+# `--depth` follows them step by step, `--relation` and `--where` filter
+# the relation rows, `--output csv` gives them as lines. A row that names
+# nothing or two objects, a relation or a depth that is none: exit 3.
+name: relations
+description: |-
+  Scenario: estm list relations — on-platform, runs-on, stores-on, owned-by, in-service, in-lab, uses-image read from the rows of a stand-in collection; --row service:shop names web01 and keycloak-pg, --depth 2 reaches their node; --relation and --where filter; csv; ESTM1023E for a row that names nothing, ESTM1039E for a relation and ESTM1040E for a depth that is none.
+runner: shell
+variables:
+  WORK: ''      # the scratch for the captures. Required.
+  FIXTURES: ''  # the committed fixtures (standins/, estate/). Required.
+sandbox:
+  env:
+    WORK: $CASE_TMP/work
+    AO_HOME: $CASE_TMP/appl
+    AO_DATA: $CASE_TMP/data
+    AO_NODE: n1
+    AO_ESTM_ESTATE_STORE: $CASE_TMP/estate-store
+    ESTM_FIX: $CASE_TMP/estate
+    AO_ESTM_SUDOERS: $CASE_TMP/estate/sudoers
+    AO_ESTM_EVENTS: 'false'
+tier: single-fake
+audience: quick
+tasks:
+- name: every-relation
+  command: >-
+    set -e; mkdir -p "${WORK}" "$ESTM_FIX" "$AO_ESTM_ESTATE_STORE" "$AO_HOME/config"; cp -r "${FIXTURES}/estate/." "$ESTM_FIX/"; export PATH="${FIXTURES}/standins:$PATH";
+    aoex estm collect node 2> /dev/null;
+    aoex estm set label --row web01 --label service=shop > /dev/null 2>&1;
+    aoex estm set label --row keycloak-pg --label service=shop > /dev/null 2>&1;
+    aoex estm set owner --row web01 --owner berta > /dev/null 2>&1;
+    aoex estm list relations --output json > "${WORK}/all.json" 2> /dev/null;
+    python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); e=d["relations"];
+    has=lambda f,r,t: any(x["from_name"]==f and x["relation"]==r and x["to"]==t for x in e);
+    assert has("web01","on-platform","libvirt+node://n1/system") and has("web01","runs-on","node:n1"), e;
+    assert has("web01","stores-on","storage:/var/lib/libvirt/images/web01.qcow2") and has("web01","owned-by","account:berta") and has("web01","in-service","service:shop"), e;
+    assert has("lab-anna","in-lab","lab:anna") and has("lab-anna","owned-by","account:anna") and has("lab-anna","stores-on","storage:aolab/lab-anna"), e;
+    assert has("keycloak-pg","in-service","service:shop") and has("keycloak-pg","on-platform","podman+node://n1/system"), e;
+    assert any(x["from_name"]=="keycloak-pg" and x["relation"]=="uses-image" for x in e), e;
+    assert has("n1-system","runs-on","node:n1") and [x for x in e if x["from_name"]=="n1-system"][0]["from_kind"]=="platform", e;
+    assert d["count"]["in-service"]==2 and d["count"]["runs-on"]==sum(1 for x in e if x["relation"]=="runs-on") and "collected" in d, d["count"];
+    assert not any(x["relation"]=="in-service" and x["from_name"]=="lab-anna" for x in e)' "${WORK}/all.json";
+    aoex estm list relations --relation in-service > "${WORK}/t.txt" 2> /dev/null;
+    grep -q '^FROM  *KIND  *RELATION  *TO  *KIND  *NODE' "${WORK}/t.txt"; grep -q '^web01  *vm  *in-service  *shop  *service  *n1' "${WORK}/t.txt"; test "$(wc -l < "${WORK}/t.txt")" -eq 3
+- name: one-object-and-its-steps
+  depends_on: [every-relation]
+  command: >-
+    set -e; export PATH="${FIXTURES}/standins:$PATH";
+    aoex estm list relations --row service:shop --output json > "${WORK}/s1.json" 2> /dev/null;
+    python3 -c 'import json,sys; e=json.load(open(sys.argv[1]))["relations"];
+    assert sorted(x["from_name"] for x in e)==["keycloak-pg","web01"] and all(x["relation"]=="in-service" and x["hops"]==1 for x in e), e' "${WORK}/s1.json";
+    aoex estm list relations --row shop --depth 2 --output json > "${WORK}/s2.json" 2> /dev/null;
+    python3 -c 'import json,sys; e=json.load(open(sys.argv[1]))["relations"];
+    assert any(x["from_name"]=="web01" and x["to"]=="node:n1" and x["hops"]==2 for x in e), e;
+    assert any(x["from_name"]=="keycloak-pg" and x["relation"]=="uses-image" and x["hops"]==2 for x in e), e;
+    assert not any(x["from_name"]=="lab-anna" for x in e), e' "${WORK}/s2.json";
+    aoex estm list relations --row estm:libvirt+node://n1/system/web01 --relation owned-by --output csv > "${WORK}/o.csv" 2> /dev/null;
+    head -1 "${WORK}/o.csv" | grep -q 'relation'; grep -q 'account:berta' "${WORK}/o.csv"; test "$(wc -l < "${WORK}/o.csv")" -eq 2;
+    aoex estm list relations --where 'to_kind=node and from_kind=vm' --output json > "${WORK}/w.json" 2> /dev/null;
+    python3 -c 'import json,sys; e=json.load(open(sys.argv[1]))["relations"]; assert sorted(x["from_name"] for x in e)==["lab-anna","web01"], e' "${WORK}/w.json"
+- name: refused
+  depends_on: [one-object-and-its-steps]
+  command: >-
+    set -e; export PATH="${FIXTURES}/standins:$PATH";
+    rc=0; aoex estm list relations --row nothing 2> "${WORK}/e1" || rc=$?; test "$rc" -eq 3; grep -q '^ESTM1023E --row nothing: no object of that URI, reference or name has a relation in the inventory' "${WORK}/e1";
+    rc=0; aoex estm list relations --relation likes 2> "${WORK}/e2" || rc=$?; test "$rc" -eq 3; grep -q '^ESTM1039E --relation likes: not a relation — on-platform, runs-on, in-cluster, owned-by, in-service, in-lab, in-pod, uses-image, stores-on' "${WORK}/e2";
+    rc=0; aoex estm list relations --row shop --depth 0 2> "${WORK}/e3" || rc=$?; test "$rc" -eq 3; grep -q '^ESTM1040E --depth 0: the steps to follow are 1 to 8' "${WORK}/e3";
+    rc=0; aoex estm list relations --row n1 --depth 9 2> "${WORK}/e4" || rc=$?; test "$rc" -eq 3; grep -q '^ESTM1040E --depth 9' "${WORK}/e4"
+edges:
+- from: every-relation
+  to: one-object-and-its-steps
+- from: one-object-and-its-steps
+  to: refused
