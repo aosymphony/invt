@@ -8,14 +8,14 @@ aoex\-estm\-import\-findings \- Disc\*(Aqs findings or a family\*(Aqs export int
 .SH DESCRIPTION
 Disc\*(Aqs findings or a family\*(Aqs export into the store: platforms, VMs, containers — an imported platform is not connected.
 .PP
-The formats: estm (an inventory), disc (asset records and their relationships), vvft (`aoex vvft list vms|platforms|hosts \-\-json`), vcft (`aoex vcft list containers|platforms \-\-json`), csv (a header and one VM or container per line; `\-\-columns field=Header,…` maps estm\*(Aqs fields to other headers, every other column a label), netbox (NetBox\*(Aqs virtual machines: its REST answer or its CSV export — read only, its clusters not connected); auto names it from the file (a `.csv` file is csv). Written whole to `estm/imports/<name>.yaml` — a second import of the same name replaces the first. `\-\-dry\-run true`: what it would write. Exit 0; 3 the file or the format does not hold.
+The formats: estm (an inventory), disc (asset records and their relationships), vvft (`aoex vvft list vms|platforms|hosts \-\-json`), vcft (`aoex vcft list containers|platforms \-\-json`), csv (a header and one VM or container per line; `\-\-columns field=Header,…` maps estm\*(Aqs fields to other headers, every other column a label), netbox (NetBox\*(Aqs virtual machines: its REST answer or its CSV export — read only, its clusters not connected), secm (secm\*(Aqs kept reading of a cloud account, `secm/clouds/<account>.yaml`: the account a platform of kind cloud, its identities, policies, buckets, security groups and trails cloud resources — names, ids and regions only); auto names it from the file (a `.csv` file is csv). Written whole to `estm/imports/<name>.yaml` — a second import of the same name replaces the first. `\-\-dry\-run true`: what it would write. Exit 0; 3 the file or the format does not hold.
 .SH OPTIONS
 .TP
 \fB\-\-file\fR \fI<FILE>\fR
 The file (JSON or YAML)
 .TP
 \fB\-\-format\fR \fI<FORMAT>\fR [default: auto]
-The format: auto, estm, disc, vvft, vcft, csv, netbox
+The format: auto, estm, disc, vvft, vcft, csv, netbox, secm
 .br
 
 .br
@@ -35,6 +35,8 @@ vcft
 csv
 .IP \(bu 2
 netbox
+.IP \(bu 2
+secm
 .RE
 .TP
 \fB\-\-columns\fR \fI<COLUMNS>\fR [default: ]

@@ -14,7 +14,7 @@ variables:
   WORKFLOW: 'wfen'  # wfen | queue — the workflow engine that runs this card
   WORKLOAD: 'wlen'  # wlen | slurm — the workload engine that places its work
   FILE: ''  # The file (JSON or YAML)
-  FORMAT: 'auto'  # The format: auto, estm, disc, vvft, vcft, csv, netbox — auto | estm | disc | vvft | vcft | csv | netbox
+  FORMAT: 'auto'  # The format: auto, estm, disc, vvft, vcft, csv, netbox, secm — auto | estm | disc | vvft | vcft | csv | netbox | secm
   COLUMNS: ''  # csv: estm's fields read from other headers, field=Header,… (kind, name, uri, platform, node, state, image, uuid, cpus, memory_mib, addresses, owner, class, service, lab); empty = the headers of the fields' own names
   NAME: ''  # The import's name (its file in the store); empty = the file's name without its extension
   DRY_RUN: 'false'  # true = read the file, say what would be written, write nothing — true | false

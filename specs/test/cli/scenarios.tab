@@ -9,6 +9,7 @@
 actions-needs         single       wf/actions-needs.yaml
 change-events         single-fake  wf/change-events.yaml
 check-classes         single       wf/check-classes.yaml
+cloud-resources       single-fake  wf/cloud-resources.yaml
 collect-node          single-fake  wf/collect-node.yaml
 collected-age         single-fake  wf/collected-age.yaml
 coverage              single-fake  wf/coverage.yaml
