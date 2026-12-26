@@ -154,6 +154,7 @@ enum Format {
     Vcft,
     Csv,
     Netbox,
+    Secm,
 }
 
 #[derive(Subcommand)]
@@ -358,6 +359,36 @@ enum ListCmd {
         #[arg(long = "output", value_name = "OUTPUT", default_value = "text", action = clap::ArgAction::Set, value_parser = crate::output_json())]
         json: bool,
     },
+    /// The cloud accounts' resources: identities, policies, buckets, security groups, trails — per account and region.
+    ///
+    /// One row per resource a cloud account's reading names (secm's
+    /// `collect cloud`, taken in by `aoex estm import findings --format
+    /// secm`): its type (identity-user, identity-group, identity-role,
+    /// policy, bucket, security-group, trail), name, the provider's id,
+    /// the account (a platform of kind cloud in `list platforms`) and the
+    /// region (`-` = the account's, in no region). An inventory, not a
+    /// judgement: what is wrong with a resource is secm's findings. The
+    /// estate's accounts see them under the organisation scope. Read only.
+    /// Exit 0; 3 the store does not hold or a type that is none.
+    #[command(
+        after_long_help = "Examples:\n  aoex estm list resources\n  aoex estm list resources --platform prod --type bucket\n  aoex estm list resources --region eu-central-1 --output json\n  aoex estm list resources --where 'type~identity and account=prod' --output csv"
+    )]
+    Resources {
+        /// Only the resources of this account: its platform URI (aws://prod) or its name; empty = every account.
+        #[arg(long, value_name = "PLATFORM", default_value = "")]
+        platform: String,
+        /// Only this type: identity-user, identity-group, identity-role, policy, bucket, security-group, trail; empty = every type.
+        #[arg(long = "type", value_name = "TYPE", default_value = "")]
+        rtype: String,
+        /// Only the resources of this region; empty = every region and the accounts' own.
+        #[arg(long, value_name = "REGION", default_value = "")]
+        region: String,
+        /// The form of the answer: text, json or csv (csv: the resource rows, one line each).
+        #[arg(long = "output", value_name = "OUTPUT", default_value = "text", action = clap::ArgAction::Set, value_parser = crate::output_rows())]
+        json: Out,
+        #[command(flatten)]
+        filter: Filter,
+    },
     /// The relations between the inventory's objects: what runs on what, who owns it, its service, lab, pod, image and storage.
     ///
     /// One row per relation, read from the fields the rows have (nothing
@@ -483,8 +514,11 @@ enum ImportCmd {
     /// VM or container per line; `--columns field=Header,…` maps estm's
     /// fields to other headers, every other column a label), netbox
     /// (NetBox's virtual machines: its REST answer or its CSV export — read
-    /// only, its clusters not connected); auto names it from the file (a
-    /// `.csv` file is csv). Written whole to `estm/imports/<name>.yaml` — a second
+    /// only, its clusters not connected), secm (secm's kept reading of a
+    /// cloud account, `secm/clouds/<account>.yaml`: the account a platform
+    /// of kind cloud, its identities, policies, buckets, security groups
+    /// and trails cloud resources — names, ids and regions only); auto
+    /// names it from the file (a `.csv` file is csv). Written whole to `estm/imports/<name>.yaml` — a second
     /// import of the same name replaces the first. `--dry-run true`: what it
     /// would write. Exit 0; 3 the file or the format does not hold.
     #[command(
@@ -494,7 +528,7 @@ enum ImportCmd {
         /// The file (JSON or YAML).
         #[arg(value_hint = clap::ValueHint::AnyPath, long, value_name = "FILE", required = true)]
         file: String,
-        /// The format: auto, estm, disc, vvft, vcft, csv, netbox.
+        /// The format: auto, estm, disc, vvft, vcft, csv, netbox, secm.
         #[arg(long, value_enum, value_name = "FORMAT", default_value = "auto")]
         format: Format,
         /// csv: estm's fields read from other headers, field=Header,… (kind, name, uri, platform, node, state, image, uuid, cpus, memory_mib, addresses, owner, class, service, lab); empty = the headers of the fields' own names.
@@ -762,7 +796,7 @@ impl Filter {
 fn put(out: Out, v: &Value, text: &str) {
     match out {
         Out::Csv => {
-            let rows = ["vms", "containers", "workloads", "nodes", "platforms", "changes", "relations", "rows"]
+            let rows = ["vms", "containers", "workloads", "nodes", "platforms", "changes", "relations", "resources", "rows"]
                 .iter()
                 .find_map(|k| v[*k].as_array())
                 .cloned()
@@ -1124,6 +1158,20 @@ fn container_rows(c: &Ctx) -> Vec<Value> {
         .collect()
 }
 
+/// THE CLOUD RESOURCE ROWS: the stored resource with its kind and its account's name.
+fn resource_rows(c: &Ctx) -> Vec<Value> {
+    c.inv
+        .resources
+        .iter()
+        .map(|x| {
+            let mut r = serde_json::to_value(x).unwrap_or(Value::Null);
+            r["kind"] = json!("resource");
+            r["platform_name"] = json!(c.inv.platform(&x.platform).map(|p| p.name.clone()).unwrap_or_default());
+            r
+        })
+        .collect()
+}
+
 /// How a platform is connected, in words — or what it needs.
 fn connection(p: &estm_lib::model::Platform, installed: &Option<Vec<String>>) -> (bool, String) {
     let fam = if p.kind == "container" {
@@ -1133,6 +1181,9 @@ fn connection(p: &estm_lib::model::Platform, installed: &Option<Vec<String>>) ->
     };
     if p.state == "unreached" {
         return (false, format!("unreached — {}", p.reason));
+    }
+    if p.kind == "cloud" {
+        return (false, format!("read by secm at {} — aoex secm collect cloud", p.seen));
     }
     if let Some(n) = p.source.strip_prefix("collect:") {
         return (true, format!("connected — the collector of {n}"));
@@ -1379,6 +1430,7 @@ fn run(cli: Cli) -> Result<ExitCode, Fail> {
                 part.containers.len(),
                 if part.hosts.is_empty() { String::new() } else { format!(", {} host(s) beyond the own nodes", part.hosts.len()) }
             );
+            let summary = if part.resources.is_empty() { summary } else { summary.replacen(" (", &format!(", {} cloud resource(s) (", part.resources.len()), 1) };
             if dry_run {
                 say(
                     8120,
@@ -1407,7 +1459,7 @@ fn run(cli: Cli) -> Result<ExitCode, Fail> {
             }
             print(
                 j,
-                &json!({ "name": name, "format": detected, "file": out, "dry_run": dry_run, "platforms": part.platforms.len(), "vms": part.vms.len(), "containers": part.containers.len(), "hosts": part.hosts.len() }),
+                &json!({ "name": name, "format": detected, "file": out, "dry_run": dry_run, "platforms": part.platforms.len(), "vms": part.vms.len(), "containers": part.containers.len(), "hosts": part.hosts.len(), "resources": part.resources.len() }),
                 "",
             );
             Ok(ExitCode::SUCCESS)
@@ -2004,13 +2056,15 @@ fn list(cmd: ListCmd) -> Result<ExitCode, Fail> {
                         .iter()
                         .filter(|x| x.platform == p.uri)
                         .count());
-                    r["actions"] = json!(actions::for_platform(
+                    r["resources"] = json!(c.inv.resources.iter().filter(|x| x.platform == p.uri).count());
+                    // a cloud account is read by secm: no family's command is offered on it here
+                    r["actions"] = if p.kind == "cloud" { json!([]) } else { json!(actions::for_platform(
                         &c.installed,
                         &p.uri,
                         &p.kind,
                         &p.ptype,
                         connected
-                    ));
+                    )) };
                     r
                 })
                 .collect();
@@ -2158,6 +2212,32 @@ fn list(cmd: ListCmd) -> Result<ExitCode, Fail> {
             );
             Ok(ExitCode::SUCCESS)
         }
+        ListCmd::Resources { platform, rtype, region, json: out, filter } => {
+            if !rtype.is_empty() && !estm_lib::model::RESOURCE_TYPES.contains(&rtype.as_str()) {
+                return Err(Fail(3, msg(1041, &[("value", &rtype), ("types", &estm_lib::model::RESOURCE_TYPES.join(", "))])));
+            }
+            let c = ctx(true)?;
+            let mut rows = resource_rows(&c);
+            rows.retain(|r| {
+                (platform.is_empty() || cell(r, "platform") == platform || cell(r, "account") == platform)
+                    && (rtype.is_empty() || cell(r, "type") == rtype)
+                    && (region.is_empty() || cell(r, "region") == region)
+            });
+            scoped(&c, &mut rows, true);
+            filter.apply(&mut rows)?;
+            let mut by: std::collections::BTreeMap<String, usize> = Default::default();
+            for r in &rows {
+                *by.entry(cell(r, "type")).or_default() += 1;
+            }
+            let unreached: Vec<Value> = c.inv.platforms.iter().filter(|p| p.kind == "cloud" && p.state == "unreached").map(|p| json!({ "platform": p.uri, "reason": p.reason })).collect();
+            let dash = |s: String| if s.is_empty() { "-".to_string() } else { s };
+            let text = table::table(
+                &["RESOURCE", "TYPE", "ACCOUNT", "REGION", "ID", "SEEN"],
+                &rows.iter().map(|r| vec![cell(r, "name"), cell(r, "type"), cell(r, "account"), dash(cell(r, "region")), dash(cell(r, "id")), cell(r, "seen")]).collect::<Vec<_>>(),
+            );
+            put(out, &with(json!({ "resources": rows, "count": by, "unreached": unreached, "not_collected": c.not_collected }), c.freshness()), &text);
+            Ok(ExitCode::SUCCESS)
+        }
         ListCmd::Relations { row, relation, depth, json: out, filter } => {
             if !relation.is_empty() && !estm_lib::relations::RELATIONS.contains(&relation.as_str()) {
                 return Err(Fail(3, msg(1039, &[("value", &relation), ("relations", &estm_lib::relations::RELATIONS.join(", "))])));
@@ -2170,6 +2250,9 @@ fn list(cmd: ListCmd) -> Result<ExitCode, Fail> {
             let every_row = !c.scope.0 || c.scope.1;
             scoped(&c, &mut rows, false);
             let platforms: Vec<Value> = if every_row { c.inv.platforms.iter().map(|p| serde_json::to_value(p).unwrap_or(Value::Null)).collect() } else { Vec::new() };
+            if every_row {
+                rows.extend(resource_rows(&c));
+            }
             let mut rel = estm_lib::relations::derive(&rows, &platforms);
             if !row.trim().is_empty() {
                 let ends = estm_lib::relations::ends(&rel, &row);
@@ -2355,7 +2438,7 @@ mod tests {
     fn the_catalog_has_every_message_the_command_emits() {
         for n in [
             1001, 1002, 1003, 1004, 1005, 1006, 1007, 1008, 1009, 1010, 1011, 1012, 1013, 1014,
-            1015, 1016, 1017, 1018, 1019, 1020, 1021, 1022, 1023, 1024, 1025, 1026, 1027, 1028, 1029, 1030, 1031, 1032, 1033, 1034, 1035, 1036, 1037, 1038, 1039, 1040, 8120, 8121, 8122,
+            1015, 1016, 1017, 1018, 1019, 1020, 1021, 1022, 1023, 1024, 1025, 1026, 1027, 1028, 1029, 1030, 1031, 1032, 1033, 1034, 1035, 1036, 1037, 1038, 1039, 1040, 1041, 8120, 8121, 8122,
         ] {
             assert!(!msg(n, &[]).contains("(no text)"), "ESTM{n}");
         }

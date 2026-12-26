@@ -131,6 +131,9 @@ messages:
   1040:
     severity: E
     text: "--depth {value}: the steps to follow are 1 to 8"
+  1041:
+    severity: E
+    text: "--type {value}: not a type of a cloud resource — {types}"
 
   # ── the shared policy command (ao-clap policy-lib; block 8000-8099 in
   # every family) ─────────────────────────────────────────────────

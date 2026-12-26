@@ -7,6 +7,7 @@
 //! | `disc` | disc's asset records (`assets` and `relationships`, or a list of assets) | a hypervisor, a cluster, a container engine, a physical host something is `hosted_on` → a platform; a virtual machine, a cloud instance → a VM; a container, a pod → a container |
 //! | `vvft` | `aoex vvft list vms --output json`, `list platforms --json` | its VMs and platforms |
 //! | `vcft` | `aoex vcft list containers --output json`, `list platforms --json` | its containers and engines |
+//! | `secm` | secm's kept reading of a cloud account (`secm/clouds/<account>.yaml`, written by `aoex secm collect cloud`) | the account → a platform of kind cloud; its identities, policies, buckets, security groups and trails → cloud resources |
 //!
 //! `auto` names the format from the file. An imported platform is not
 //! connected: no collector and no family reaches it until vvft, vcft or a
@@ -16,9 +17,9 @@ use std::collections::BTreeMap;
 
 use serde_json::Value;
 
-use crate::model::{type_of, Container, Part, Platform, Vm};
+use crate::model::{type_of, Container, Part, Platform, Resource, Vm};
 
-pub const FORMATS: &[&str] = &["auto", "estm", "disc", "vvft", "vcft", "csv", "netbox"];
+pub const FORMATS: &[&str] = &["auto", "estm", "disc", "vvft", "vcft", "csv", "netbox", "secm"];
 
 fn s(v: &Value, k: &str) -> String {
     match v.get(k) {
@@ -62,6 +63,10 @@ fn labels(v: &Value) -> BTreeMap<String, String> {
 
 /// The format of a document.
 pub fn detect(v: &Value) -> &'static str {
+    // secm's cloud reading: an account of a provider with its state
+    if v.get("account").is_some_and(Value::is_string) && v.get("provider").is_some_and(Value::is_string) && v.get("state").is_some_and(Value::is_string) {
+        return "secm";
+    }
     let first = |k: &str| {
         v.get(k)
             .and_then(Value::as_array)
@@ -83,6 +88,78 @@ pub fn detect(v: &Value) -> &'static str {
         return "vcft";
     }
     "estm"
+}
+
+/// SECM'S CLOUD READING as rows: the account a platform of kind cloud
+/// (`<provider>://<account>`; estm does not reach it — secm read it, an
+/// account that did not answer is unreached with secm's reason), and what
+/// the reading names as resources. Only names, ids and regions are taken:
+/// no policy statement, no credential state — the judging stays secm's.
+fn cloud(v: &Value, source: &str, at: &str, part: &mut Part) -> Result<(), String> {
+    let (account, provider) = (s(v, "account"), s(v, "provider"));
+    let ok = |x: &str| !x.is_empty() && x.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.'));
+    if !ok(&account) || !ok(&provider) {
+        return Err("not a cloud reading of secm: `account` and `provider` must name the account and its provider".into());
+    }
+    let uri = format!("{provider}://{account}");
+    let read_at = s(v, "at");
+    let mut labels = BTreeMap::new();
+    for (k, f) in [("account_id", "account_id"), ("read_at", "at"), ("read_by_node", "node")] {
+        if !s(v, f).is_empty() {
+            labels.insert(k.to_string(), s(v, f));
+        }
+    }
+    let unreached = s(v, "state") == "unreached";
+    part.platforms.push(Platform {
+        uri: uri.clone(),
+        name: account.clone(),
+        kind: "cloud".into(),
+        ptype: provider.clone(),
+        labels,
+        state: if unreached { "unreached".into() } else { "not-connected".into() },
+        reason: if unreached { s(v, "reason") } else { String::new() },
+        source: source.into(),
+        seen: if read_at.is_empty() { at.into() } else { read_at },
+        ..Platform::default()
+    });
+    let list = |k: &str| v.get(k).and_then(Value::as_array).cloned().unwrap_or_default();
+    let mut add = |rtype: &str, name: String, id: String, region: String| {
+        if name.is_empty() {
+            return;
+        }
+        part.resources.push(Resource {
+            uri: format!("{uri}/{rtype}/{}/{name}", if region.is_empty() { "global" } else { &region }),
+            name,
+            rtype: rtype.into(),
+            id,
+            platform: uri.clone(),
+            account: account.clone(),
+            region,
+            labels: BTreeMap::new(),
+            source: source.into(),
+            seen: at.into(),
+        });
+    };
+    for i in list("identities") {
+        let kind = s(&i, "kind");
+        if matches!(kind.as_str(), "user" | "group" | "role") {
+            add(&format!("identity-{kind}"), s(&i, "name"), s(&i, "arn"), String::new());
+        }
+    }
+    for d in list("policies") {
+        add("policy", s(&d, "name"), s(&d, "arn"), String::new());
+    }
+    for b in list("buckets") {
+        add("bucket", s(&b, "name"), String::new(), String::new());
+    }
+    for g in list("security_groups") {
+        let (name, id) = (s(&g, "name"), s(&g, "id"));
+        add("security-group", if name.is_empty() { id.clone() } else { name }, id, s(&g, "region"));
+    }
+    for t in list("trails") {
+        add("trail", s(&t, "name"), s(&t, "arn"), s(&t, "home_region"));
+    }
+    Ok(())
 }
 
 /// Read a document (JSON or YAML) as JSON.
@@ -116,6 +193,7 @@ pub fn to_part(v: &Value, format: &str, name: &str, at: &str) -> Result<Part, St
         ..Part::default()
     };
     match format {
+        "secm" => cloud(v, &source, at, &mut part)?,
         "estm" => {
             let p: Part =
                 serde_json::from_value(v.clone()).map_err(|e| format!("not an inventory: {e}"))?;
@@ -135,6 +213,15 @@ pub fn to_part(v: &Value, format: &str, name: &str, at: &str) -> Result<Part, St
                 .collect();
             part.containers = p
                 .containers
+                .into_iter()
+                .map(|mut x| {
+                    x.source = source.clone();
+                    x.seen = at.into();
+                    x
+                })
+                .collect();
+            part.resources = p
+                .resources
                 .into_iter()
                 .map(|mut x| {
                     x.source = source.clone();
@@ -499,6 +586,56 @@ fn disc(v: &Value, source: &str, at: &str, part: &mut Part) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    const READING: &str = r#"{"account": "prod", "provider": "aws", "at": "2026-12-01T10:00:00Z", "by": "aoadm", "node": "n1", "state": "read", "account_id": "111122223333",
+        "identities": [{"kind": "user", "name": "alice", "arn": "arn:aws:iam::111122223333:user/alice", "inline": [{"name": "p", "statements": [{"effect": "Allow", "actions": ["*"]}]}]},
+                       {"kind": "role", "name": "deploy", "arn": "arn:aws:iam::111122223333:role/deploy"}, {"kind": "group", "name": "admins"}, {"kind": "other", "name": "x"}],
+        "policies": [{"name": "ReadAll", "arn": "arn:aws:iam::111122223333:policy/ReadAll"}],
+        "credentials": [{"user": "alice", "password_enabled": true, "mfa_active": false}],
+        "buckets": [{"name": "logs", "policy_public": true}],
+        "security_groups": [{"region": "eu-central-1", "id": "sg-1", "name": "web"}, {"region": "eu-west-1", "id": "sg-2", "name": ""}],
+        "trails": [{"name": "main", "arn": "arn:aws:cloudtrail:eu-central-1:111122223333:trail/main", "home_region": "eu-central-1", "logging": true}]}"#;
+
+    #[test]
+    fn a_cloud_reading_of_secm_becomes_an_account_platform_and_its_resources() {
+        let v = read(READING).unwrap();
+        assert_eq!(detect(&v), "secm");
+        let p = to_part(&v, "auto", "prod", "2026-12-02T00:00:00Z").unwrap();
+        assert_eq!(p.platforms.len(), 1);
+        let a = &p.platforms[0];
+        assert_eq!((a.uri.as_str(), a.kind.as_str(), a.ptype.as_str(), a.name.as_str(), a.state.as_str()), ("aws://prod", "cloud", "aws", "prod", "not-connected"));
+        assert_eq!(a.labels["account_id"], "111122223333");
+        assert_eq!(a.seen, "2026-12-01T10:00:00Z");
+        let by = |t: &str| p.resources.iter().filter(|r| r.rtype == t).map(|r| r.name.as_str()).collect::<Vec<_>>();
+        assert_eq!(by("identity-user"), ["alice"]);
+        assert_eq!(by("identity-role"), ["deploy"]);
+        assert_eq!(by("identity-group"), ["admins"]);
+        assert_eq!(by("policy"), ["ReadAll"]);
+        assert_eq!(by("bucket"), ["logs"]);
+        // a security group without a name is named by its id
+        assert_eq!(by("security-group"), ["web", "sg-2"]);
+        assert_eq!(by("trail"), ["main"]);
+        assert_eq!(p.resources.len(), 8);
+        let sg = p.resources.iter().find(|r| r.name == "web").unwrap();
+        assert_eq!((sg.uri.as_str(), sg.region.as_str(), sg.id.as_str(), sg.platform.as_str(), sg.account.as_str()), ("aws://prod/security-group/eu-central-1/web", "eu-central-1", "sg-1", "aws://prod", "prod"));
+        assert_eq!(p.resources.iter().find(|r| r.name == "alice").unwrap().uri, "aws://prod/identity-user/global/alice");
+        assert!(p.resources.iter().all(|r| r.source == "import:prod"));
+        // nothing of the policies' statements or the credentials' state is taken
+        let text = serde_json::to_string(&p).unwrap();
+        assert!(!text.contains("Allow") && !text.contains("mfa") && !text.contains("policy_public"), "{text}");
+        assert!(p.vms.is_empty() && p.containers.is_empty());
+    }
+
+    #[test]
+    fn an_account_that_did_not_answer_is_unreached_and_a_reading_without_its_account_is_refused() {
+        let v = read(r#"{"account": "gone", "provider": "aws", "at": "t", "state": "unreached", "reason": "the profile down-audit does not answer"}"#).unwrap();
+        let p = to_part(&v, "secm", "gone", "now").unwrap();
+        assert_eq!((p.platforms[0].state.as_str(), p.platforms[0].reason.as_str()), ("unreached", "the profile down-audit does not answer"));
+        assert!(p.resources.is_empty());
+        let bad = read(r#"{"account": "a/b", "provider": "aws", "state": "read"}"#).unwrap();
+        assert!(to_part(&bad, "secm", "x", "now").unwrap_err().contains("not a cloud reading of secm"));
+        assert!(to_part(&read(r#"{"vms": []}"#).unwrap(), "secm", "x", "now").is_err());
+    }
     use serde_json::json;
 
     // tests: import findings

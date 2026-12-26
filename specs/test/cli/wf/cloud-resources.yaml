@@ -1,0 +1,69 @@
+# AO workflow — scenario: cloud-resources
+#
+# CLOUD RESOURCES IN THE ESTATE INVENTORY: a cloud account's reading as
+# secm keeps it (fixtures/imports/secm-clouds, written in that shape for
+# this scenario — no real account was read; partial until a recorded run
+# with a real account's reading) is taken in by `import findings`: the
+# account is a platform of kind cloud, its identities, policies, buckets,
+# security groups and trails are rows of `list resources` with type, id,
+# account and region — names only, nothing of a policy's statements or a
+# credential's state. An account that did not answer is an unreached
+# platform with secm's reason. The rows filter by account, type, region and
+# --where, come as CSV, and relate to their account in `list relations`.
+name: cloud-resources
+description: |-
+  Scenario: estm import findings --format secm + list resources — an AWS account's reading in secm's shape (a fixture, no real account read) becomes platform aws://prod (kind cloud) with 9 resources: identities, a policy, buckets, security groups per region, a trail; nothing of statements or credentials is taken; --platform, --type, --region, --where and csv; an account that did not answer is unreached with the reason; list relations has resource → account; ESTM1041E for a type that is none.
+runner: shell
+variables:
+  WORK: ''      # the scratch for the captures. Required.
+  FIXTURES: ''  # the committed fixtures (imports/secm-clouds). Required.
+sandbox:
+  env:
+    WORK: $CASE_TMP/work
+    AO_HOME: $CASE_TMP/appl
+    AO_DATA: $CASE_TMP/data
+    AO_NODE: n1
+    AO_ESTM_ESTATE_STORE: none
+    AO_ESTM_EVENTS: 'false'
+tier: single-fake
+audience: quick
+tasks:
+- name: import-the-reading
+  command: >-
+    set -e; mkdir -p "${WORK}" "$AO_HOME/config"; C="${FIXTURES}/imports/secm-clouds";
+    aoex estm import findings --file "$C/prod.yaml" --dry-run true 2> "${WORK}/dry.err";
+    grep -q '^ESTM8120I DRY RUN: nothing changed — aoex estm import findings: 1 platform(s), 0 VM(s), 0 container(s), 9 cloud resource(s) (secm) from ' "${WORK}/dry.err";
+    test ! -e "$AO_DATA/estm/imports/prod.yaml";
+    aoex estm import findings --file "$C/prod.yaml" --output json > "${WORK}/i.json" 2> "${WORK}/i.err";
+    grep -q '^ESTM1009I imported prod: 1 platform(s), 0 VM(s), 0 container(s), 9 cloud resource(s) (secm) → ' "${WORK}/i.err";
+    python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); assert (d["format"], d["platforms"], d["resources"]) == ("secm", 1, 9), d' "${WORK}/i.json";
+    ! grep -Eq 'Allow|mfa_active|policy_public|password_enabled' "$AO_DATA/estm/imports/prod.yaml" || exit 1;
+    aoex estm import findings --file "$C/gone.yaml" --format secm 2> /dev/null;
+    aoex estm list platforms --output json > "${WORK}/pl.json";
+    python3 -c 'import json,sys; p={r["uri"]: r for r in json.load(open(sys.argv[1]))["platforms"]};
+    a=p["aws://prod"]; g=p["aws://gone"];
+    assert (a["kind"], a["type"], a["name"], a["resources"], a["connected"], a["actions"]) == ("cloud", "aws", "prod", 9, False, []), a;
+    assert a["connection"] == "read by secm at 2026-12-01T10:00:00Z — aoex secm collect cloud" and a["labels"]["account_id"] == "111122223333", a;
+    assert (g["state"], g["resources"]) == ("unreached", 0) and g["connection"].startswith("unreached — aws sts get-caller-identity: the profile down-audit"), g' "${WORK}/pl.json"
+- name: list-the-resources
+  depends_on: [import-the-reading]
+  command: >-
+    set -e;
+    aoex estm list resources --output json > "${WORK}/r.json";
+    python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); r={x["uri"]: x for x in d["resources"]};
+    assert d["count"] == {"bucket": 2, "identity-group": 1, "identity-role": 1, "identity-user": 1, "policy": 1, "security-group": 2, "trail": 1}, d["count"];
+    w=r["aws://prod/security-group/eu-central-1/web"]; assert (w["type"], w["id"], w["region"], w["account"], w["platform"], w["source"]) == ("security-group", "sg-0a1", "eu-central-1", "prod", "aws://prod", "import:prod"), w;
+    u=r["aws://prod/identity-user/global/alice"]; assert (u["id"], u["region"]) == ("arn:aws:iam::111122223333:user/alice", ""), u;
+    assert d["unreached"] == [{"platform": "aws://gone", "reason": "aws sts get-caller-identity: the profile down-audit does not answer"}], d["unreached"]' "${WORK}/r.json";
+    aoex estm list resources --platform prod --type bucket > "${WORK}/b.txt"; grep -q '^RESOURCE  *TYPE  *ACCOUNT  *REGION  *ID  *SEEN' "${WORK}/b.txt"; grep -q '^prod-logs  *bucket  *prod  *-  *-  ' "${WORK}/b.txt"; test "$(wc -l < "${WORK}/b.txt")" -eq 3;
+    aoex estm list resources --region eu-west-1 --output json > "${WORK}/w.json";
+    python3 -c 'import json,sys; assert [x["name"] for x in json.load(open(sys.argv[1]))["resources"]] == ["db"]' "${WORK}/w.json";
+    aoex estm list resources --where 'type~identity and account=prod' --output csv > "${WORK}/i.csv"; test "$(wc -l < "${WORK}/i.csv")" -eq 4; grep -q 'alice' "${WORK}/i.csv";
+    aoex estm list relations --row aws://prod --output json > "${WORK}/rel.json";
+    python3 -c 'import json,sys; e=json.load(open(sys.argv[1]))["relations"];
+    assert len(e) == 9 and all((x["relation"], x["from_kind"], x["to"], x["to_name"]) == ("on-platform", "resource", "aws://prod", "prod") for x in e), e' "${WORK}/rel.json";
+    rc=0; aoex estm list resources --type instance 2> "${WORK}/e" || rc=$?; test "$rc" -eq 3;
+    grep -q '^ESTM1041E --type instance: not a type of a cloud resource — identity-user, identity-group, identity-role, policy, bucket, security-group, trail' "${WORK}/e"
+edges:
+- from: import-the-reading
+  to: list-the-resources

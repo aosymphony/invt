@@ -1,0 +1,8 @@
+# An account that did not answer, as secm keeps it.
+account: gone
+provider: aws
+at: '2026-12-01T10:00:05Z'
+by: aoadm
+node: n1
+state: unreached
+reason: 'aws sts get-caller-identity: the profile down-audit does not answer'

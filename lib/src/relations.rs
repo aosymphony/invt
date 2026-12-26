@@ -6,7 +6,7 @@
 //!
 //! | relation | from | to | read from |
 //! |---|---|---|---|
-//! | `on-platform` | VM, container | platform | the row's `platform` |
+//! | `on-platform` | VM, container, cloud resource | platform | the row's `platform` (a cloud resource's account) |
 //! | `runs-on` | VM, container, platform | node | `node` |
 //! | `in-cluster` | platform | cluster | `cluster` |
 //! | `owned-by` | VM, container | account | the row's owner (overlay, lab, label) |

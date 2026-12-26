@@ -112,12 +112,13 @@ topic: inventory
 
 | Format | The document | What becomes a row |
 |---|---|---|
-| `estm` | `platforms`, `vms`, `containers` in estm's own shape | each as it is |
+| `estm` | `platforms`, `vms`, `containers`, `resources` in estm's own shape | each as it is |
 | `disc` | disc's asset records (`assets`, `relationships`) or a list of assets | a hypervisor, cluster, engine, or a host something is `hosted_on` → a platform; a virtual machine or cloud instance → a VM; a container or pod → a container |
 | `vvft` | `aoex vvft list vms --output json`, `list platforms --output json`, `list hosts --output json` | its VMs (with their address), its platforms, and its platforms' hosts — the hosts beyond the own nodes `list capacity` shows |
 | `vcft` | `aoex vcft list containers --output json`, `list platforms --output json` | its containers and engines |
 | `csv` | a header and one VM or container per line (`--columns field=Header,…`) | each line a VM (kind `vm`, the default) or a container; its platform a name (`csv://<import>/<name>`) or a URI; every other column a label |
 | `netbox` | NetBox's virtual machines: its REST answer or its CSV export | each a VM of its cluster `netbox://<import>/<cluster>`; tenant → owner, role and site → labels, tags `key=value` → labels, custom fields → `cf-<name>` |
+| `secm` | secm's kept reading of a cloud account (`secm/clouds/<account>.yaml`) | the account → a platform of kind `cloud` (`<provider>://<account>`); its identities, policies, buckets, security groups and trails → cloud resources (names, ids, regions) |
 
 - `auto` names the format from the document.
 - An imported platform is not connected until a node's collector, vvft or vcft reaches it.
@@ -205,6 +206,13 @@ expect:
 - `aoex estm list coverage`: per VM and container whether prot backs it up, moni watches it, cert has a certificate for it and it has an owner.
 - A missing aspect is a finding with the command that closes it; a family not installed is `unknown — needs <family>`, never covered and never missing.
 - It reads the families' own files on this node (prot's policies, moni's estate, cert's inventory) and changes nothing.
+
+## The cloud resources
+
+- A cloud account's resources are rows of the inventory beside the VMs and containers: `aoex estm list resources`.
+- estm reads no cloud itself: secm reads the account, read only, and keeps its reading; `aoex estm import findings --format secm` takes the reading in — the account as a platform of kind `cloud`, its identities, policies, buckets, security groups and trails as resources with their type, id, account and region.
+- Only names, ids and regions are taken; the judging of a resource stays secm's.
+- The reading's shape is secm's (`secm/clouds/<account>.yaml`); the scenario `cloud-resources` runs on a fixture in that shape, and the row is live after a recorded run with a real account's reading.
 
 ## The relations
 
