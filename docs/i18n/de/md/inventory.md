@@ -1,7 +1,7 @@
 ---
 kind: design
 topic: inventory
-translated_from: {source: md/inventory.md, sha256: b4312890e244ebc118d509a019de673b4512b664f73b479c72efd6da1827effc, lang: de}
+translated_from: {source: md/inventory.md, sha256: 185402f32a6fe21f36abaa70dc8f5b42c0dc4e29a78ee979f9b7d3f17781693a, lang: de}
 ---
 
 # Das Inventar des Bestands
@@ -25,7 +25,7 @@ translated_from: {source: md/inventory.md, sha256: b4312890e244ebc118d509a019de6
 | Host außerhalb der eigenen Knoten | seine URI (`proxmox://pve9:8006/pve9`) | Name, Plattform, Cluster, CPUs, Speicher, laufende VMs, Wartung, Quelle, gesehen – ein Import der Hosts einer Familie (`aoex vvft list hosts`) |
 | Container | `<engine URI>/<name>` | Plattform (seine Engine), Knoten, ID, Image, Zustand, veröffentlichte Ports, Pod, Labels, Quelle, gesehen |
 
-- `source` sagt, woher eine Zeile kommt: `collect:<node>`, `import:<name>`, `vvft`, `vcft`, `registry`.
+- `source` sagt, woher eine Zeile kommt: `collect:<node>`, `import:<name>`, `vvft`, `vcft`, `registry`; `overlay`, was ein Betreiber auf ihr gesetzt hat (das Overlay von estm).
 - Ein Feld, das eine Quelle nicht nennt, bleibt leer und wird nie erfunden.
 - Zwei Quellen, die eine Zeile nennen, ergeben eine Zeile: Die eigene Erfassung eines Knotens gewinnt, dann die Registries der Familien, dann die Importe; eine spätere Quelle füllt, was die erste leer gelassen hat.
 - Eine Plattform, die eine VM oder ein Container nennt, die aber keine Quelle registriert hat, ist eine eigene Zeile, nicht verbunden.
@@ -42,11 +42,51 @@ translated_from: {source: md/inventory.md, sha256: b4312890e244ebc118d509a019de6
 | `estm/collected/<node>.yaml` | die Erfassung eines Knotens: Plattformen, VMs, Container, Kapazität, Sicherheitszustand | `collect node` auf diesem Knoten – jeder Knoten seine eigene Datei |
 | `estm/imports/<name>.yaml` | ein Import | `import findings` |
 | `estm/platforms.yaml` | DIE PLATTFORM-REGISTRY DES BESTANDS: die VM-Plattformen (Art `vm`) und die Container-Engines (Art `container`) und welche alten Registries von Familien importiert wurden (`imported`) | vvft und vcft über die Bibliothek von estm (`estm-lib`, Modul `registry`), `import registry` |
+| `estm/history/<source>/<time>.yaml` | DIE HISTORIE: ein Datensatz je Schreibvorgang einer Quelle (`collect-<node>`, `import-<name>`), der etwas geändert hat – ihre Änderungen mit den Feldern davor und danach | `collect node`, `import findings` |
+| `estm/queries.yaml` | die gespeicherten Abfragen: Name, Ausdruck, Auflistung, Beschreibung, von, am | `set query`, `delete query` (unter der Sperre des Speichers) |
+| `estm/overlay.yaml` | DAS OVERLAY: Eigentümer und Labels, die Betreiber auf Zeilen gesetzt haben, nach Zeilen-URI, jeweils mit wer und wann | `set owner`, `set label` (unter der Sperre des Speichers) |
 | `estm/platforms.yaml.lock` | gehalten für eine Änderung der Registry (`flock`) – von vvft und vcft gleichermaßen, auf jedem Knoten | der Schreiber |
 | `nodes/<node>.yaml` (im Bestandsspeicher) | die Knoten des Bestands: Name, die Adresse, unter der sein GUI-Daemon seinen Peers antwortet, sein libvirt (`system`: eine VM-Plattform für sich) | `aoex vvft add node` über die Bibliothek von estm (Modul `estate`) |
 
 - Jeder Schreibvorgang ist eine ganze Datei, die an ihren Platz umbenannt wird: Ein Leser sieht nie eine halbe Datei, zwei Knoten schreiben nie dieselbe.
 - Daneben gelesen, bis sie importiert sind, nie von estm geschrieben: die Registries, die die Familien vorher führten – `vvft/platforms.yaml` von vvft, `vcft/platforms.yaml` von vcft (die eines einzelnen Knotens unter `$AO_HOME`: `vvft.platforms.file`, `vcft.engines.file`).
+
+## Die Historie
+
+- Jede Erfassung und jeder Import wird vor dem Schreiben mit dem Teil verglichen, den er ersetzt; die Unterschiede sind ein Datensatz in `estm/history/<source>/`.
+- Eine Änderung: Eine Zeile erschien, verschwand oder änderte sich; eine geänderte Zeile nennt ihre Felder mit den Werten davor und danach.
+- Die verglichenen Felder: bei einer VM Zustand, Knoten, Plattform, CPUs, Speicher, Disks, Labels, Adressen, uuid; bei einem Container Zustand, Knoten, Plattform, Image, Ports, Pod, Labels, ID; bei einer Plattform Zustand, Grund, Name, Knoten, Cluster, Labels, Art, Typ; der Sicherheitszustand eines Knotens (sudo, NOPASSWD ALL, lauschende Ports, Firewall, was sie öffnet).
+- Wann eine Zeile gesehen wurde (`seen`), ist keine Änderung; ein Schreibvorgang ohne Änderung schreibt keinen Datensatz.
+- Datensätze, die älter sind als `estm.history.keep` (Standard 90d), werden gelöscht, wenn ihre Quelle den nächsten schreibt.
+- Ein Datensatz, der sich nicht schreiben lässt, wird gemeldet (ESTM1027W); die Erfassung oder der Import selbst bleibt bestehen.
+- Gelesen von `aoex estm list changes` und `show history`.
+
+## Die Änderungsereignisse
+
+- Jede Änderung, die eine Erfassung oder ein Import aufzeichnet, geht an den Benachrichtiger, die Familie ntfr (`aoex ntfr send`); seine Routen senden sie weiter – an einen Webhook, einen Chat, eine Mail, einen Service Desk. Niemand muss eine Auflistung abfragen.
+
+| Ereignis | Schweregrad | Wann |
+|---|---|---|
+| `estm.row.appeared` | info | eine VM, ein Container oder eine Plattform erschien |
+| `estm.row.vanished` | warning | eine VM, ein Container oder eine Plattform ist nicht mehr in der Quelle |
+| `estm.row.changed` | info | Zustand, Knoten, Klasse, Eigentümer oder ein anderes Feld änderte sich |
+| `estm.security.changed` | warning | sudo, NOPASSWD ALL, lauschende Ports oder Firewall eines Knotens änderten sich |
+| `estm.rows.changed` | info | mehr Änderungen in einem Schreibvorgang als estm.events.max (20): eine Meldung, die sie zählt |
+
+- Jede Meldung trägt die Labels `row` und `source` und die Felder `kind`, `node`, `change`, `fields` (davor → danach), `at`.
+- Der erste Schreibvorgang einer Quelle löst nichts aus: Jede Zeile wäre neu.
+- Die Routen: `$AO_HOME/config/estm/notify.toml` über der zentralen Datei; ein Beispiel in `specs/example/ntfr/notify.toml`.
+- Das Auslösen lässt die Erfassung oder den Import nie scheitern; was wohin gesendet wurde oder warum nicht, wird gesagt (ESTM1030I); ist ntfr nicht installiert, wird nichts gesendet, und die Historie bleibt.
+- `estm.events.enabled false`: keine Ereignisse.
+
+## Das Overlay
+
+- Eigentümer und Labels (eigene Felder) eines Betreibers auf einer VM- oder Container-Zeile, gesetzt mit `aoex estm set owner` und `set label`, gehalten in `estm/overlay.yaml`.
+- Das Overlay gewinnt über ein erfasstes Label desselben Namens; wo es nichts sagt, gilt das erfasste Label.
+- Sein Eigentümer ist der `owner` der Zeile und das Label `owner`; seine Labels zählen für die Klassen wie erfasste.
+- Jede Zeile sagt, was das Overlay gesetzt hat (`overlay`: Eigentümer, Labelnamen, von, am).
+- estm bleibt gegenüber dem Bestand nur lesend: Das Overlay ist die eigene Datei von estm, nie die Metadaten der VM oder die Labels des Containers.
+- Eine Zeile, die das Overlay nennt, die aber keine Quelle mehr hält, wird nicht aufgelistet; ihr Eintrag bleibt, bis er weggenommen wird.
 
 ## Die Kollektoren
 
@@ -56,9 +96,13 @@ translated_from: {source: md/inventory.md, sha256: b4312890e244ebc118d509a019de6
 | Podman, rootless | `podman ps --all --format json` als das Konto | `estm.collect.podman` |
 | Podman, rootful | `sudo -n <podman> ps --all --format json` (die lesende sudoers-Regel des Knotens `/etc/sudoers.d/ao-vcft-podman-ro`) oder der rootful-Socket | `estm.collect.system-podman` |
 | Kapazität | `/proc` (CPUs, Last, Speicher), `virsh pool-list`, `pool-info`, `df` des Container-Speichers | mit den Einstellungen von libvirt und Podman |
+| Hypervisor-Manager | die registrierten VM-Plattformen außerhalb der eigenen Knoten (Proxmox VE, vSphere, Nutanix, ein entferntes libvirt) über die Lesezugriffe von vvft `aoex vvft list vms` und `list hosts --platform <uri> --output json`: ihre VMs als Zeilen der Erfassung dieses Knotens, ihre Hosts in `list capacity` | `estm.collect.hypervisors` (standardmäßig `off`, `reach`, `all`), `estm.collect.vvft-program` |
+| Kubernetes | `kubectl --kubeconfig <viewer> get nodes` und `get pods --all-namespaces -o json` je Cluster: der Cluster eine Plattform `kubernetes://<name>`, seine Knoten Hosts, seine Pods Container-Zeilen | `estm.collect.kubernetes` (aus: keiner genannt), `estm.collect.kubectl` |
 | Sicherheit | die sudoers (die Dateien, sonst die veröffentlichte Antwort des Lesehelfers des Knotens), `ss -Htlnu`, Abfragen mit `firewall-cmd` | `estm.collect.security`, `estm.collect.sudoers-helper`, `estm.collect.readings` |
 
-- Jeder Kollektor ist standardmäßig an und lässt sich abschalten.
+- Die eigenen Kollektoren des Knotens (libvirt, Podman, Kapazität, Sicherheit) sind standardmäßig an und lassen sich abschalten; die Hypervisor-Manager sind standardmäßig aus (`estm.collect.hypervisors`), der Kubernetes-Kollektor liest nur die Cluster, die `estm.collect.kubernetes` nennt.
+- Ein Kubernetes-Cluster wird nur über seine API gelesen, mit der kubeconfig eines Viewer-Kontos (get und list auf Knoten und Pods); ein Pod ist eine Container-Zeile `kubernetes://<cluster>/<namespace>/<pod>` mit seinem Namespace (`pod`), seinen Labels, dem Label `kubernetes.node`, seinem ersten Image (alle in `images`), seinen Ports und seiner Phase; ein Pod von kube-system, kube-public oder kube-node-lease hat die Klasse infra, außer er nennt seine Klasse; ein Clusterknoten ist ein Host außerhalb der eigenen Knoten in `list capacity` (seine CPUs, sein Speicher, laufende Pods; cordoned oder nicht bereit = Wartung).
+- Ein Hypervisor-Manager wird über die Provider von vvft gelesen, mit den Zugangsdaten, die die Registry per Referenz nennt; estm hält keine. Eine so gelesene Plattform ist über den Kollektor des Knotens verbunden; eine, die vvft nicht erreicht, ist `unreached` mit dem Grund von vvft. Solange sie nicht gelesen wird (`off`), kommen ihre Zeilen über einen Import des Exports von vvft.
 - Die Labels einer VM sind die Labels von vvft in `<metadata>` der Domain (Namespace `https://aomation.de/ns/vvft/1`): Sie bleiben bei der VM.
 - Ein Kollektor, der nicht lesen kann, setzt seine Plattform auf `unreached` mit dem Grund des Werkzeugs.
 - Eine Auflistung auf einem noch nicht erfassten Knoten liest diesen Knoten sofort, ohne ihn zu speichern.
@@ -69,10 +113,13 @@ translated_from: {source: md/inventory.md, sha256: b4312890e244ebc118d509a019de6
 
 | Format | Das Dokument | Was zur Zeile wird |
 |---|---|---|
-| `estm` | `platforms`, `vms`, `containers` in der eigenen Form von estm | jedes, wie es ist |
+| `estm` | `platforms`, `vms`, `containers`, `resources` in der eigenen Form von estm | jedes, wie es ist |
 | `disc` | die Asset-Datensätze von disc (`assets`, `relationships`) oder eine Liste von Assets | ein Hypervisor, Cluster, eine Engine oder ein Host, auf dem etwas `hosted_on` ist → eine Plattform; eine virtuelle Maschine oder Cloud-Instanz → eine VM; ein Container oder Pod → ein Container |
 | `vvft` | `aoex vvft list vms --output json`, `list platforms --output json`, `list hosts --output json` | seine VMs (mit ihrer Adresse), seine Plattformen und die Hosts seiner Plattformen – die Hosts außerhalb der eigenen Knoten, die `list capacity` zeigt |
 | `vcft` | `aoex vcft list containers --output json`, `list platforms --output json` | seine Container und Engines |
+| `csv` | eine Kopfzeile und eine VM oder ein Container je Zeile (`--columns field=Header,…`) | jede Zeile eine VM (Art `vm`, der Standard) oder ein Container; ihre Plattform ein Name (`csv://<import>/<name>`) oder eine URI; jede andere Spalte ein Label |
+| `netbox` | die virtuellen Maschinen von NetBox: seine REST-Antwort oder sein CSV-Export | jede eine VM ihres Clusters `netbox://<import>/<cluster>`; Tenant → Eigentümer, Rolle und Site → Labels, Tags `key=value` → Labels, eigene Felder → `cf-<name>` |
+| `secm` | die gehaltene Lesung eines Cloud-Kontos von secm (`secm/clouds/<account>.yaml`) | das Konto → eine Plattform der Art `cloud` (`<provider>://<account>`); seine Identitäten, Richtlinien, Buckets, Sicherheitsgruppen und Trails → Cloud-Ressourcen (Namen, IDs, Regionen) |
 
 - `auto` bestimmt das Format aus dem Dokument.
 - Eine importierte Plattform ist nicht verbunden, bis der Kollektor eines Knotens, vvft oder vcft sie erreicht.
@@ -105,6 +152,35 @@ translated_from: {source: md/inventory.md, sha256: b4312890e244ebc118d509a019de6
 - Eine VM, deren Knoten nicht bekannt ist (ein Import ohne ihn), ist kein Platzierungsbefund.
 - `estm.class.service.spread any` schaltet `spread` und `single-node` ab.
 
+## Die deklarierten Regeln
+
+- Neben den fünf eingebauten Klassenregeln deklariert ein Betreiber Regeln, Platzierungen und erwartete Zeilen in `$AO_HOME/config/estm/rules.yaml` (estm.rules.file); `check classes` misst die Zeilen an ihnen, `list rules` listet sie.
+
+```yaml
+rules:
+  - name: service-owner
+    kind: vm                 # vm | container | any
+    when: class=service      # which rows (a --where expression; empty = all)
+    require: owner!=         # what each must hold
+    severity: fail           # warn | fail
+    finding: a service VM without an owner
+placements:
+  - service: shop            # the rows labelled service=shop
+    kind: vm
+    min: 2                   # at least 2 running
+    nodes: 2                 # on at least 2 nodes
+    never: [ao02]            # never on the public front door
+    severity: fail
+expect:
+  - row: mail01              # declared: it must be there
+    state: running
+    node: ao03
+    severity: fail
+```
+
+- Der gewollte Zustand gegen den erfassten: Eine Platzierung, die weniger ausführt als deklariert, auf weniger Knoten oder an einem Ort, an dem sie nicht sein darf, eine erwartete Zeile, die fehlt, in einem anderen Zustand oder auf einem anderen Knoten ist, ist ein Befund (Abweichung).
+- Jeder Befund trägt seine Regel `declared:<name>`, `placement:<service>` oder `expect:<row>` und seinen Schweregrad WARN oder FAIL, wie ein eingebauter.
+
 ## Die Aktionen
 
 - Jede Zeile listet, was die installierten Familien für sie anbieten: `family`, `command` (das Kommando und die Karte der Familie), `params` (die Variablen der Karte, die die Zeile füllt), `ask` (die Pflichtangaben, die die Zeile nicht füllen kann), `read`, `line`.
@@ -122,9 +198,46 @@ translated_from: {source: md/inventory.md, sha256: b4312890e244ebc118d509a019de6
 | Sicherheit | cert | show expiry; renew certificate, wenn eines abläuft |
 | Sicherheit, Knoten | safe | list secrets; move secrets (Probelauf), wenn ein Secret ein Wert ist |
 | Sicherheit, Knoten | idpr | show assurance |
-| Sicherheit, Knoten | user | check break-glass |
+| Sicherheit, Knoten | usrm | check break-glass |
 
 - Eine infra-Zeile bietet nur Lesezugriffe; mit `estm.class.infra.acts restart` bietet sie auch start und restart.
+
+## Die Abdeckung
+
+- `aoex estm list coverage`: je VM und Container, ob prot sie sichert, moni sie überwacht, cert ein Zertifikat für sie hat und sie einen Eigentümer hat.
+- Ein fehlender Aspekt ist ein Befund mit dem Kommando, das ihn schließt; eine nicht installierte Familie ist `unknown — needs <family>`, nie abgedeckt und nie fehlend.
+- Es liest die eigenen Dateien der Familien auf diesem Knoten (die Richtlinien von prot, den Bestand von moni, das Inventar von cert) und ändert nichts.
+
+## Die Cloud-Ressourcen
+
+- Die Ressourcen eines Cloud-Kontos sind Zeilen des Inventars neben den VMs und Containern: `aoex estm list resources`.
+- estm liest selbst keine Cloud: secm liest das Konto, nur lesend, und hält seine Lesung; `aoex estm import findings --format secm` nimmt die Lesung auf – das Konto als Plattform der Art `cloud`, seine Identitäten, Richtlinien, Buckets, Sicherheitsgruppen und Trails als Ressourcen mit Typ, ID, Konto und Region.
+- Übernommen werden nur Namen, IDs und Regionen; die Bewertung einer Ressource bleibt bei secm.
+- Die Form der Lesung ist die von secm (`secm/clouds/<account>.yaml`); das Szenario `cloud-resources` läuft auf einer Fixture in dieser Form, und die Zeile ist live nach einem aufgezeichneten Lauf mit der Lesung eines echten Kontos.
+
+## Die Beziehungen
+
+- `aoex estm list relations`: was worauf läuft, wem es gehört, zu welchem Dienst, Lab und Pod es gehört, welches Image und welchen Speicher es nutzt – eine Zeile je Beziehung.
+- Jede Beziehung wird aus einem Feld gelesen, das eine Zeile schon hat (`platform`, `node`, `cluster`, der Eigentümer, das Label `service`, das Lab, `pod`, `image`, die Quellen der Disks); estm speichert keine eigene Beziehung.
+- `--row` fragt von einem Objekt aus – alles auf einem Knoten, jedes Mitglied eines Dienstes, alles, was einem Konto gehört –, und `--depth` folgt den Beziehungen weiter: was einen Knoten oder einen Dienst mit einer VM teilt.
+- Die Beziehungszeilen nehmen `--where`, gespeicherte Abfragen und CSV wie jede Auflistung.
+- Eine Tabelle zum Abfragen, keine Graph-Ansicht: Die typisierten Beziehungen der CMDB und ihre Ansicht gehören icsf.
+
+## Der Geltungsbereich der Organisation
+
+- Mit `estm.scope.listings organisation` (Standard `off`) sind die Auflistungen eine Sicht je Organisation: Ein Konto sieht die Zeilen seiner Organisation – die Organisation des Kontos in usrm, der Lab-Bereich je Organisation.
+- Eine Zeile gehört zu der Organisation, die ihr Label `organisation=` nennt, sonst zu ihrem Eigentümer (eines Labs, eines Labels, des Overlays) und dessen Organisation.
+- Infra-Zeilen und die Knotentabellen (Plattformen, Kapazität, Sicherheit) gehören dem Bestand: Nur seine Konten (`estm.scope.estate-accounts`, Standard `aoadm,root`) sehen sie.
+- `list changes` zeigt die Änderungen der Zeilen, die das Konto jetzt sieht; `check classes` und `list coverage` beurteilen die Zeilen, die es sieht.
+- `list relations` zeigt die Beziehungen der Zeilen, die das Konto sieht; die eigenen Beziehungen der Plattformen gehören den Konten des Bestands.
+- Was ausgelassen wurde, wird einmal gesagt (ESTM1036I).
+- Eine Sicht, keine Mauer: Wer die Dateien des Speichers liest, liest jede Zeile, und die Kommandos auf einer Zeile bleiben durch die Rechte der Familien geschützt.
+- Die Tabellen der GUI führen die Auflistungen als das Konto des GUI-Daemons aus; sie sind eingeschränkt, wenn der Daemon dem Kommando das angemeldete Konto nennt (eine Änderung in guip, hier nicht gebaut).
+
+## Die Berichte
+
+- Die Zeilen einer gespeicherten Abfrage als CSV, gehalten in `estm/reports/<query>/<time>.csv` des Speichers und über ntfr angekündigt (`estm.report`): `aoex estm send report --query <name>`, von Hand oder täglich mit dem Zeitplan `estm-report` ([`commands.md`](commands.md#send-report)).
+- Die neuesten `estm.report.keep` Berichte jeder Abfrage bleiben; der Rest wird entfernt, wenn ein neuer geschrieben wird.
 
 ## In der GUI
 

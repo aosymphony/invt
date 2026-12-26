@@ -3,10 +3,11 @@
 **One answer to "what runs where" — even on an estate without vvft or vcft: the platforms, nodes, VMs and containers of the estate in one inventory, each with its class, owner and placement, its security state, and the commands the installed families offer on it.**
 
 - One inventory for the estate, kept on the estate's shared plane: each node writes its own collection, an import its own file; every node reads the same tables.
-- Read-only collectors on every node, each a setting (on by default): libvirt (domains, state, vCPU, memory, disks, vvft's labels), Podman rootless and rootful (the rootful one through the node's read-only sudoers rule), the node's security state (the sudoers through the node's root-owned read helper).
+- Read-only collectors on every node, each a setting: libvirt (domains, state, vCPU, memory, disks, vvft's labels), Podman rootless and rootful (the rootful one through the node's read-only sudoers rule), the node's security state (the sudoers through the node's root-owned read helper).
 - Every node collects itself every 5 minutes (the card `collect` with its own schedule `estm-collect`, fired by the node's workflow engine); every table says each node's collection age, stale after 3 × estm.collect.interval.
 - Outside platforms through imports: disc's findings and the families' exports (vvft, vcft); a platform nothing connects is a row "not connected — needs disc or vvft", never missing.
 - The classes lab, test, service, infra, and their checks (WARN or FAIL): a service placed on a second node (alone on ao02 is a FAIL), never where the estate forbids it (`!ao02`); infra containers read only; a lab or test row has an owner.
+- Hypervisor managers beyond the own nodes (through vvft) and Kubernetes clusters are read when you switch their collectors on.
 - The security table: certificate expiry, secrets not in safe, accounts with sudo rights (NOPASSWD ALL flagged), listening ports against the firewall zone, four eyes and break-glass — read only.
 - Every row offers the commands of the installed families (vvft, vcft, prot, cert, safe, idpr, idra, usrm) through their own `aoex <family> …` — rights, four eyes and the dry run unchanged; a family not installed is "needs <family>" with its install command.
 - The design, the store and the families' registries on it: [docs/md/inventory.md](docs/md/inventory.md).
@@ -16,7 +17,7 @@
 | Crate | What it holds |
 |---|---|
 | `estm-lib` | the model (platforms, nodes, VMs, containers), the store, the collectors, the imports, the classes and their checks, the actions of the installed families, the security table, the settings |
-| `aoex-estm` | `aoex estm list vms \| containers \| workloads \| capacity \| platforms \| security`, `check classes`, `collect node`, `import findings`, `import registry` |
+| `aoex-estm` | the 27 commands of `aoex estm`: the listings, `show`, `check classes`, `collect node`, the imports, the overlay, saved queries, reports ([commands.md](docs/md/commands.md)) |
 
 > **substrate · platform** · kind model · surfaces: CLI (`aoex estm`), GUI (Estate › Inventory)
 
@@ -39,9 +40,10 @@ aoex estm import registry --from vvft --dry-run true
 
 - [inventory.md](docs/md/inventory.md) — the model, the store, the collectors, the imports, the classes, the actions, the families' registries on the inventory
 - [security.md](docs/md/security.md) — the security table: what each column reads and says
+- [api.md](docs/md/api.md) — the read surface for programs
 - [commands.md](docs/md/commands.md) — every command
 - [configs.md](docs/md/configs.md) — the settings
-- [schedules.md](docs/md/schedules.md) — the shipped schedule: every node collects itself every 5 minutes
+- [schedules.md](docs/md/schedules.md) — the two shipped schedules: every node collects itself every 5 minutes; a daily report, switched off
 - [scripts.md](docs/md/scripts.md) — the entry point, the shell forms of the cards, the node's read helper
 - [tests.md](docs/md/tests.md) — the tests
 

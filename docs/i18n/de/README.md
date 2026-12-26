@@ -1,5 +1,5 @@
 ---
-translated_from: {source: ../README.md, sha256: bed5e33e1303794d21b58bfb843071136fbbae53e257189e5f09c9150cacffa8, lang: de}
+translated_from: {source: ../README.md, sha256: 70cc6e9eb6441b1c07d83191f82f927afda9307dc5e05309ad52ac96a2fbcf33, lang: de}
 ---
 
 # estm — das Inventar des Bestands
@@ -7,10 +7,11 @@ translated_from: {source: ../README.md, sha256: bed5e33e1303794d21b58bfb84307113
 **Eine Antwort auf „was läuft wo“ — auch in einem Bestand ohne vvft oder vcft: die Plattformen, Knoten, VMs und Container des Bestands in einem Inventar, jede Zeile mit Klasse, Eigentümer und Platzierung, ihrem Sicherheitszustand und den Kommandos, die die installierten Familien darauf anbieten.**
 
 - Ein Inventar für den Bestand, gehalten auf der gemeinsamen Ebene des Bestands: Jeder Knoten schreibt seine eigene Sammlung, ein Import seine eigene Datei; jeder Knoten liest dieselben Tabellen.
-- Nur lesende Sammler auf jedem Knoten, jeder eine Einstellung (standardmäßig an): libvirt (Domains, Zustand, vCPU, Speicher, Platten, die Labels von vvft), Podman rootless und rootful (rootful über die nur lesende sudoers-Regel des Knotens), der Sicherheitszustand des Knotens (die sudoers über das root-eigene Lese-Hilfsprogramm des Knotens).
+- Nur lesende Sammler auf jedem Knoten, jeder eine Einstellung: libvirt (Domains, Zustand, vCPU, Speicher, Platten, die Labels von vvft), Podman rootless und rootful (rootful über die nur lesende sudoers-Regel des Knotens), der Sicherheitszustand des Knotens (die sudoers über das root-eigene Lese-Hilfsprogramm des Knotens).
 - Jeder Knoten sammelt sich selbst alle 5 Minuten (die Karte `collect` mit ihrem eigenen Zeitplan `estm-collect`, ausgelöst von der Workflow-Engine des Knotens); jede Tabelle nennt das Alter der Sammlung jedes Knotens, veraltet nach 3 × estm.collect.interval.
 - Externe Plattformen über Importe: die Befunde von disc und die Exporte der Familien (vvft, vcft); eine Plattform, die nichts anbindet, ist eine Zeile „not connected — needs disc or vvft“, fehlt nie.
 - Die Klassen lab, test, service, infra und ihre Prüfungen (WARN oder FAIL): ein Dienst auf einem zweiten Knoten platziert (allein auf ao02 ist ein FAIL), nie dort, wo der Bestand es verbietet (`!ao02`); Infra-Container nur lesend; eine Zeile der Klasse lab oder test hat einen Eigentümer.
+- Hypervisor-Manager außerhalb der eigenen Knoten (über vvft) und Kubernetes-Cluster werden gelesen, wenn Sie ihre Sammler einschalten.
 - Die Sicherheitstabelle: Ablauf von Zertifikaten, Secrets nicht in safe, Konten mit sudo-Rechten (NOPASSWD ALL markiert), lauschende Ports gegenüber der Firewall-Zone, Vier-Augen-Prinzip und Break-Glass — nur lesend.
 - Jede Zeile bietet die Kommandos der installierten Familien (vvft, vcft, prot, cert, safe, idpr, idra, usrm) über deren eigenes `aoex <family> …` an — Rechte, Vier-Augen-Prinzip und Probelauf unverändert; eine nicht installierte Familie erscheint als „needs <family>“ mit ihrem Installationskommando.
 - Der Entwurf, der Store und die Register der Familien darauf: [docs/md/inventory.md](docs/md/inventory.md).
@@ -20,7 +21,7 @@ translated_from: {source: ../README.md, sha256: bed5e33e1303794d21b58bfb84307113
 | Crate | Was es enthält |
 |---|---|
 | `estm-lib` | das Modell (Plattformen, Knoten, VMs, Container), den Store, die Sammler, die Importe, die Klassen und ihre Prüfungen, die Aktionen der installierten Familien, die Sicherheitstabelle, die Einstellungen |
-| `aoex-estm` | `aoex estm list vms \| containers \| workloads \| capacity \| platforms \| security`, `check classes`, `collect node`, `import findings`, `import registry` |
+| `aoex-estm` | die 27 Kommandos von `aoex estm`: die Auflistungen, `show`, `check classes`, `collect node`, die Importe, das Overlay, gespeicherte Abfragen, Berichte ([commands.md](docs/md/commands.md)) |
 
 > **Substrat · Plattform** · Art Modell · Oberflächen: CLI (`aoex estm`), GUI (Estate › Inventory)
 
@@ -43,9 +44,10 @@ aoex estm import registry --from vvft --dry-run true
 
 - [inventory.md](docs/md/inventory.md) — das Modell, der Store, die Sammler, die Importe, die Klassen, die Aktionen, die Register der Familien auf dem Inventar
 - [security.md](docs/md/security.md) — die Sicherheitstabelle: was jede Spalte liest und aussagt
+- [api.md](docs/md/api.md) — die Leseschnittstelle für Programme
 - [commands.md](docs/md/commands.md) — jedes Kommando
 - [configs.md](docs/md/configs.md) — die Einstellungen
-- [schedules.md](docs/md/schedules.md) — der mitgelieferte Zeitplan: Jeder Knoten sammelt sich selbst alle 5 Minuten
+- [schedules.md](docs/md/schedules.md) — die zwei mitgelieferten Zeitpläne: Jeder Knoten sammelt sich selbst alle 5 Minuten; ein täglicher Bericht, ausgeschaltet
 - [scripts.md](docs/md/scripts.md) — der Einstiegspunkt, die Shell-Formen der Karten, das Lese-Hilfsprogramm des Knotens
 - [tests.md](docs/md/tests.md) — die Tests
 

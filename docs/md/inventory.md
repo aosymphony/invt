@@ -99,7 +99,7 @@ topic: inventory
 | Kubernetes | `kubectl --kubeconfig <viewer> get nodes` and `get pods --all-namespaces -o json` per cluster: the cluster a platform `kubernetes://<name>`, its nodes hosts, its pods container rows | `estm.collect.kubernetes` (off: none named), `estm.collect.kubectl` |
 | security | the sudoers (the files, else the node's read helper's published answer), `ss -Htlnu`, `firewall-cmd` queries | `estm.collect.security`, `estm.collect.sudoers-helper`, `estm.collect.readings` |
 
-- Every collector is on by default and can be switched off; the Kubernetes collector reads only the clusters `estm.collect.kubernetes` names.
+- The node's own collectors (libvirt, Podman, capacity, security) are on by default and can be switched off; the hypervisor managers are off by default (`estm.collect.hypervisors`), the Kubernetes collector reads only the clusters `estm.collect.kubernetes` names.
 - A Kubernetes cluster is read only through its API with a viewer account's kubeconfig (get and list on nodes and pods); a pod is a container row `kubernetes://<cluster>/<namespace>/<pod>` with its namespace (`pod`), its labels, the label `kubernetes.node`, its first image (all of them in `images`), its ports and its phase; a pod of kube-system, kube-public or kube-node-lease is class infra unless it says its class; a cluster node is a host beyond the own nodes in `list capacity` (its CPUs, memory, running pods; cordoned or not ready = maintenance).
 - A hypervisor manager is read through vvft's providers with the credentials the registry names by reference; estm holds none. A platform read this way is connected by the node's collector; one vvft does not reach is `unreached` with vvft's reason. Before it is read (`off`), its rows come by an import of vvft's export.
 - A VM's labels are vvft's labels in the domain's `<metadata>` (namespace `https://aomation.de/ns/vvft/1`): they stay with the VM.
@@ -197,7 +197,7 @@ expect:
 | security | cert | show expiry; renew certificate when one expires |
 | security, node | safe | list secrets; move secrets (dry run) when a secret is a value |
 | security, node | idpr | show assurance |
-| security, node | user | check break-glass |
+| security, node | usrm | check break-glass |
 
 - An infra row offers reads only; with `estm.class.infra.acts restart` it offers start and restart too.
 
@@ -231,7 +231,7 @@ expect:
 - `list relations` shows the relations of the rows the account sees; the platforms' own relations are the estate's accounts'.
 - What was left out is said once (ESTM1036I).
 - A view, not a wall: who reads the store's files reads every row, and the commands on a row stay gated by the families' rights.
-- The GUI's tables run the listings as the GUI daemon's account; they are scoped when the daemon names the signed-in account to the command (an guip change, not built here).
+- The GUI's tables run the listings as the GUI daemon's account; they are scoped when the daemon names the signed-in account to the command (a guip change, not built here).
 
 ## The reports
 

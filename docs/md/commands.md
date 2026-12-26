@@ -79,6 +79,8 @@ The rule and the table: ao `docs/md/commands.md`, "The command groups".
 | `list` | `vms` | execute | the estate's VMs with class, owner, placement and actions |
 | `list` | `containers` | execute | the estate's containers with class, owner, ports and actions |
 | `list` | `platforms` | execute | the hypervisors and engines, how each is connected or what it needs |
+| `list` | `workloads` | execute | VMs and containers in one search |
+| `list` | `capacity` | execute | what is free on each node and on the hosts beyond |
 | `list` | `changes` | execute | what changed since a time: rows appeared, vanished, changed, from which source |
 | `list` | `coverage` | execute | is every row backed up, watched, certified and owned — each gap with its fix |
 | `list` | `resources` | execute | the cloud accounts' resources: identities, policies, buckets, security groups, trails |
@@ -88,6 +90,7 @@ The rule and the table: ao `docs/md/commands.md`, "The command groups".
 | `list` | `rules` | execute | the built-in and the declared rules in force |
 | `collect` | `node` | execute | this node's collectors into the store |
 | `import` | `findings` | execute | disc's findings or a family's export into the store |
+| `import` | `registry` | execute | a family's old platform registry into the estate's |
 | `show` | `history` | execute | one row's recorded changes |
 | `show` | `vm`, `container` | execute | one row with every field, its coverage and actions |
 | `set` | `query` | execute | a `--where` expression saved by name |
@@ -98,8 +101,9 @@ The rule and the table: ao `docs/md/commands.md`, "The command groups".
 | `set` | `label` | execute | a row's labels (custom fields) in estm's overlay |
 | `set` | `policy` | govern | a parameter policy of a command |
 | `get` | `policy` | govern | the stored policies |
+| `delete` | `policy` | govern | a stored policy |
 
-- Every command is **atomic**: one compiled command, one card — the generated cards in `specs/run/wf/atomic/` (24), `collect` in `specs/run/wf/base/collect.yaml` and `report` in `specs/run/wf/base/report.yaml`, hand-written because each carries its own schedule (`collect`: `SUBCOMMAND` `node`; `report`: `QUERY`).
+- Every command is **atomic**: one compiled command, one card — the generated cards in `specs/run/wf/atomic/` (26), `collect` in `specs/run/wf/base/collect.yaml` and `report` in `specs/run/wf/base/report.yaml`, hand-written because each carries its own schedule (`collect`: `SUBCOMMAND` `node`; `report`: `QUERY`).
 - `list` and `check` are reads: they change nothing.
 - `set owner` and `set label` write estm's overlay (`estm/overlay.yaml`), never the estate.
 - `collect node` and `import findings` write one file of the store each, `import registry` the estate's platform registry; each has its own dry run (`--dry-run`).
@@ -117,7 +121,7 @@ aoex estm list vms [--node N] [--class C] [--owner O] [--platform P] [--state S]
 - A node not collected yet is read now and not stored (ESTM1004I); a node a platform names that was never collected is said (ESTM1003W).
 - `--class` takes lab, test, service, infra or none; another value is refused (ESTM1014E).
 - `--owner none`: the VMs without an owner; empty filters = every row.
-- `--json`: `{vms: [...], unreached: [...], not_collected: [...], collected: [...], interval_s, stale_after_s}`; a row carries `uri`, `name`, `platform`, `platform_name`, `node`, `state`, `uuid`, `cpus`, `memory_mib`, `disks`, `labels`, `class`, `lab`, `lab_owner`, `owner`, `acts`, `source`, `seen`, `stale`, `actions`.
+- `--output json`: `{vms: [...], unreached: [...], not_collected: [...], collected: [...], interval_s, stale_after_s}`; a row carries `uri`, `name`, `platform`, `platform_name`, `node`, `state`, `uuid`, `cpus`, `memory_mib`, `disks`, `labels`, `class`, `lab`, `lab_owner`, `owner`, `acts`, `source`, `seen`, `stale`, `actions`.
 - `collected`: per collected node `{node, collected, age_s, age, stale}` — its collection's age against estm.collect.interval; older than 3 × the interval is stale, said once per node (ESTM1015W), and every row of that node carries `stale: true`. Every listing (`list vms`, `containers`, `platforms`, `security`) carries the same three fields.
 
 ## list containers
@@ -139,7 +143,7 @@ aoex estm list workloads [--text 'WORDS'] [--output json]
 
 - The one search over VMs and containers: every word of the text must be in the row — its name, a label (`tier=web`), image, port, disk, node, platform, class, owner or state. Empty = every VM and container.
 - Each row carries its `kind` (vm, container) and the actions of the installed families.
-- A VM's address inside is searched: a running libvirt VM's addresses from its network's leases, else the host's ARP table (`virsh domifaddr`, read only), and the `address` / `addresses` of a family's row; `list vms --json` carries them as `addresses`.
+- A VM's address inside is searched: a running libvirt VM's addresses from its network's leases, else the host's ARP table (`virsh domifaddr`, read only), and the `address` / `addresses` of a family's row; `list vms --output json` carries them as `addresses`.
 - `aoex vift search` is the same.
 
 ## list capacity
@@ -157,7 +161,7 @@ aoex estm list capacity [--node N] [--output json]
 ## list platforms
 
 ```sh
-aoex estm list platforms [--kind all|vm|container] [--json]
+aoex estm list platforms [--kind all|vm|container] [--output json]
 ```
 
 - Every platform the store knows: the nodes' own libvirt and Podman, vvft's and vcft's registries, the imports, and every platform a row names.
@@ -220,7 +224,7 @@ aoex estm list coverage [--kind all|vm|container] [--node N] [--missing backup|m
 - Each aspect is `covered`, `missing` with `fix` (the command that closes it: `aoex vvft backup vm --target <uri>`, a prot policy entry, moni's estate, `aoex cert import certificate`, `aoex estm set owner`), or `unknown` with the reason (`unknown — needs prot`, `moni watches nothing yet`).
 - `--missing ASPECT`: only the rows that miss it; another word is refused (ESTM1025E, exit 3).
 - Read as this node's prot, moni and cert keep them; read only.
-- `--json`: `{rows: [{kind, uri, name, node, class, owner, backup, monitoring, certificate, owner, missing, stale}], findings: [{target, kind, node, aspect, finding, fix}], missing: {backup, monitoring, certificate, owner}, not_collected, collected, interval_s, stale_after_s}`.
+- `--output json`: `{rows: [{kind, uri, name, node, class, owner, backup, monitoring, certificate, owner, missing, stale}], findings: [{target, kind, node, aspect, finding, fix}], missing: {backup, monitoring, certificate, owner}, not_collected, collected, interval_s, stale_after_s}`.
 
 ## list changes
 
@@ -232,12 +236,12 @@ aoex estm list changes [--since 24h] [--node N] [--kind vm|container|platform|no
 - Read from the history every collection and import keeps of its differences against the part it replaces ([`inventory.md`](inventory.md#the-history)).
 - `--since` (default `24h`): a time (`2026-12-23T10:00:00Z`, `2026-12-23`) or a duration back (`90m`, `2h`, `7d`); another value is refused (ESTM1028E, exit 3), so is another `--kind`.
 - A node's row (`kind node`) is its security state: sudo, who has NOPASSWD ALL, the listening ports, the firewall and what it opens.
-- `--json`: `{since, changes: [{at, source, by, kind, row, name, node, change, fields: {<field>: {from, to}}}], appeared, vanished, changed}`.
+- `--output json`: `{since, changes: [{at, source, by, kind, row, name, node, change, fields: {<field>: {from, to}}}], appeared, vanished, changed}`.
 
 ## list security
 
 ```sh
-aoex estm list security [--kind all|node|vm|container] [--node N] [--json]
+aoex estm list security [--kind all|node|vm|container] [--node N] [--output json]
 ```
 
 - One row per node, VM and container: certificates, secrets not in safe, sudo, ports, four eyes, break-glass.
@@ -257,7 +261,7 @@ aoex estm check classes [--output json]
 - Exit 0 without a finding (ESTM1012I), 1 with findings (ESTM1010W; with a FAIL among them also ESTM1017E).
 - **The declared rules** beside the built-in ones: `$AO_HOME/config/estm/rules.yaml` (estm.rules.file) — rules (`declared:<name>`: the rows `when` selects must hold `require`, both `--where` expressions), placements (`placement:<service>`: at least `min` running, on at least `nodes` nodes, `only` / `never` there) and expected rows (`expect:<row>`: there, in `state`, on `node`); each finding with its severity like a built-in one ([`inventory.md`](inventory.md#the-declared-rules)).
 - A rules file that does not hold is refused with every problem in it (ESTM1035E, exit 3); no file = none declared.
-- `--json`: `{findings: [{kind, target, class, node, rule, severity, finding}], warn, fail, checked: {vms, containers}}`.
+- `--output json`: `{findings: [{kind, target, class, node, rule, severity, finding}], warn, fail, checked: {vms, containers}}`.
 
 ## collect node
 
@@ -265,12 +269,12 @@ aoex estm check classes [--output json]
 aoex estm collect node [--dry-run true] [--output json]
 ```
 
-- Runs this node's collectors (each a setting, on by default) and writes `estm/collected/<node>.yaml` whole.
+- Runs this node's collectors (each a setting) and writes `estm/collected/<node>.yaml` whole.
 - A collector that cannot read makes its platform `unreached` with the tool's reason (ESTM1006W).
 - The hypervisor managers of `estm.collect.hypervisors` (`reach`, `all`; `off` by default): the registered VM platforms beyond the own nodes through vvft's `list vms` and `list hosts --platform`, read only.
 - The Kubernetes clusters of `estm.collect.kubernetes`: their nodes and pods through `kubectl … get -o json`, read only ([`inventory.md`](inventory.md#the-collectors)).
 - `--dry-run`: what the collectors read and the file that would be written; nothing written (ESTM8120I).
-- `--json`: `{node, file, dry_run, platforms, vms, containers, security, unreached}`.
+- `--output json`: `{node, file, dry_run, platforms, vms, containers, security, unreached}`.
 - The sudoers: the files when the account may read them, else the answer of the node's read helper as the node publishes it (`/run/ao-read/ao-invt-sudoers-read.out`, written by a root timer; the collector gets no privilege; [`security.md`](security.md#sudo-through-the-read-helper)).
 - Its differences against the node's last collection are kept in the history (ESTM1026I) and handed to the notifier as change events ([`inventory.md`](inventory.md#the-change-events)); the dry run keeps and raises nothing.
 - **Every 5 minutes on every node:** the card `collect` carries its own schedule `estm-collect` (`every 5m`); each node's workflow engine fires it as its service account ([`schedules.md`](schedules.md)).
@@ -278,7 +282,7 @@ aoex estm collect node [--dry-run true] [--output json]
 ## import findings
 
 ```sh
-aoex estm import findings --file FILE [--format auto|estm|disc|vvft|vcft|csv|netbox|secm] [--columns field=Header,…] [--name NAME] [--dry-run] [--json]
+aoex estm import findings --file FILE [--format auto|estm|disc|vvft|vcft|csv|netbox|secm] [--columns field=Header,…] [--name NAME] [--dry-run] [--output json]
 ```
 
 - `csv`: a header and one VM or container per line; `--columns` maps estm's fields (kind, name, uri, platform, node, state, image, uuid, cpus, memory_mib, addresses, owner, class, service, lab) to other headers; every other column is a label of its header's name; a `.csv` file is csv under `auto`.
@@ -295,7 +299,7 @@ aoex estm import findings --file FILE [--format auto|estm|disc|vvft|vcft|csv|net
 ## import registry
 
 ```sh
-aoex estm import registry --from vvft|vcft [--file FILE] [--dry-run] [--json]
+aoex estm import registry --from vvft|vcft [--file FILE] [--dry-run] [--output json]
 ```
 
 - `--from` (must): the family whose old platform registry is taken over into the estate's registry (`estm/platforms.yaml`).
@@ -305,7 +309,7 @@ aoex estm import registry --from vvft|vcft [--file FILE] [--dry-run] [--json]
 - The old file is left as it is.
 - A file that is not there or does not read: ESTM1020E, exit 3.
 - `--dry-run`: what would be added; nothing written, no lock taken (ESTM8120I).
-- `--json`: `{family, file, registry, dry_run, found, added, kept, differ, imported_before}`.
+- `--output json`: `{family, file, registry, dry_run, found, added, kept, differ, imported_before}`.
 - The node migration: [`inventory.md`](inventory.md#the-families-old-registries).
 
 ## show history
@@ -317,7 +321,7 @@ aoex estm show history --row ROW [--since SINCE] [--output json]
 - One row's timeline: every recorded change — appeared, vanished, the fields that changed — oldest first, with when and the source.
 - `--row` (must): its URI or its name; a row that vanished is found too; a name of several rows says their URIs (ESTM1029W) and lists them all.
 - `--since`: as `list changes`; empty = everything kept (estm.history.keep, 90d).
-- `--json`: `{row, since, changes: [...]}` as `list changes` has them.
+- `--output json`: `{row, since, changes: [...]}` as `list changes` has them.
 
 ## show vm · show container
 
@@ -329,7 +333,7 @@ aoex estm show container --row ROW [--output json]
 - One row with every field, as `list vms` or `list containers` has it, and its `coverage` (`list coverage`'s cells).
 - `--row` (must): the row's URI or its reference `estm:<URI>`, or its name when that is one row of the kind only; a name of several rows is refused with their URIs, an unknown row too (ESTM1023E, exit 3).
 - The table: one line per field, the labels, addresses, ports, disks, the overlay, each coverage aspect and the actions.
-- `--json`: the row with `coverage` and the freshness fields (`collected`, `interval_s`, `stale_after_s`).
+- `--output json`: the row with `coverage` and the freshness fields (`collected`, `interval_s`, `stale_after_s`).
 - The API around it: [`api.md`](api.md).
 
 ## The filter, saved queries and CSV — every listing
@@ -358,7 +362,7 @@ aoex estm list rules [--output json]
 
 - The rules `check classes` holds the rows to: the five built-in (`owner`, `nodes`, `spread`, `single-node`, `read-only`) and the declared rules, placements and expected rows, each with what it says and its severity.
 - A declared file that does not hold: ESTM1035E, exit 3.
-- `--json`: `{file, rules: [{rule, source, what, severity}]}`.
+- `--output json`: `{file, rules: [{rule, source, what, severity}]}`.
 
 ## set query · list queries · delete query
 
@@ -404,7 +408,7 @@ aoex estm set label --row ROW --label NAME=VALUE [--label NAME=VALUE …] [--dry
 - A label `class=`, `lab=` or `service=` set here counts for the classes and `check classes` like a collected one.
 - Every listing's row carries `overlay`: `{owner, labels, by, at}` — what the overlay set, who and when; null where it says nothing.
 - ESTM1022I says what changed; `--dry-run true`: what would be set, nothing written (ESTM8120I).
-- `--json`: `{row, kind, changed, dry_run, file, overlay}`.
+- `--output json`: `{row, kind, changed, dry_run, file, overlay}`.
 
 ## set policy · get policy
 
