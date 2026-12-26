@@ -23,7 +23,7 @@ podman_bin="$(command -v podman || echo /usr/bin/podman)"
 virsh -c "$conn" list --all --name > "$out/virsh-list.txt" 2> "$out/virsh-list.err" || echo unreached > "$out/virsh.state"
 podman ps --all --format json > "$out/podman-user.json" 2> "$out/podman-user.err" || echo unreached > "$out/podman-user.state"
 sudo -n "$podman_bin" ps --all --format json > "$out/podman-system.json" 2> "$out/podman-system.err" || echo unreached > "$out/podman-system.state"
-export AO_DATA="$out/data" AO_ESTM_ESTATE_STORE=none AO_NODE="$node" AO_ESTM_EVENTS=false
+export AO_DATA="$out/data" AO_ESTM_ESTATE_STORE=none AO_NODE="$node" AO_ESTM_EVENTS_ENABLED=false
 rc=0
 aoex estm collect node --output json > "$out/collect.json" 2> "$out/collect.err" || rc=$?
 for t in platforms vms containers capacity security; do
