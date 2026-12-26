@@ -1,0 +1,48 @@
+.ie \n(.g .ds Aq \(aq
+.el .ds Aq '
+.TH aoex-estm-send-report 1  "aoex-estm-send-report " 
+.SH NAME
+aoex\-estm\-send\-report \- A saved query\*(Aqs rows as a CSV report, kept in the store and announced through the notifier
+.SH SYNOPSIS
+\fBaoex\-estm\-send\-report\fR <\fB\-\-query\fR> [\fB\-\-dry\-run\fR] [\fB\-\-output\fR] [\fB\-h\fR|\fB\-\-help\fR] 
+.SH DESCRIPTION
+A saved query\*(Aqs rows as a CSV report, kept in the store and announced through the notifier.
+.PP
+Runs the listing the query was saved for (`set query \-\-command`, else `list workloads`) with the query, as `\-\-output csv` gives it; writes the CSV whole to the store\*(Aqs `estm/reports/<query>/<time>.csv` (the newest estm.report.keep kept) and sends the notice estm.report through ntfr (estm.events false: none). On a schedule: the card `report` with the schedule estm\-report. `\-\-dry\-run true`: the rows read and counted, nothing written or sent. Exit 0; 3 no such query, the listing refused or the store does not hold.
+.SH OPTIONS
+.TP
+\fB\-\-query\fR \fI<QUERY>\fR
+The saved query (`aoex estm set query`) whose rows are reported
+.TP
+\fB\-\-dry\-run\fR [\fI<DRY_RUN>\fR] [default: false]
+true = read and count the rows, write and send nothing
+.br
+
+.br
+\fIPossible values:\fR
+.RS 14
+.IP \(bu 2
+true
+.IP \(bu 2
+false
+.RE
+.TP
+\fB\-\-output\fR \fI<OUTPUT>\fR [default: text]
+The form of the answer: text or json (json: jSON instead of lines)
+.br
+
+.br
+\fIPossible values:\fR
+.RS 14
+.IP \(bu 2
+text
+.IP \(bu 2
+json
+.RE
+.TP
+\fB\-h\fR, \fB\-\-help\fR
+Print help (see a summary with \*(Aq\-h\*(Aq)
+.SH EXTRA
+Examples:
+  aoex estm send report \-\-query service\-off\-ao02
+  aoex estm send report \-\-query service\-off\-ao02 \-\-dry\-run true \-\-output json

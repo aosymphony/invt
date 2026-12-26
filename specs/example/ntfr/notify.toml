@@ -1,0 +1,19 @@
+# estm's own notification routes — an example for
+# $AO_HOME/config/estm/notify.toml (routes only; the channels are the
+# central file's, $AO_HOME/config/ntfr/notify.toml). The events:
+# docs/md/inventory.md "The change events".
+
+# a VM, container or platform gone, a node's security state changed: to the
+# operations chat and its webhook
+[[route]]
+name = "estate-changes"
+events = ["estm.row.vanished", "estm.security.changed"]
+min_severity = "warning"
+channels = ["ops-chat", "estate-webhook"]
+
+# every change, also the appeared and changed rows: to the estate's webhook
+# only (a CMDB or a ticket system listening)
+[[route]]
+name = "estate-feed"
+events = ["estm.row.*", "estm.rows.changed", "estm.security.changed"]
+channels = ["estate-webhook"]

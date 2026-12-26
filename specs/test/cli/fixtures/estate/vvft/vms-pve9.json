@@ -1,0 +1,1 @@
+{"vms":[{"uri":"proxmox://pve9:8006/pve9/101","name":"db01","platform":"proxmox://pve9:8006/pve9","platform_name":"pve9","node":"pve9","state":"running","cpus":2,"memory_mib":4096,"labels":{"class":"service","service":"db"}}],"unreached":[]}

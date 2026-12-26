@@ -13,6 +13,8 @@ topic: configs
 |---|---|---|---|
 | `estm.estate.store` | `AO_ESTM_ESTATE_STORE` | empty | the estate store's directory — vvft's and vcft's too; empty = the estate's store (`AO_ESTATE_STORE`, else this node's note `$AO_DATA/estm/estate-store`, else `$AO_DATA/cephfs/estate` where it is there), else this node alone; `none` = this node alone |
 | `estm.history.keep` | `AO_ESTM_HISTORY_KEEP` | `90d` | how long the history of the rows is kept (`list changes`, `show history`); a source's older records are deleted when it writes its next one |
+| `estm.events` | `AO_ESTM_EVENTS` | true | hand every recorded change to the notifier (ntfr): `estm.row.appeared`, `vanished`, `changed`, `estm.security.changed` |
+| `estm.events.max` | `AO_ESTM_EVENTS_MAX` | 20 | more changes in one write than this: one notice `estm.rows.changed` that counts them |
 
 ## The collectors
 
@@ -22,6 +24,10 @@ topic: configs
 | `estm.collect.libvirt-uri` | `AO_ESTM_COLLECT_LIBVIRT_URI` | `qemu:///system` | the libvirt connection read |
 | `estm.collect.podman` | `AO_ESTM_COLLECT_PODMAN` | true | read the node's Podman, rootless and rootful |
 | `estm.collect.system-podman` | `AO_ESTM_COLLECT_SYSTEM_PODMAN` | `sudo` | the rootful Podman, for `collect` and for vcft on the node: `sudo` (the read-only sudoers rule), `socket`, `off` |
+| `estm.collect.hypervisors` | `AO_ESTM_COLLECT_HYPERVISORS` | `off` | which registered VM platforms beyond the own nodes `collect node` reads through vvft: `off`, `reach` (those whose reach is this node), `all` |
+| `estm.collect.vvft-program` | `AO_ESTM_COLLECT_VVFT_PROGRAM` | empty | the program of vvft's reads; empty = `aoex vvft` |
+| `estm.collect.kubernetes` | `AO_ESTM_COLLECT_KUBERNETES` | empty | the Kubernetes clusters this node reads through their API: `name=<kubeconfig>`, comma separated (a viewer account: get and list on nodes and pods); one node per cluster |
+| `estm.collect.kubectl` | `AO_ESTM_COLLECT_KUBECTL` | empty | the kubectl program; empty = kubectl on PATH |
 | `estm.collect.security` | `AO_ESTM_COLLECT_SECURITY` | true | read the sudoers, the listening ports, the firewall zone |
 | `estm.collect.interval` | `AO_ESTM_COLLECT_INTERVAL` | `5m` | how often every node collects itself (a duration: `300`, `90s`, `5m`, `1h`, `1h30m`); a collection older than 3 × it is stale; the schedule `estm-collect` fires at it ([`schedules.md`](schedules.md)) |
 | `estm.collect.sudoers-helper` | `AO_ESTM_COLLECT_SUDOERS_HELPER` | `/usr/local/libexec/ao-invt-sudoers-read` | the node's read-only sudoers helper whose published answer is read when the sudoers are not readable (a login shell may still run `sudo -n <helper>`); empty = none ([`security.md`](security.md#sudo-through-the-read-helper)) |
@@ -49,6 +55,10 @@ topic: configs
 | Setting | Environment | Default | What |
 |---|---|---|---|
 | `estm.security.cert-warn-days` | `AO_ESTM_SECURITY_CERT_WARN_DAYS` | 30 | a certificate expiring within this many days is `expiring` |
+| `estm.scope` | `AO_ESTM_SCOPE` | `off` | `organisation`: an account sees the rows of its organisation (usrm's), the estate's accounts every row |
+| `estm.scope.estate-accounts` | `AO_ESTM_SCOPE_ESTATE_ACCOUNTS` | `aoadm,root` | the accounts that see every row when the listings are scoped |
+| `estm.report.keep` | `AO_ESTM_REPORT_KEEP` | `30` | how many reports of each saved query `send report` keeps (the newest); 0 = all |
+| `estm.rules.file` | `AO_ESTM_RULES_FILE` | empty | the declared rules, placements and expected rows `check classes` holds the rows to; empty = `$AO_HOME/config/estm/rules.yaml` |
 
 ## Read by estm, owned by other families
 

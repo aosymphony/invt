@@ -1,0 +1,54 @@
+# AO workflow — scenario: query-filter
+#
+# A FILTER WITH FIELDS, SAVED QUERIES, CSV OUT: `--where` on a listing keeps
+# the rows that hold it (fields, labels, numbers, and / or); a query saved by
+# name serves every listing's `--query`; `--output csv` gives the rows with a
+# header; a bad expression and an unknown query are refused.
+name: query-filter
+description: |-
+  Scenario: estm list vms --where 'node=n2 and name~web' keeps web01 on n2; --where 'cpus>=1 or state=running' every VM; set query --name n2-web saved and list vms --query n2-web the same row, list queries names it, delete query takes it away; list vms --output csv has a header with name and node and one line per VM; --where 'class' refused (ESTM1031E), --query nothing refused (ESTM1032E).
+runner: shell
+variables:
+  WORK: ''      # the scratch for the captures. Required.
+  FIXTURES: ''  # the committed fixtures (standins/, estate/). Required.
+sandbox:
+  env:
+    WORK: $CASE_TMP/work
+    AO_HOME: $CASE_TMP/appl
+    AO_DATA: $CASE_TMP/data
+    AO_NODE: n1
+    AO_ESTM_ESTATE_STORE: $CASE_TMP/estate-store
+    ESTM_FIX: $CASE_TMP/estate
+    AO_ESTM_SUDOERS: $CASE_TMP/estate/sudoers
+tier: single-fake
+audience: quick
+kinds: [cli, integration]
+tasks:
+- name: where-and-saved
+  command: >-
+    set -e; mkdir -p "${WORK}" "$ESTM_FIX" "$AO_ESTM_ESTATE_STORE"; cp -r "${FIXTURES}/estate/." "$ESTM_FIX/"; export PATH="${FIXTURES}/standins:$PATH";
+    aoex estm collect node 2> /dev/null; AO_NODE=n2 aoex estm collect node 2> /dev/null;
+    aoex estm list vms --where 'node=n2 and name~web' --output json > "${WORK}/w.json" 2> /dev/null;
+    python3 -c 'import json,sys; assert [x["uri"] for x in json.load(open(sys.argv[1]))["vms"]] == ["libvirt+node://n2/system/web01"]' "${WORK}/w.json";
+    aoex estm list vms --where 'cpus>=1 or state=running' --output json > "${WORK}/all.json" 2> /dev/null;
+    python3 -c 'import json,sys; assert len(json.load(open(sys.argv[1]))["vms"]) == 4' "${WORK}/all.json";
+    aoex estm set query --name n2-web --where 'node=n2 and name~web' --command 'list vms' 2> "${WORK}/s"; grep -q '^ESTM1033I query n2-web saved' "${WORK}/s";
+    aoex estm list vms --query n2-web --output json > "${WORK}/q.json" 2> /dev/null;
+    python3 -c 'import json,sys; assert [x["name"] for x in json.load(open(sys.argv[1]))["vms"]] == ["web01"]' "${WORK}/q.json";
+    aoex estm list workloads --query n2-web --output json > "${WORK}/qw.json" 2> /dev/null;
+    python3 -c 'import json,sys; assert [x["node"] for x in json.load(open(sys.argv[1]))["workloads"]] == ["n2"]' "${WORK}/qw.json";
+    aoex estm list queries > "${WORK}/l.txt" 2> /dev/null; grep -q '^n2-web  *node=n2 and name~web  *list vms' "${WORK}/l.txt"
+- name: csv-and-refused
+  depends_on: [where-and-saved]
+  command: >-
+    set -e; export PATH="${FIXTURES}/standins:$PATH";
+    aoex estm list vms --output csv > "${WORK}/v.csv" 2> /dev/null;
+    python3 -c 'import csv,sys; r=list(csv.DictReader(open(sys.argv[1]))); assert len(r) == 4 and {"name", "node", "uri"} <= set(r[0]) and "actions" not in r[0], r[0]' "${WORK}/v.csv";
+    aoex estm list capacity --output csv > "${WORK}/c.csv" 2> /dev/null; head -1 "${WORK}/c.csv" | grep -q 'node';
+    rc=0; aoex estm list vms --where 'class' 2> "${WORK}/e1" || rc=$?; test "$rc" -eq 3; grep -q '^ESTM1031E --where class' "${WORK}/e1";
+    rc=0; aoex estm list vms --query nothing 2> "${WORK}/e2" || rc=$?; test "$rc" -eq 3; grep -q '^ESTM1032E no saved query nothing' "${WORK}/e2";
+    aoex estm delete query --name n2-web 2> /dev/null; aoex estm list queries --output json > "${WORK}/l.json" 2> /dev/null;
+    python3 -c 'import json,sys; assert json.load(open(sys.argv[1]))["queries"] == []' "${WORK}/l.json"
+edges:
+- from: where-and-saved
+  to: csv-and-refused

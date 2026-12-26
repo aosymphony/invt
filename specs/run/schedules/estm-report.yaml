@@ -1,0 +1,11 @@
+# AO schedule — estm-report
+#
+# A SCHEDULE SAYS WHEN, NOTHING ELSE. Shipped read-only beside estm's cards;
+# a schedule of the same name defined with `aoex wfen schedule define`
+# ($AO_DATA/wfen/schedules) takes its place. What runs is estm's `report`
+# card (`scheduled:` in specs/run/wf/base/report.yaml), shipped switched off
+# until a saved query is named.
+name: estm-report
+description: |-
+  Every day at 07:00
+calendar: 'daily 07:00'

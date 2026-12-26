@@ -98,6 +98,33 @@ messages:
   1029:
     severity: W
     text: "{row} names more than one row in the history: {uris} — give one by its URI"
+  1030:
+    severity: I
+    text: "{line}"
+  1031:
+    severity: E
+    text: "--where {value}: {reason}"
+  1032:
+    severity: E
+    text: "no saved query {name} (saved: {names}) — `aoex estm list queries` names them"
+  1033:
+    severity: I
+    text: "query {name} {what} → {file}"
+  1034:
+    severity: E
+    text: "--name {name}: a query's name is letters, digits, - and _ (at most 63)"
+  1035:
+    severity: E
+    text: "the declared rules do not hold — {reason}"
+  1036:
+    severity: I
+    text: "scoped to {account} ({organisation}): {left} row(s) of other organisations, of infra or of the estate's nodes not shown (estm.scope)"
+  1037:
+    severity: I
+    text: "report {query}: {rows} row(s) of aoex estm {listing} written to {file}"
+  1038:
+    severity: E
+    text: "report {query} not made: {reason}"
 
   # ── the shared policy command (ao-clap policy-lib; block 8000-8099 in
   # every family) ─────────────────────────────────────────────────

@@ -1,0 +1,53 @@
+# AO workflow — scenario: node-recorded-run
+#
+# THE RECORDED-RUN SCRIPT OF THE NODE COLLECTOR, PROVEN ON STAND-INS:
+# scripts/node-recorded-run.sh reads what the node's libvirt and Podman
+# answer, collects into a scratch store and compares the listings with the
+# tools' answers. Against the fixture estate (two libvirt domains, three
+# rootful containers) the summary is PASS with every check ok, the record
+# holds the tools' answers, the collection and the five listings, no call
+# was anything but a read and nothing is written outside the record; a
+# libvirt that does not answer makes the summary FAIL with exit 1. The run
+# against the real libvirt and Podman of a node is made with the same
+# script on that node.
+name: node-recorded-run
+description: |-
+  Scenario: scripts/node-recorded-run.sh — the recorded run of estm collect node proven on stand-ins: PASS with 2 VM rows = virsh list and 3 container rows = podman ps, capacity measured, a security row; only reads called, nothing written outside the record; a libvirt down gives FAIL and exit 1.
+runner: shell
+variables:
+  WORK: ''      # the scratch for the captures. Required.
+  FIXTURES: ''  # the committed fixtures (standins/, estate/). Required.
+sandbox:
+  env:
+    WORK: $CASE_TMP/work
+    AO_HOME: $CASE_TMP/appl
+    AO_DATA: $CASE_TMP/data
+    AO_NODE: n1
+    AO_ESTM_ESTATE_STORE: none
+    ESTM_FIX: $CASE_TMP/estate
+    ESTM_FIX_LOG: $CASE_TMP/work/calls.log
+    AO_ESTM_SUDOERS: $CASE_TMP/estate/sudoers
+tier: single-fake
+audience: quick
+tasks:
+- name: pass
+  command: >-
+    set -e; mkdir -p "${WORK}" "$ESTM_FIX" "$AO_HOME/config"; cp -r "${FIXTURES}/estate/." "$ESTM_FIX/"; export PATH="${FIXTURES}/standins:$PATH";
+    bash "${FIXTURES}/../../../../scripts/node-recorded-run.sh" "${WORK}/rec" > "${WORK}/pass.out";
+    grep -q '^n1: virsh 2 VMs, estm 2 rows; podman 0 + 3 containers, estm 3 rows; 3 platform(s); PASS$' "${WORK}/pass.out";
+    ! grep -q '^  FAIL ' "${WORK}/pass.out" || exit 1; test "$(grep -c '^  ok   ' "${WORK}/pass.out")" -eq 9;
+    rec=$(sed -n 's/^recorded: //p' "${WORK}/pass.out"); test -s "$rec/summary.txt"; test -s "$rec/virsh-list.txt"; test -s "$rec/podman-system.json";
+    for t in collect platforms vms containers capacity security; do python3 -c 'import json,sys; json.load(open(sys.argv[1]))' "$rec/$t.json"; done;
+    test -s "$rec/data/estm/collected/n1.yaml"; test ! -e "$AO_DATA/estm";
+    ! grep -Eqw 'start|stop|define|undefine|destroy|rm|kill|restart|create|reload|add-port|remove-port' "$ESTM_FIX_LOG" || exit 1
+- name: fail-when-libvirt-is-down
+  depends_on: [pass]
+  command: >-
+    set -e; export PATH="${FIXTURES}/standins:$PATH"; touch "$ESTM_FIX/libvirt/down";
+    rc=0; bash "${FIXTURES}/../../../../scripts/node-recorded-run.sh" "${WORK}/rec" > "${WORK}/fail.out" || rc=$?; test "$rc" -eq 1;
+    grep -q '^n1: virsh None VMs, estm 0 rows; .*; FAIL$' "${WORK}/fail.out";
+    grep -q '^  FAIL libvirt answered virsh$' "${WORK}/fail.out"; grep -q '^  FAIL every collected platform connected$' "${WORK}/fail.out";
+    grep -q '^  ok   container rows = podman ps (account + system)$' "${WORK}/fail.out"
+edges:
+- from: pass
+  to: fail-when-libvirt-is-down

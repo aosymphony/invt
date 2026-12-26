@@ -42,6 +42,7 @@ topic: inventory
 | `estm/imports/<name>.yaml` | one import | `import findings` |
 | `estm/platforms.yaml` | THE ESTATE'S PLATFORM REGISTRY: the VM platforms (kind `vm`) and the container engines (kind `container`), and which families' old registries were imported (`imported`) | vvft and vcft through estm's library (`estm-lib`, module `registry`), `import registry` |
 | `estm/history/<source>/<time>.yaml` | THE HISTORY: one record per write of a source (`collect-<node>`, `import-<name>`) that changed something — its changes with their fields before and after | `collect node`, `import findings` |
+| `estm/queries.yaml` | the saved queries: name, expression, listing, description, by, at | `set query`, `delete query` (under the store's lock) |
 | `estm/overlay.yaml` | THE OVERLAY: the owner and labels operators set on rows, by row URI, each with who and when | `set owner`, `set label` (under the store's lock) |
 | `estm/platforms.yaml.lock` | held for one change of the registry (`flock`) — by vvft and vcft alike, on every node | the writer |
 | `nodes/<node>.yaml` (in the estate store) | the estate's nodes: name, the address its GUI daemon answers its peers at, its libvirt (`system`: a VM platform by itself) | `aoex vvft add node` through estm's library (module `estate`) |
@@ -58,6 +59,24 @@ topic: inventory
 - Records older than `estm.history.keep` (default 90d) are deleted when their source writes its next one.
 - A record that cannot be written is said (ESTM1027W); the collection or import itself stands.
 - Read by `aoex estm list changes` and `show history`.
+
+## The change events
+
+- Each change a collection or import records is handed to the notifier, family ntfr (`aoex ntfr send`); its routes send it on — a webhook, a chat, a mail, a service desk. Nobody polls a listing.
+
+| Event | Severity | When |
+|---|---|---|
+| `estm.row.appeared` | info | a VM, container or platform appeared |
+| `estm.row.vanished` | warning | a VM, container or platform is no longer in its source |
+| `estm.row.changed` | info | its state, node, class, owner or another field changed |
+| `estm.security.changed` | warning | a node's sudo, NOPASSWD ALL, listening ports or firewall changed |
+| `estm.rows.changed` | info | more changes in one write than estm.events.max (20): one notice that counts them |
+
+- Each notice carries the labels `row` and `source` and the fields `kind`, `node`, `change`, `fields` (before → after), `at`.
+- A source's first write raises nothing: every row would be new.
+- The routes: `$AO_HOME/config/estm/notify.toml` over the central file; an example in `specs/example/ntfr/notify.toml`.
+- Raising never fails the collection or import; what was sent where, or why not, is said (ESTM1030I); ntfr not installed: nothing sent, the history kept.
+- `estm.events false`: none raised.
 
 ## The overlay
 
@@ -76,9 +95,13 @@ topic: inventory
 | Podman, rootless | `podman ps --all --format json` as the account | `estm.collect.podman` |
 | Podman, rootful | `sudo -n <podman> ps --all --format json` (the node's read-only sudoers rule `/etc/sudoers.d/ao-vcft-podman-ro`) or the rootful socket | `estm.collect.system-podman` |
 | capacity | `/proc` (CPUs, load, memory), `virsh pool-list`, `pool-info`, `df` of the containers' storage | with libvirt's and Podman's settings |
+| hypervisor managers | the registered VM platforms beyond the own nodes (Proxmox VE, vSphere, Nutanix, a remote libvirt) through vvft's reads `aoex vvft list vms` and `list hosts --platform <uri> --output json`: their VMs rows of this node's collection, their hosts in `list capacity` | `estm.collect.hypervisors` (`off` by default, `reach`, `all`), `estm.collect.vvft-program` |
+| Kubernetes | `kubectl --kubeconfig <viewer> get nodes` and `get pods --all-namespaces -o json` per cluster: the cluster a platform `kubernetes://<name>`, its nodes hosts, its pods container rows | `estm.collect.kubernetes` (off: none named), `estm.collect.kubectl` |
 | security | the sudoers (the files, else the node's read helper's published answer), `ss -Htlnu`, `firewall-cmd` queries | `estm.collect.security`, `estm.collect.sudoers-helper`, `estm.collect.readings` |
 
-- Every collector is on by default and can be switched off.
+- Every collector is on by default and can be switched off; the Kubernetes collector reads only the clusters `estm.collect.kubernetes` names.
+- A Kubernetes cluster is read only through its API with a viewer account's kubeconfig (get and list on nodes and pods); a pod is a container row `kubernetes://<cluster>/<namespace>/<pod>` with its namespace (`pod`), its labels, the label `kubernetes.node`, its first image (all of them in `images`), its ports and its phase; a pod of kube-system, kube-public or kube-node-lease is class infra unless it says its class; a cluster node is a host beyond the own nodes in `list capacity` (its CPUs, memory, running pods; cordoned or not ready = maintenance).
+- A hypervisor manager is read through vvft's providers with the credentials the registry names by reference; estm holds none. A platform read this way is connected by the node's collector; one vvft does not reach is `unreached` with vvft's reason. Before it is read (`off`), its rows come by an import of vvft's export.
 - A VM's labels are vvft's labels in the domain's `<metadata>` (namespace `https://aomation.de/ns/vvft/1`): they stay with the VM.
 - A collector that cannot read makes its platform `unreached` with the tool's reason.
 - A listing on a node not collected yet reads that node now, without storing it.
@@ -127,6 +150,35 @@ topic: inventory
 - A VM whose node is not known (an import without it) is no placement finding.
 - `estm.class.service.spread any` switches off `spread` and `single-node`.
 
+## The declared rules
+
+- Beside the five built-in class rules, an operator declares rules, placements and expected rows in `$AO_HOME/config/estm/rules.yaml` (estm.rules.file); `check classes` holds the rows to them, `list rules` lists them.
+
+```yaml
+rules:
+  - name: service-owner
+    kind: vm                 # vm | container | any
+    when: class=service      # which rows (a --where expression; empty = all)
+    require: owner!=         # what each must hold
+    severity: fail           # warn | fail
+    finding: a service VM without an owner
+placements:
+  - service: shop            # the rows labelled service=shop
+    kind: vm
+    min: 2                   # at least 2 running
+    nodes: 2                 # on at least 2 nodes
+    never: [ao02]            # never on the public front door
+    severity: fail
+expect:
+  - row: mail01              # declared: it must be there
+    state: running
+    node: ao03
+    severity: fail
+```
+
+- The intended state against the collected one: a placement that runs less than declared, on fewer nodes or in a place it may not be, an expected row missing, in another state or on another node is a finding (drift).
+- Each finding carries its rule `declared:<name>`, `placement:<service>` or `expect:<row>` and its severity, WARN or FAIL, like a built-in one.
+
 ## The actions
 
 - Each row lists what the installed families offer for it: `family`, `command` (the family's command and card), `params` (the card's variables the row fills), `ask` (the musts the row cannot fill), `read`, `line`.
@@ -153,6 +205,21 @@ topic: inventory
 - `aoex estm list coverage`: per VM and container whether prot backs it up, moni watches it, cert has a certificate for it and it has an owner.
 - A missing aspect is a finding with the command that closes it; a family not installed is `unknown — needs <family>`, never covered and never missing.
 - It reads the families' own files on this node (prot's policies, moni's estate, cert's inventory) and changes nothing.
+
+## The organisation scope
+
+- With `estm.scope organisation` (default `off`) the listings are a view per organisation: an account sees the rows of its organisation — usrm's organisation of the account, the lab scope per organisation.
+- A row belongs to the organisation its label `organisation=` names, else to its owner (a lab's, a label's, the overlay's) and the owner's organisation.
+- Infra rows and the node tables (platforms, capacity, security) are the estate's: only its accounts (`estm.scope.estate-accounts`, default `aoadm,root`) see them.
+- `list changes` shows the changes of the rows the account sees now; `check classes` and `list coverage` judge the rows it sees.
+- What was left out is said once (ESTM1036I).
+- A view, not a wall: who reads the store's files reads every row, and the commands on a row stay gated by the families' rights.
+- The GUI's tables run the listings as the GUI daemon's account; they are scoped when the daemon names the signed-in account to the command (an fgui change, not built here).
+
+## The reports
+
+- A saved query's rows as CSV, kept in the store's `estm/reports/<query>/<time>.csv` and announced through ntfr (`estm.report`): `aoex estm send report --query <name>`, by hand or daily on the schedule `estm-report` ([`commands.md`](commands.md#send-report)).
+- The newest `estm.report.keep` reports of each query are kept; the rest are removed when a new one is written.
 
 ## In the GUI
 

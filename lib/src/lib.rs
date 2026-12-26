@@ -11,17 +11,28 @@
 //!   Podman (rootless and rootful), the node's security state.
 //! - [`coverage`]: is every row backed up (prot), watched (moni),
 //!   certified (cert) and owned — each gap with the command that closes it.
+//! - [`events`]: the changes handed to the notifier (ntfr): a row
+//!   appeared, vanished, changed; a node's security state changed.
 //! - [`history`]: each collection's and import's differences against the
 //!   one it replaces (`estm/history/<source>/`), kept `estm.history.keep`.
+//! - [`kube`]: the Kubernetes collector — clusters, nodes, pods read only
+//!   through the API with a viewer's kubeconfig.
+//! - [`hv`]: the hypervisor managers beyond the own nodes read directly
+//!   through vvft's providers, read only.
 //! - [`import`]: disc findings and the families' exports into the store.
 //! - [`tabular`]: a CSV of VMs and containers, NetBox's virtual machines
 //!   (its REST answer or CSV export) as an inventory document.
 //! - [`classes`]: a row's class (lab, test, service, infra) and the checks.
+//! - [`rules`]: the declared rules, placements and expected rows beside the
+//!   built-in class rules (`config/estm/rules.yaml`).
 //! - [`actions`]: what the installed families offer on a row.
+//! - [`scope`]: the organisation scope of the listings (estm.scope).
 //! - [`security`]: the security table — certificates, secrets, sudo,
 //!   ports against the firewall zone, four eyes and break-glass.
 //! - [`overlay`]: the owner and labels an operator sets on a row, kept
 //!   beside the collected rows (`estm/overlay.yaml`).
+//! - [`query`]: the listings' `--where` filter, saved queries, rows as CSV.
+//! - [`report`]: a saved query's rows as a CSV report in the store, announced.
 //! - [`settings`]: the family's settings (catalogue defaults, estm.env,
 //!   the environment).
 
@@ -31,11 +42,18 @@ pub mod classes;
 pub mod collect;
 pub mod coverage;
 pub mod estate;
+pub mod events;
 pub mod history;
+pub mod hv;
 pub mod import;
+pub mod kube;
 pub mod model;
 pub mod overlay;
+pub mod query;
 pub mod registry;
+pub mod report;
+pub mod rules;
+pub mod scope;
 pub mod security;
 pub mod settings;
 pub mod store;

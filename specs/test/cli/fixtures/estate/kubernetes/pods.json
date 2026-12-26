@@ -1,0 +1,53 @@
+{
+ "apiVersion": "v1",
+ "kind": "List",
+ "items": [
+  {
+   "metadata": {
+    "name": "web-7d4",
+    "namespace": "shop",
+    "uid": "u1",
+    "labels": {
+     "app": "web",
+     "class": "service",
+     "service": "shop"
+    }
+   },
+   "spec": {
+    "nodeName": "k1",
+    "containers": [
+     {
+      "image": "nginx:1.27",
+      "ports": [
+       {
+        "containerPort": 80,
+        "protocol": "TCP"
+       }
+      ]
+     }
+    ]
+   },
+   "status": {
+    "phase": "Running"
+   }
+  },
+  {
+   "metadata": {
+    "name": "coredns-1",
+    "namespace": "kube-system",
+    "uid": "u2"
+   },
+   "spec": {
+    "nodeName": "k1",
+    "containers": [
+     {
+      "image": "coredns:1.11"
+     }
+    ]
+   },
+   "status": {
+    "phase": "Running"
+   }
+  }
+ ]
+}

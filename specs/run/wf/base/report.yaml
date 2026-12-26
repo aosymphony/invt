@@ -1,0 +1,38 @@
+# AO workflow template — estm/report
+#
+# THE REPORT OF A SAVED QUERY: one pass of `aoex estm send report --query
+# <name>` — the rows of the listing the query was saved for, as CSV, into
+# the store's estm/reports/<query>/ and announced through ntfr (estm.report).
+# Read only towards the estate; it writes only estm's store.
+name: report
+# hand-written and atomic: one step, the compiled command itself
+kind: atomic
+# it observes and tells what it sees
+group: survey
+description: |-
+  A saved query's rows as a CSV report in the store, announced through the notifier — by hand, or daily by its own schedule once a query is named
+runner: shell
+# WHEN IT RUNS ON ITS OWN: the schedule estm-report (daily 07:00) with the
+# parameter query; shipped switched off (`enabled: false`) — a report needs a
+# saved query: define the schedule's run with `aoex wfen schedule map
+# enable estm.report@estm-report --space live` after naming QUERY.
+scheduled:
+  schedule: estm-report
+  parameters:
+    query: ''
+  enabled: false
+  activate: false
+variables:
+  QUERY: ''                    # the saved query whose rows are reported. Required.
+  WORKFLOW: 'wfen'             # wfen | queue — the workflow engine that runs this card
+  WORKLOAD: 'wlen'             # wlen | slurm — the workload engine that places its work
+  DRY_RUN: 'false'             # true = read and count, write and send nothing — true | false
+  OUTPUT: 'text'               # the form of the answer: text | json
+  TIME_LIMIT: ''               # the step's time limit (90s, 30m, 2h); empty = none — wlen ends the step at it
+  MEMORY_LIMIT: ''             # the step's memory limit (512MiB, 8GiB); empty = none
+tasks:
+- name: report
+  # ONE PLAIN COMMAND (user-ruled 2026-10-21); an empty value is "not given".
+  command: >-
+    aoex estm send report --query "${QUERY}" --dry-run "${DRY_RUN}" --output "${OUTPUT}"
+  constraints: {time: '${TIME_LIMIT}', memory: '${MEMORY_LIMIT}'}

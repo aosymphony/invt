@@ -1,0 +1,47 @@
+# AO workflow — scenario: hypervisor-collector
+#
+# THE HYPERVISOR MANAGERS READ DIRECTLY, NOT WAITING FOR AN IMPORT: with
+# estm.collect.hypervisors reach, `collect node` reads the registered
+# platforms whose reach is this node through vvft's reads (a stand-in named
+# by estm.collect.vvft-program answers `list vms|hosts --platform`, refuses
+# anything else): pve9's VM db01 a row of n1's collection, its host in `list
+# capacity`, the platform connected by n1's collector; a platform that does
+# not answer is unreached with vvft's reason; off reads none.
+name: hypervisor-collector
+description: |-
+  Scenario: estm collect node with estm.collect.hypervisors reach — registry platforms proxmox://pve9 (reach n1) and proxmox://down (reach n1), vsphere://vc1 (reach n2): db01 read through the vvft stand-in (source collect:n1), host pve9 16 CPUs in list capacity, pve9 connected, down unreached "vvft: connection refused", vc1 not read; off reads none; only list calls made.
+runner: shell
+variables:
+  WORK: ''      # the scratch for the captures. Required.
+  FIXTURES: ''  # the committed fixtures (standins/, estate/). Required.
+sandbox:
+  env:
+    WORK: $CASE_TMP/work
+    AO_HOME: $CASE_TMP/appl
+    AO_DATA: $CASE_TMP/data
+    AO_NODE: n1
+    AO_ESTM_ESTATE_STORE: $CASE_TMP/estate-store
+    ESTM_FIX: $CASE_TMP/estate
+    ESTM_FIX_LOG: $CASE_TMP/work/calls.log
+    AO_ESTM_SUDOERS: $CASE_TMP/estate/sudoers
+tier: single-fake
+audience: quick
+kinds: [cli, integration]
+tasks:
+- name: read-through-vvft
+  command: >-
+    set -e; mkdir -p "${WORK}" "$ESTM_FIX" "$AO_ESTM_ESTATE_STORE/estm"; cp -r "${FIXTURES}/estate/." "$ESTM_FIX/"; export PATH="${FIXTURES}/standins:$PATH";
+    printf '%s\n' 'platforms:' '- {uri: "proxmox://pve9:8006/pve9", name: pve9, kind: vm, type: proxmox, reach: n1}' '- {uri: "proxmox://down:8006/down", name: down, kind: vm, type: proxmox, reach: n1}' '- {uri: "vsphere://vc1/DC1", name: vc1, kind: vm, type: vsphere, reach: n2}' > "$AO_ESTM_ESTATE_STORE/estm/platforms.yaml";
+    AO_ESTM_COLLECT_HYPERVISORS=off aoex estm collect node 2> /dev/null; ! grep -q '^vvft' "$ESTM_FIX_LOG" 2> /dev/null || exit 1;
+    AO_ESTM_COLLECT_HYPERVISORS=reach AO_ESTM_COLLECT_VVFT_PROGRAM="${FIXTURES}/standins/vvft-standin" aoex estm collect node 2> "${WORK}/c.err"; grep -q 'proxmox://down' "${WORK}/c.err";
+    aoex estm list vms --output json > "${WORK}/v.json" 2> /dev/null;
+    python3 -c 'import json,sys; r={x["uri"]: x for x in json.load(open(sys.argv[1]))["vms"]}; d=r["proxmox://pve9:8006/pve9/101"]; assert (d["source"], d["class"], d["cpus"]) == ("collect:n1", "service", 2), d' "${WORK}/v.json";
+    aoex estm list platforms --output json > "${WORK}/p.json" 2> /dev/null;
+    python3 -c 'import json,sys; p={x["uri"]: x for x in json.load(open(sys.argv[1]))["platforms"]};
+    assert p["proxmox://pve9:8006/pve9"]["connection"] == "connected — the collector of n1", p["proxmox://pve9:8006/pve9"];
+    assert p["proxmox://down:8006/down"]["connection"] == "unreached — vvft: connection refused", p["proxmox://down:8006/down"];
+    assert p["vsphere://vc1/DC1"]["connected"] is False' "${WORK}/p.json";
+    aoex estm list capacity --output json > "${WORK}/k.json" 2> /dev/null;
+    python3 -c 'import json,sys; n={x["node"]: x for x in json.load(open(sys.argv[1]))["nodes"]}; h=n["pve9"]; assert (h["cpus"], h["measured"]) == (16, False), h' "${WORK}/k.json";
+    ! grep '^vvft' "$ESTM_FIX_LOG" | grep -v '^vvft list ' || exit 1; ! grep -q 'vc1' "$ESTM_FIX_LOG" || exit 1
+edges: []

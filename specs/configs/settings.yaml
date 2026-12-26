@@ -46,6 +46,96 @@ settings:
       - { value: 90d, gives: "three months of changes" }
       - { value: 365d, gives: "a year" }
     applies: [next-command]
+  - key: estm.events
+    group: connections
+    scope: estate
+    store: env-file
+    file: config/estm/estm.env
+    env: AO_ESTM_EVENTS
+    label: raise change events
+    type: bool
+    default: true
+    help: >-
+      Hand every change a collection or an import records to the notifier
+      (family ntfr): estm.row.appeared, estm.row.vanished, estm.row.changed,
+      estm.security.changed; its routes (`$AO_HOME/config/estm/notify.toml`
+      over the central file) send them on. false = none raised; the history
+      is kept all the same.
+    applies: [next-command]
+  - key: estm.events.max
+    group: connections
+    scope: estate
+    store: env-file
+    file: config/estm/estm.env
+    env: AO_ESTM_EVENTS_MAX
+    label: events per write
+    type: int
+    default: 20
+    help: >-
+      More changes in one collection or import than this: one notice
+      estm.rows.changed that counts them, instead of one per change.
+    applies: [next-command]
+  - key: estm.report.keep
+    group: storage
+    scope: estate
+    store: env-file
+    file: config/estm/estm.env
+    env: AO_ESTM_REPORT_KEEP
+    label: reports kept
+    type: int
+    default: 30
+    help: >-
+      How many reports of each saved query `send report` keeps in the
+      store's estm/reports/<query>/ (the newest); 0 = all.
+    applies: [next-command]
+  - key: estm.rules.file
+    group: security
+    scope: estate
+    store: env-file
+    file: config/estm/estm.env
+    env: AO_ESTM_RULES_FILE
+    label: declared rules
+    type: path
+    default: ""
+    help: >-
+      The file of the declared rules, placements and expected rows `check
+      classes` holds the rows to beside the five built-in rules; empty =
+      `$AO_HOME/config/estm/rules.yaml`; a relative path is under $AO_HOME.
+      No file = none declared.
+    applies: [next-command]
+  - key: estm.scope
+    group: security
+    scope: estate
+    store: env-file
+    file: config/estm/estm.env
+    env: AO_ESTM_SCOPE
+    label: listings scoped
+    type: enum
+    values:
+      - { value: "off", meaning: "every account sees every row" }
+      - { value: organisation, meaning: "an account sees the rows of its organisation (usrm), the estate's accounts every row" }
+    default: "off"
+    help: >-
+      Whether the listings are scoped by the account's organisation (usrm's,
+      the lab scope per organisation): a row belongs to the organisation its
+      label organisation= names, else to its owner's; infra rows and the
+      node tables (platforms, capacity, security) are the estate accounts'
+      only. A view, not a wall: the commands on a row stay gated by the
+      families' rights.
+    applies: [next-command]
+  - key: estm.scope.estate-accounts
+    group: security
+    scope: estate
+    store: env-file
+    file: config/estm/estm.env
+    env: AO_ESTM_SCOPE_ESTATE_ACCOUNTS
+    label: estate accounts
+    type: string
+    default: aoadm,root
+    help: >-
+      The accounts that see every row when the listings are scoped: the
+      estate's own (comma separated).
+    applies: [next-command]
   - key: estm.collect.libvirt
     group: connections
     scope: estate
@@ -111,6 +201,74 @@ settings:
       socket and off: the socket). A refusal (no sudoers rule, no socket)
       lists the platform as not connected with podman's reason. Old name
       (read this release only): vcft.estate.system-podman.
+    applies: [next-command]
+  - key: estm.collect.kubernetes
+    group: connections
+    scope: estate
+    store: env-file
+    file: config/estm/estm.env
+    env: AO_ESTM_COLLECT_KUBERNETES
+    label: Kubernetes clusters read
+    type: string
+    default: ""
+    help: >-
+      The Kubernetes clusters this node reads, read only through their API
+      with a viewer account's kubeconfig (get and list on nodes and pods):
+      name=<kubeconfig>, comma separated; a kubeconfig alone is named by its
+      file. Each cluster is a platform kubernetes://<name>, its nodes hosts,
+      its pods container rows. Set it on one node per cluster. Empty = none.
+    examples:
+      - { value: "", gives: "no cluster read" }
+      - { value: "lab=/app/aoadm/config/estm/kube/lab-viewer.yaml", gives: "the cluster lab, read from this node" }
+    applies: [next-command]
+  - key: estm.collect.kubectl
+    group: connections
+    scope: estate
+    store: env-file
+    file: config/estm/estm.env
+    env: AO_ESTM_COLLECT_KUBECTL
+    label: kubectl program
+    type: path
+    default: ""
+    help: >-
+      The kubectl program the Kubernetes collector runs; empty = kubectl on
+      PATH.
+    applies: [next-command]
+  - key: estm.collect.hypervisors
+    group: connections
+    scope: estate
+    store: env-file
+    file: config/estm/estm.env
+    env: AO_ESTM_COLLECT_HYPERVISORS
+    label: hypervisor managers read
+    type: enum
+    values:
+      - { value: "off", meaning: "none read: they come by an import of vvft's export" }
+      - { value: reach, meaning: "the registered VM platforms whose reach is this node" }
+      - { value: all, meaning: "every registered VM platform beyond the own nodes" }
+    default: "off"
+    help: >-
+      Which registered VM platforms beyond the own nodes (Proxmox VE,
+      vSphere, Nutanix, a remote libvirt) `collect node` reads directly,
+      read only through vvft's providers (`aoex vvft list vms|hosts
+      --platform <uri> --output json`): their VMs rows of this node's
+      collection, their hosts in `list capacity`, one that does not answer
+      unreached with vvft's reason. Set reach on the node each platform
+      names as its reach, or all on one node.
+    applies: [next-command]
+  - key: estm.collect.vvft-program
+    group: connections
+    scope: estate
+    store: env-file
+    file: config/estm/estm.env
+    env: AO_ESTM_COLLECT_VVFT_PROGRAM
+    label: vvft's reads
+    type: path
+    default: ""
+    help: >-
+      The program the hypervisor collector runs vvft's reads with
+      (`<program> list vms --platform <uri> --output json`); empty = `aoex
+      vvft`.
     applies: [next-command]
   - key: estm.collect.security
     group: connections

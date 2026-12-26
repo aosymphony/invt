@@ -1,0 +1,49 @@
+# AO workflow — scenario: send-report
+#
+# A SAVED QUERY AS A REPORT: `send report` runs the listing the query was
+# saved for with the query, writes its CSV into the store's
+# estm/reports/<query>/ and announces it through ntfr (estm.report, a
+# stand-in named by AO_NOTIFY_BIN); --dry-run writes and sends nothing;
+# estm.report.keep keeps the newest; an unknown query is refused.
+name: send-report
+description: |-
+  Scenario: estm send report --query n2-web (saved for list vms) — one row web01 in estm/reports/n2-web/<time>.csv with the header of list vms --output csv, ESTM1037I, the notice estm.report with rows=1; --dry-run true writes nothing; AO_ESTM_REPORT_KEEP=1 keeps one file; an unknown query exits 3 (ESTM1032E).
+runner: shell
+variables:
+  WORK: ''      # the scratch for the captures. Required.
+  FIXTURES: ''  # the committed fixtures (standins/, estate/). Required.
+sandbox:
+  env:
+    WORK: $CASE_TMP/work
+    AO_HOME: $CASE_TMP/appl
+    AO_DATA: $CASE_TMP/data
+    AO_NODE: n1
+    AO_ESTM_ESTATE_STORE: $CASE_TMP/estate-store
+    ESTM_FIX: $CASE_TMP/estate
+    AO_ESTM_SUDOERS: $CASE_TMP/estate/sudoers
+    ESTM_NOTIFY_LOG: $CASE_TMP/work/notify.log
+tier: single-fake
+audience: quick
+kinds: [cli, integration]
+tasks:
+- name: report
+  command: >-
+    set -e; mkdir -p "${WORK}" "$ESTM_FIX" "$AO_ESTM_ESTATE_STORE"; cp -r "${FIXTURES}/estate/." "$ESTM_FIX/"; export PATH="${FIXTURES}/standins:$PATH"; export AO_NOTIFY_BIN="${FIXTURES}/standins/ntfr-standin";
+    AO_ESTM_EVENTS=false aoex estm collect node 2> /dev/null; AO_ESTM_EVENTS=false AO_NODE=n2 aoex estm collect node 2> /dev/null;
+    aoex estm set query --name n2-web --where 'node=n2 and name~web' --command 'list vms' 2> /dev/null;
+    aoex estm send report --query n2-web --dry-run true 2> "${WORK}/d"; test ! -d "$AO_ESTM_ESTATE_STORE/estm/reports"; test ! -s "$ESTM_NOTIFY_LOG";
+    aoex estm send report --query n2-web --output json > "${WORK}/r.json" 2> "${WORK}/r.err";
+    grep -q '^ESTM1037I report n2-web: 1 row(s) of aoex estm list vms written to' "${WORK}/r.err";
+    f=$(python3 -c 'import json,sys; r=json.load(open(sys.argv[1])); assert r["rows"] == 1, r; print(r["file"])' "${WORK}/r.json");
+    aoex estm list vms --query n2-web --output csv 2> /dev/null | head -1 > "${WORK}/h"; head -1 "$f" | cmp - "${WORK}/h"; grep -q 'web01' "$f";
+    grep -q -- '--event estm.report' "$ESTM_NOTIFY_LOG"; grep -q -- 'rows=1' "$ESTM_NOTIFY_LOG"
+- name: keep-and-refuse
+  depends_on: [report]
+  command: >-
+    set -e; export AO_NOTIFY_BIN="${FIXTURES}/standins/ntfr-standin"; sleep 1;
+    AO_ESTM_REPORT_KEEP=1 aoex estm send report --query n2-web 2> /dev/null;
+    test "$(ls "$AO_ESTM_ESTATE_STORE/estm/reports/n2-web" | wc -l)" = 1;
+    rc=0; aoex estm send report --query nope 2> "${WORK}/e" || rc=$?; test "$rc" = 3; grep -q '^ESTM1032E' "${WORK}/e"
+edges:
+- from: report
+  to: keep-and-refuse

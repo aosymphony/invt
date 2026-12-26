@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# STAND-IN for vvft's reads (estm's scenarios, estm.collect.vvft-program):
+# `list vms|hosts --platform <uri> --output json` answered from
+# $ESTM_FIX/vvft/<vms|hosts>-<platform host>.json; a platform whose host is
+# `down` is not reached (vvft names it in `unreached`); every call logged to
+# $ESTM_FIX_LOG; anything but list fails loudly.
+set -u
+[ -n "${ESTM_FIX_LOG:-}" ] && echo "vvft $*" >> "$ESTM_FIX_LOG"
+[ "${1:-}" = "list" ] || { echo "stand-in vvft: $1 is not a read — refused" >&2; exit 9; }
+what="$2"; uri="$4"; host="${uri#*://}"; host="${host%%[:/]*}"
+if [ "$host" = "down" ]; then
+  [ "$what" = vms ] && printf '{"vms":[],"unreached":[{"platform":"%s","reason":"connection refused"}]}\n' "$uri" || printf '{"hosts":[]}\n'
+  exit 0
+fi
+cat "${ESTM_FIX:?}/vvft/$what-$host.json"
