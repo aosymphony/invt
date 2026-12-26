@@ -358,6 +358,39 @@ enum ListCmd {
         #[arg(long = "output", value_name = "OUTPUT", default_value = "text", action = clap::ArgAction::Set, value_parser = crate::output_json())]
         json: bool,
     },
+    /// The relations between the inventory's objects: what runs on what, who owns it, its service, lab, pod, image and storage.
+    ///
+    /// One row per relation, read from the fields the rows have (nothing
+    /// is stored): on-platform, runs-on, in-cluster, owned-by, in-service,
+    /// in-lab, in-pod, uses-image, stores-on. `--row`: only the relations
+    /// that reach this object — a VM, a container, a platform by URI,
+    /// reference or name, or a node, account, service, lab, pod, image or
+    /// storage by name or `<kind>:<name>` (`node:ao01`); `--depth N`
+    /// follows the relations N steps from it, in both directions (what
+    /// shares a node, a service, an owner with it). `--relation`: only
+    /// this relation. `--where` filters the relation rows (from_kind,
+    /// from_name, relation, to_kind, to_name, node, hops). Read only. Exit
+    /// 0; 3 the store does not hold, the row names nothing or more than
+    /// one object, a relation or depth that is none.
+    #[command(
+        after_long_help = "Examples:\n  aoex estm list relations\n  aoex estm list relations --row web01\n  aoex estm list relations --row node:ao02 --depth 2 --relation runs-on\n  aoex estm list relations --where 'to_kind=service and from_kind=vm' --output csv"
+    )]
+    Relations {
+        /// Only the relations that reach this object: a VM's, container's or platform's URI, reference or name, or a node, account, service, lab, pod, image or storage by name or <kind>:<name>; empty = every relation.
+        #[arg(long, value_name = "ROW", default_value = "")]
+        row: String,
+        /// Only this relation: on-platform, runs-on, in-cluster, owned-by, in-service, in-lab, in-pod, uses-image, stores-on; empty = every relation.
+        #[arg(long, value_name = "RELATION", default_value = "")]
+        relation: String,
+        /// With --row: the steps to follow from it, 1 to 8 (1 = its own relations).
+        #[arg(long, value_name = "DEPTH", default_value = "1")]
+        depth: String,
+        /// The form of the answer: text, json or csv (csv: the relation rows, one line each).
+        #[arg(long = "output", value_name = "OUTPUT", default_value = "text", action = clap::ArgAction::Set, value_parser = crate::output_rows())]
+        json: Out,
+        #[command(flatten)]
+        filter: Filter,
+    },
     /// The security state of every node, VM and container: certificates, secrets not in safe, sudo, ports against the firewall zone, four eyes, break-glass.
     ///
     /// Read only — no fixes; each row offers the commands of the installed
@@ -729,7 +762,7 @@ impl Filter {
 fn put(out: Out, v: &Value, text: &str) {
     match out {
         Out::Csv => {
-            let rows = ["vms", "containers", "workloads", "nodes", "platforms", "changes", "rows"]
+            let rows = ["vms", "containers", "workloads", "nodes", "platforms", "changes", "relations", "rows"]
                 .iter()
                 .find_map(|k| v[*k].as_array())
                 .cloned()
@@ -2125,6 +2158,48 @@ fn list(cmd: ListCmd) -> Result<ExitCode, Fail> {
             );
             Ok(ExitCode::SUCCESS)
         }
+        ListCmd::Relations { row, relation, depth, json: out, filter } => {
+            if !relation.is_empty() && !estm_lib::relations::RELATIONS.contains(&relation.as_str()) {
+                return Err(Fail(3, msg(1039, &[("value", &relation), ("relations", &estm_lib::relations::RELATIONS.join(", "))])));
+            }
+            let steps = depth.trim().parse::<usize>().ok().filter(|d| (1..=8).contains(d)).ok_or_else(|| Fail(3, msg(1040, &[("value", &depth)])))?;
+            let c = ctx(true)?;
+            let mut rows = vm_rows(&c);
+            rows.extend(container_rows(&c));
+            // the scope: the rows the account may see; the platforms' own relations for the estate's accounts only
+            let every_row = !c.scope.0 || c.scope.1;
+            scoped(&c, &mut rows, false);
+            let platforms: Vec<Value> = if every_row { c.inv.platforms.iter().map(|p| serde_json::to_value(p).unwrap_or(Value::Null)).collect() } else { Vec::new() };
+            let mut rel = estm_lib::relations::derive(&rows, &platforms);
+            if !row.trim().is_empty() {
+                let ends = estm_lib::relations::ends(&rel, &row);
+                match ends.len() {
+                    1 => rel = estm_lib::relations::reach(&rel, &ends, steps),
+                    0 => return Err(Fail(3, msg(1023, &[("row", row.trim()), ("reason", "no object of that URI, reference or name has a relation in the inventory")]))),
+                    n => return Err(Fail(3, msg(1023, &[("row", row.trim()), ("reason", &format!("{:?} names {n} objects — give one by its id: {}", row.trim(), ends.join(", ")))]))),
+                }
+            }
+            rel.retain(|r| relation.is_empty() || r["relation"] == relation.as_str());
+            for r in rel.iter_mut() {
+                r["stale"] = json!(c.stale(&cell(r, "node")));
+            }
+            filter.apply(&mut rel)?;
+            for n in &c.not_collected {
+                say(1003, &[("node", n)]);
+            }
+            let mut by: std::collections::BTreeMap<String, usize> = Default::default();
+            for r in &rel {
+                *by.entry(cell(r, "relation")).or_default() += 1;
+            }
+            let text = table::table(
+                &["FROM", "KIND", "RELATION", "TO", "KIND", "NODE"],
+                &rel.iter()
+                    .map(|r| vec![cell(r, "from_name"), cell(r, "from_kind"), cell(r, "relation"), cell(r, "to_name"), cell(r, "to_kind"), Some(cell(r, "node")).filter(|n| !n.is_empty()).unwrap_or_else(|| "-".into())])
+                    .collect::<Vec<_>>(),
+            );
+            put(out, &with(json!({ "relations": rel, "count": by, "not_collected": c.not_collected }), c.freshness()), &text);
+            Ok(ExitCode::SUCCESS)
+        }
         ListCmd::Security {
             kind,
             node,
@@ -2280,7 +2355,7 @@ mod tests {
     fn the_catalog_has_every_message_the_command_emits() {
         for n in [
             1001, 1002, 1003, 1004, 1005, 1006, 1007, 1008, 1009, 1010, 1011, 1012, 1013, 1014,
-            1015, 1016, 1017, 1018, 1019, 1020, 1021, 1022, 1023, 1024, 1025, 1026, 1027, 1028, 1029, 1030, 1031, 1032, 1033, 1034, 1035, 1036, 1037, 1038, 8120, 8121, 8122,
+            1015, 1016, 1017, 1018, 1019, 1020, 1021, 1022, 1023, 1024, 1025, 1026, 1027, 1028, 1029, 1030, 1031, 1032, 1033, 1034, 1035, 1036, 1037, 1038, 1039, 1040, 8120, 8121, 8122,
         ] {
             assert!(!msg(n, &[]).contains("(no text)"), "ESTM{n}");
         }

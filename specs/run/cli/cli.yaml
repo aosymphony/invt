@@ -693,6 +693,79 @@ commands:
             possible_values:
             - text
             - json
+      relations:
+        about: |-
+          The relations between the inventory's objects: what runs on
+          what, who owns it, its service, lab, pod, image and storage
+        about_long: |-
+          The relations between the inventory's objects: what runs on
+          what, who owns it, its service, lab, pod, image and storage.
+
+          One row per relation, read from the fields the rows have
+          (nothing is stored): on-platform, runs-on, in-cluster, owned-by,
+          in-service, in-lab, in-pod, uses-image, stores-on. `--row`: only
+          the relations that reach this object — a VM, a container, a
+          platform by URI, reference or name, or a node, account, service,
+          lab, pod, image or storage by name or `<kind>:<name>`
+          (`node:ao01`); `--depth N` follows the relations N steps from
+          it, in both directions (what shares a node, a service, an owner
+          with it). `--relation`: only this relation. `--where` filters
+          the relation rows (from_kind, from_name, relation, to_kind,
+          to_name, node, hops). Read only. Exit 0; 3 the store does not
+          hold, the row names nothing or more than one object, a relation
+          or depth that is none.
+        parameters:
+          row:
+            help: |-
+              Only the relations that reach this object: a VM's,
+              container's or platform's URI, reference or name, or a
+              node, account, service, lab, pod, image or storage by
+              name or <kind>:<name>; empty = every relation
+            type: string
+            value: ROW
+            default: ''
+          relation:
+            help: |-
+              Only this relation: on-platform, runs-on, in-cluster,
+              owned-by, in-service, in-lab, in-pod, uses-image,
+              stores-on; empty = every relation
+            type: string
+            value: RELATION
+            default: ''
+          depth:
+            help: |-
+              With --row: the steps to follow from it, 1 to 8 (1 = its
+              own relations)
+            type: string
+            value: DEPTH
+            default: '1'
+          output:
+            help: |-
+              The form of the answer: text, json or csv (csv: the
+              relation rows, one line each)
+            type: enum
+            value: OUTPUT
+            default: text
+            possible_values:
+            - text
+            - json
+            - csv
+          where:
+            help: |-
+              Only the rows that hold this: clauses <field><op><value>
+              joined by and / or (op = != ~ !~ > < >= <=; a=x|y one
+              of); a field is a key of the row's JSON, labels.<name> a
+              label; empty = every row
+            type: string
+            value: WHERE
+            default: ''
+          query:
+            help: |-
+              Only the rows that hold this saved query (`aoex estm set
+              query`); with --where both must hold; empty = none
+            type: string
+            value: QUERY
+            default: ''
       rules:
         about: |-
           The rules in force: the five built-in class rules and the
@@ -1089,6 +1162,7 @@ commands:
             - list changes
             - list rules
             - list queries
+            - list relations
             - list security
             - check classes
             - collect node
@@ -1237,6 +1311,17 @@ commands:
               is for, who saved it and when
             parameters:
             - output
+          list relations:
+            about: |-
+              The relations between the inventory's objects: what runs on
+              what, who owns it, its service, lab, pod, image and storage
+            parameters:
+            - row
+            - relation
+            - depth
+            - output
+            - where
+            - query
           list rules:
             about: |-
               The rules in force: the five built-in class rules and the
