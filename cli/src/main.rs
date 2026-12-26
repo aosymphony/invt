@@ -112,7 +112,7 @@ enum SendCmd {
     /// `list workloads`) with the query, as `--output csv` gives it; writes
     /// the CSV whole to the store's `estm/reports/<query>/<time>.csv` (the
     /// newest estm.report.keep kept) and sends the notice estm.report
-    /// through ntfr (estm.events false: none). On a schedule: the card
+    /// through ntfr (estm.events.enabled false: none). On a schedule: the card
     /// `report` with the schedule estm-report. `--dry-run true`: the rows
     /// read and counted, nothing written or sent. Exit 0; 3 no such query,
     /// the listing refused or the store does not hold.
@@ -970,9 +970,9 @@ fn ctx(read_here: bool) -> Result<Ctx, Fail> {
     })
 }
 
-/// Who looks and whether the listings are scoped (estm.scope).
+/// Who looks and whether the listings are scoped (estm.scope.listings).
 fn scope_of(settings: &Settings) -> (bool, bool, String, String) {
-    let on = settings.get("estm.scope").trim() == "organisation";
+    let on = settings.get("estm.scope.listings").trim() == "organisation";
     let me = estm_lib::account();
     let estate = settings.list("estm.scope.estate-accounts").iter().any(|a| a == &me);
     let org = if on && !estate { estm_lib::scope::usrm_org(&me) } else { String::new() };
@@ -1563,7 +1563,7 @@ fn keep_history(store: &Store, settings: &Settings, before: Option<&Part>, part:
         Err(e) => say(1027, &[("source", &part.source), ("reason", &e)]),
     }
     // THE CHANGE EVENTS: handed to the notifier; raising never fails the write
-    if settings.on("estm.events") {
+    if settings.on("estm.events.enabled") {
         let max = settings.int("estm.events.max", 20).max(1) as usize;
         let list = estm_lib::events::notices(&rec, max);
         for l in estm_lib::events::raise(&list, std::time::Duration::from_secs(10)) {
@@ -1767,7 +1767,7 @@ fn send_report(query: &str, dry_run: bool, j: bool) -> Result<ExitCode, Fail> {
     } else {
         let file = store.write_report(query, &at, &csv, keep).map_err(|e| Fail(3, msg(1001, &[("reason", &e)])))?.display().to_string();
         say(1037, &[("query", query), ("rows", &rows.to_string()), ("listing", listing), ("file", &file)]);
-        let sent = if settings.on("estm.events") {
+        let sent = if settings.on("estm.events.enabled") {
             estm_lib::events::raise(&[estm_lib::report::notice(query, listing, rows, &file, &at)], std::time::Duration::from_secs(30))
         } else {
             Vec::new()

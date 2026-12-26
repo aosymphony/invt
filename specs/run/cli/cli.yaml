@@ -999,7 +999,7 @@ commands:
           else `list workloads`) with the query, as `--output csv` gives
           it; writes the CSV whole to the store's
           `estm/reports/<query>/<time>.csv` (the newest estm.report.keep
-          kept) and sends the notice estm.report through ntfr (estm.events
+          kept) and sends the notice estm.report through ntfr (estm.events.enabled
           false: none). On a schedule: the card `report` with the schedule
           estm-report. `--dry-run true`: the rows read and counted,
           nothing written or sent. Exit 0; 3 no such query, the listing

@@ -16,7 +16,7 @@
 //!
 //! The first collection of a source raises nothing (every row would be
 //! new). A process call: raising never fails the collection or the import;
-//! what went wrong is one line on stderr. estm.events false: none raised.
+//! what went wrong is one line on stderr. estm.events.enabled false: none raised.
 
 use fndn_prim::call::ntfr;
 

@@ -5,7 +5,7 @@
 //! | what | where |
 //! |---|---|
 //! | the CSV | `estm/reports/<query>/<time>.csv`, written whole; the newest `estm.report.keep` kept |
-//! | the notice | event `estm.report`, severity info, through ntfr (`estm.events` off: none) |
+//! | the notice | event `estm.report`, severity info, through ntfr (`estm.events.enabled` off: none) |
 //!
 //! The rows are the listing's the query was saved for (`set query
 //! --command 'list vms'`), else `list workloads`, with the query applied —

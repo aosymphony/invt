@@ -30,7 +30,7 @@ row.update(kind="vm", type=uri.split("://")[0], reach="recorded")
 open(f"{o}/store/estm/platforms.yaml", "w").write(json.dumps({"platforms": [row]}))
 PY
 export AO_DATA="$out/data" AO_ESTM_ESTATE_STORE="$out/store" AO_NODE=recorded
-export AO_ESTM_COLLECT_LIBVIRT=false AO_ESTM_COLLECT_PODMAN=false AO_ESTM_COLLECT_SECURITY=false AO_ESTM_EVENTS=false AO_ESTM_COLLECT_HYPERVISORS=reach
+export AO_ESTM_COLLECT_LIBVIRT=false AO_ESTM_COLLECT_PODMAN=false AO_ESTM_COLLECT_SECURITY=false AO_ESTM_EVENTS_ENABLED=false AO_ESTM_COLLECT_HYPERVISORS=reach
 aoex estm collect node --output json > "$out/collect.json" 2> "$out/collect.err"
 aoex estm list platforms --output json > "$out/platforms.json"
 aoex estm list vms --output json > "$out/vms.json"

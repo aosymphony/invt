@@ -13,7 +13,7 @@ topic: configs
 |---|---|---|---|
 | `estm.estate.store` | `AO_ESTM_ESTATE_STORE` | empty | the estate store's directory — vvft's and vcft's too; empty = the estate's store (`AO_ESTATE_STORE`, else this node's note `$AO_DATA/estm/estate-store`, else `$AO_DATA/cephfs/estate` where it is there), else this node alone; `none` = this node alone |
 | `estm.history.keep` | `AO_ESTM_HISTORY_KEEP` | `90d` | how long the history of the rows is kept (`list changes`, `show history`); a source's older records are deleted when it writes its next one |
-| `estm.events` | `AO_ESTM_EVENTS` | true | hand every recorded change to the notifier (ntfr): `estm.row.appeared`, `vanished`, `changed`, `estm.security.changed` |
+| `estm.events.enabled` | `AO_ESTM_EVENTS_ENABLED` | true | hand every recorded change to the notifier (ntfr): `estm.row.appeared`, `vanished`, `changed`, `estm.security.changed` |
 | `estm.events.max` | `AO_ESTM_EVENTS_MAX` | 20 | more changes in one write than this: one notice `estm.rows.changed` that counts them |
 
 ## The collectors
@@ -55,7 +55,7 @@ topic: configs
 | Setting | Environment | Default | What |
 |---|---|---|---|
 | `estm.security.cert-warn-days` | `AO_ESTM_SECURITY_CERT_WARN_DAYS` | 30 | a certificate expiring within this many days is `expiring` |
-| `estm.scope` | `AO_ESTM_SCOPE` | `off` | `organisation`: an account sees the rows of its organisation (usrm's), the estate's accounts every row |
+| `estm.scope.listings` | `AO_ESTM_SCOPE_LISTINGS` | `off` | `organisation`: an account sees the rows of its organisation (usrm's), the estate's accounts every row |
 | `estm.scope.estate-accounts` | `AO_ESTM_SCOPE_ESTATE_ACCOUNTS` | `aoadm,root` | the accounts that see every row when the listings are scoped |
 | `estm.report.keep` | `AO_ESTM_REPORT_KEEP` | `30` | how many reports of each saved query `send report` keeps (the newest); 0 = all |
 | `estm.rules.file` | `AO_ESTM_RULES_FILE` | empty | the declared rules, placements and expected rows `check classes` holds the rows to; empty = `$AO_HOME/config/estm/rules.yaml` |

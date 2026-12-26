@@ -18,7 +18,7 @@ kubectl --kubeconfig "$cfg" auth can-i --list > "$out/rights.txt" 2>&1 || true
 kubectl --kubeconfig "$cfg" get nodes -o json > "$out/nodes.json"
 kubectl --kubeconfig "$cfg" get pods --all-namespaces -o json > "$out/pods.json"
 export AO_HOME="$out/home" AO_DATA="$out/data" AO_ESTM_ESTATE_STORE="$out/store"
-export AO_ESTM_COLLECT_LIBVIRT=false AO_ESTM_COLLECT_PODMAN=false AO_ESTM_COLLECT_SECURITY=false AO_ESTM_EVENTS=false
+export AO_ESTM_COLLECT_LIBVIRT=false AO_ESTM_COLLECT_PODMAN=false AO_ESTM_COLLECT_SECURITY=false AO_ESTM_EVENTS_ENABLED=false
 export AO_ESTM_COLLECT_KUBERNETES="$name=$cfg"
 aoex estm collect node --output json > "$out/collect.json" 2> "$out/collect.err"
 aoex estm list platforms --output json > "$out/platforms.json"

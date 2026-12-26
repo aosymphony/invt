@@ -76,7 +76,7 @@ topic: inventory
 - A source's first write raises nothing: every row would be new.
 - The routes: `$AO_HOME/config/estm/notify.toml` over the central file; an example in `specs/example/ntfr/notify.toml`.
 - Raising never fails the collection or import; what was sent where, or why not, is said (ESTM1030I); ntfr not installed: nothing sent, the history kept.
-- `estm.events false`: none raised.
+- `estm.events.enabled false`: none raised.
 
 ## The overlay
 
@@ -224,7 +224,7 @@ expect:
 
 ## The organisation scope
 
-- With `estm.scope organisation` (default `off`) the listings are a view per organisation: an account sees the rows of its organisation — usrm's organisation of the account, the lab scope per organisation.
+- With `estm.scope.listings organisation` (default `off`) the listings are a view per organisation: an account sees the rows of its organisation — usrm's organisation of the account, the lab scope per organisation.
 - A row belongs to the organisation its label `organisation=` names, else to its owner (a lab's, a label's, the overlay's) and the owner's organisation.
 - Infra rows and the node tables (platforms, capacity, security) are the estate's: only its accounts (`estm.scope.estate-accounts`, default `aoadm,root`) see them.
 - `list changes` shows the changes of the rows the account sees now; `check classes` and `list coverage` judge the rows it sees.

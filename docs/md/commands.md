@@ -382,7 +382,7 @@ aoex estm send report --query NAME [--dry-run true] [--output json]
 
 - Runs the listing the saved query is for (`set query --command`, else `list workloads`) with the query, as its `--output csv` gives it: the same rows and columns.
 - Writes the CSV whole to the store's `estm/reports/<query>/<time>.csv`; the newest `estm.report.keep` (30) of the query are kept; ESTM1037I says the rows and the file.
-- Announces it through ntfr: event `estm.report`, severity info, label `query`, fields `listing`, `rows`, `file`, `at` (estm.events false: no notice); each delivery is said (ESTM1030I).
+- Announces it through ntfr: event `estm.report`, severity info, label `query`, fields `listing`, `rows`, `file`, `at` (estm.events.enabled false: no notice); each delivery is said (ESTM1030I).
 - On a schedule: the card `report` with the schedule `estm-report` (daily 07:00), shipped switched off until a query is named ([`schedules.md`](schedules.md)).
 - `--dry-run true`: the rows read and counted; nothing written, nothing sent (ESTM8120I).
 - A query not saved is refused (ESTM1032E); a query saved for a command that is not a listing, or a listing that fails, is refused (ESTM1038E); exit 3.
