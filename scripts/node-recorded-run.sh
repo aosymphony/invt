@@ -18,7 +18,7 @@ set -euo pipefail
 node="${AO_NODE:-$(hostname -s)}"
 out="${1:-${TMPDIR:-/tmp}}/node-$node-$(date -u +%Y%m%dT%H%M%SZ)"
 mkdir -p "$out/data"
-conn="${AO_ESTM_LIBVIRT_URI:-qemu:///system}"
+conn="${AO_ESTM_COLLECT_LIBVIRT_URI:-qemu:///system}"
 podman_bin="$(command -v podman || echo /usr/bin/podman)"
 virsh -c "$conn" list --all --name > "$out/virsh-list.txt" 2> "$out/virsh-list.err" || echo unreached > "$out/virsh.state"
 podman ps --all --format json > "$out/podman-user.json" 2> "$out/podman-user.err" || echo unreached > "$out/podman-user.state"
