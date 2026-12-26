@@ -128,7 +128,7 @@ translated_from: {source: md/inventory.md, sha256: b4312890e244ebc118d509a019de6
 
 ## In der GUI
 
-- Estate › Inventory öffnet VMs, Containers und Security; ein Klick auf eines öffnet dieses (op/fgui: die Route `GET /api/v1/estm/<table>` führt `aoex estm list <table> --output json` aus, `GET /api/v1/estm/findings` führt `aoex estm check classes --output json` aus).
+- Estate › Inventory öffnet VMs, Containers und Security; ein Klick auf eines öffnet dieses (op/guip: die Route `GET /api/v1/estm/<table>` führt `aoex estm list <table> --output json` aus, `GET /api/v1/estm/findings` führt `aoex estm check classes --output json` aus).
 - Jede Tabelle nennt das Erfassungsalter jedes Knotens: `collected: ao01 2m ago · ao02 20m ago (stale)`; die Zeilen eines veralteten Knotens sind ausgegraut, ihr Titel nennt das Alter und den Zeitplan, den man prüfen sollte.
 - Die Klassenbefunde stehen über den VMs und den Containern, die FAILs zuerst: FAIL rot, WARN bernsteinfarben; eine Zeile mit einem Befund ist an ihrem linken Rand nach ihrem schwersten Schweregrad markiert.
 - Die Schaltflächen jeder Zeile führen die Kommandos der installierten Familien als deren Karten aus (Rechte, Vier-Augen-Prinzip und Probelauf sind die der Familie).

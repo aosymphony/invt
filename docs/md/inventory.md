@@ -231,7 +231,7 @@ expect:
 - `list relations` shows the relations of the rows the account sees; the platforms' own relations are the estate's accounts'.
 - What was left out is said once (ESTM1036I).
 - A view, not a wall: who reads the store's files reads every row, and the commands on a row stay gated by the families' rights.
-- The GUI's tables run the listings as the GUI daemon's account; they are scoped when the daemon names the signed-in account to the command (an fgui change, not built here).
+- The GUI's tables run the listings as the GUI daemon's account; they are scoped when the daemon names the signed-in account to the command (an guip change, not built here).
 
 ## The reports
 
