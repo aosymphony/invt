@@ -5,9 +5,9 @@ topic: schedules
 
 # ESTM schedules
 
-*When the inventory's commands run. ESTM ships one schedule, `estm-collect`, for its collector; every other command runs when you call it or when you schedule it, with the workflow engine's schedules, calendars and triggers ([`wfen/docs/md/schedules.md`](../../../wfen/docs/md/schedules.md)).*
+*When the inventory's commands run. ESTM ships two schedules, `estm-collect` for its collector and `estm-report` (switched off) for its report; every other command runs when you call it or when you schedule it, with the workflow engine's schedules, calendars and triggers ([`wfen/docs/md/schedules.md`](../../../wfen/docs/md/schedules.md)).*
 
-## The shipped schedule
+## The shipped schedules
 
 | Schedule | Calendar | What it fires | File |
 |---|---|---|---|
