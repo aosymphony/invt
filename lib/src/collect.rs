@@ -13,9 +13,6 @@
 //! `unreached` and the tool's reason — never silently missing.
 
 use std::collections::BTreeMap;
-use std::io::Read;
-use std::process::{Command, Stdio};
-use std::time::{Duration, Instant};
 
 use serde_json::Value;
 
@@ -23,99 +20,7 @@ use crate::model::{Container, Part, Platform, Vm};
 use crate::settings::Settings;
 use crate::Roots;
 
-/// How a collector runs a tool: the program, its arguments → its stdout,
-/// or why not (the last line it said on stderr).
-pub trait Runner {
-    fn run(&self, prog: &str, args: &[&str]) -> Result<String, String>;
-    /// The program's full path where PATH has it.
-    fn which(&self, prog: &str) -> Option<String> {
-        let path = std::env::var_os("PATH")?;
-        std::env::split_paths(&path)
-            .map(|d| d.join(prog))
-            .find(|p| p.is_file())
-            .map(|p| p.display().to_string())
-    }
-}
-
-/// The real runner: the tool, with a time limit (a hung tool is a reason).
-pub struct Sys {
-    pub limit: Duration,
-}
-
-impl Default for Sys {
-    fn default() -> Self {
-        Sys {
-            limit: Duration::from_secs(30),
-        }
-    }
-}
-
-impl Runner for Sys {
-    fn run(&self, prog: &str, args: &[&str]) -> Result<String, String> {
-        let mut child = Command::new(prog)
-            .args(args)
-            .stdin(Stdio::null())
-            .stdout(Stdio::piped())
-            .stderr(Stdio::piped())
-            .spawn()
-            .map_err(|e| format!("{prog}: {e}"))?;
-        let mut out = child.stdout.take();
-        let mut err = child.stderr.take();
-        let t_out = std::thread::spawn(move || {
-            let mut s = String::new();
-            if let Some(o) = out.as_mut() {
-                let _ = o.read_to_string(&mut s);
-            }
-            s
-        });
-        let t_err = std::thread::spawn(move || {
-            let mut s = String::new();
-            if let Some(e) = err.as_mut() {
-                let _ = e.read_to_string(&mut s);
-            }
-            s
-        });
-        let start = Instant::now();
-        let status = loop {
-            match child.try_wait() {
-                Ok(Some(s)) => break Ok(s),
-                Ok(None) if start.elapsed() > self.limit => {
-                    let _ = child.kill();
-                    let _ = child.wait();
-                    break Err(format!(
-                        "{prog}: no answer within {} s",
-                        self.limit.as_secs()
-                    ));
-                }
-                Ok(None) => std::thread::sleep(Duration::from_millis(20)),
-                Err(e) => break Err(format!("{prog}: {e}")),
-            }
-        };
-        let stdout = t_out.join().unwrap_or_default();
-        let stderr = t_err.join().unwrap_or_default();
-        let status = status?;
-        if status.success() {
-            Ok(stdout)
-        } else {
-            let why = stderr
-                .lines()
-                .rev()
-                .find(|l| !l.trim().is_empty())
-                .unwrap_or("")
-                .trim()
-                .to_string();
-            Err(format!(
-                "{prog} {}: {}",
-                args.join(" "),
-                if why.is_empty() {
-                    format!("exit {}", status.code().unwrap_or(-1))
-                } else {
-                    why
-                }
-            ))
-        }
-    }
-}
+pub use fndn_noderead::runner::{Runner, Sys};
 
 /// The node's own libvirt, as a platform URI.
 pub fn node_libvirt(node: &str) -> String {
@@ -428,43 +333,7 @@ pub fn collect(r: &dyn Runner, roots: &Roots, s: &Settings) -> Part {
 }
 
 #[cfg(test)]
-pub mod fake {
-    //! A runner answering from a table: `prog args…` → output or failure.
-    use super::Runner;
-    use std::collections::BTreeMap;
-
-    #[derive(Default)]
-    pub struct Fake {
-        pub answers: BTreeMap<String, Result<String, String>>,
-    }
-
-    impl Fake {
-        pub fn on(mut self, line: &str, out: &str) -> Self {
-            self.answers.insert(line.into(), Ok(out.into()));
-            self
-        }
-        pub fn fails(mut self, line: &str, why: &str) -> Self {
-            self.answers.insert(line.into(), Err(why.into()));
-            self
-        }
-    }
-
-    impl Runner for Fake {
-        fn run(&self, prog: &str, args: &[&str]) -> Result<String, String> {
-            let line = std::iter::once(prog)
-                .chain(args.iter().copied())
-                .collect::<Vec<_>>()
-                .join(" ");
-            self.answers
-                .get(&line)
-                .cloned()
-                .unwrap_or_else(|| Err(format!("{prog}: command not found ({line})")))
-        }
-        fn which(&self, prog: &str) -> Option<String> {
-            Some(format!("/usr/bin/{prog}"))
-        }
-    }
-}
+pub use fndn_noderead::runner::fake;
 
 #[cfg(test)]
 mod tests {

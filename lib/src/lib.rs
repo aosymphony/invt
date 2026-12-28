@@ -71,23 +71,7 @@ use std::path::PathBuf;
 /// The family's name.
 pub const FAMILY: &str = "estm";
 
-/// This node's name in the estate: AO_NODE, else the short host name.
-pub fn this_node() -> String {
-    if let Some(n) = std::env::var("AO_NODE")
-        .ok()
-        .map(|n| n.trim().to_string())
-        .filter(|n| !n.is_empty())
-    {
-        return n;
-    }
-    let h = std::fs::read_to_string("/proc/sys/kernel/hostname").unwrap_or_default();
-    let h = h.trim().split('.').next().unwrap_or("").to_string();
-    if h.is_empty() {
-        "localhost".into()
-    } else {
-        h
-    }
-}
+pub use fndn_noderead::{account, this_node};
 
 /// Where the estate is: AO_HOME (the installation, its configuration),
 /// AO_DATA (the data) and this node's name. The CLI resolves them the
@@ -116,13 +100,4 @@ impl Roots {
 /// Now, RFC 3339 in UTC to the second.
 pub fn now() -> String {
     chrono::Utc::now().format("%Y-%m-%dT%H:%M:%SZ").to_string()
-}
-
-/// The account this process runs as.
-pub fn account() -> String {
-    std::env::var("USER")
-        .ok()
-        .filter(|u| !u.is_empty())
-        .or_else(|| std::env::var("LOGNAME").ok())
-        .unwrap_or_else(|| "unknown".into())
 }

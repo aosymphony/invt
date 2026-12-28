@@ -10,7 +10,7 @@
 //! | four eyes | user's requirements (`requirements.yaml` beside the roles file, `$AO_HOME/config`), read as the router reads it (`usrl_lib::requirements::four_eyes_summary`): production, the rules asking four eyes | `unknown — needs user` |
 //! | break-glass | user's account store (`$AO_DATA/ao/users.toml`, `AO_USERS_FILE`) as `aoex usrm show break-glass` sees it (`usrl_lib::break_glass::view`): sealed, open, disabled, missing, none | `unknown — needs user` |
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
@@ -20,64 +20,8 @@ use crate::collect::Runner;
 use crate::model::Inventory;
 use crate::Roots;
 
-/// One sudoers rule, as read.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, Default)]
-pub struct SudoRule {
-    /// the user, `%group` or alias the rule is for
-    pub who: String,
-    pub runas: String,
-    pub nopasswd: bool,
-    pub commands: Vec<String>,
-    pub file: String,
-}
-
-/// What a node's sudoers say.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, Default)]
-pub struct Sudo {
-    /// read | unknown
-    pub state: String,
-    #[serde(default, skip_serializing_if = "String::is_empty")]
-    pub reason: String,
-    #[serde(default)]
-    pub rules: Vec<SudoRule>,
-    /// the accounts and groups with NOPASSWD ALL
-    #[serde(default)]
-    pub nopasswd_all: Vec<String>,
-    /// how they were read: empty = the files themselves, else the helper's call
-    #[serde(default, skip_serializing_if = "String::is_empty")]
-    pub via: String,
-    /// the helper's `visudo -c` verdict (ok, or what failed)
-    #[serde(default, skip_serializing_if = "String::is_empty")]
-    pub visudo: String,
-}
-
-/// One listening socket.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, Default, PartialOrd, Ord)]
-pub struct Listen {
-    pub proto: String,
-    pub addr: String,
-    pub port: u16,
-}
-
-/// A node's ports against its firewall.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, Default)]
-pub struct Ports {
-    /// read | unknown
-    pub state: String,
-    #[serde(default, skip_serializing_if = "String::is_empty")]
-    pub reason: String,
-    #[serde(default)]
-    pub listening: Vec<Listen>,
-    /// the firewall: running | not running | unknown
-    #[serde(default)]
-    pub firewall: String,
-    /// the active zones
-    #[serde(default)]
-    pub zones: Vec<String>,
-    /// what the active zones open (`22/tcp`; `all` for a trusted zone)
-    #[serde(default)]
-    pub open: Vec<String>,
-}
+pub use fndn_noderead::ports::{loopback, opened, parse_ss, ports, Listen, Ports};
+pub use fndn_noderead::sudoers::{parse_helper, parse_sudoers, published_reading, read_sudoers, Sudo, SudoRule, HELPER_HEADER, HELPER_HINT, PUBLISHED_MAX_AGE_S};
 
 /// A node's collected security state.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, Default)]
@@ -91,510 +35,14 @@ pub struct NodeSecurity {
 
 /// Where the sudoers are (AO_ESTM_SUDOERS names another file: a test's).
 pub fn sudoers_path() -> PathBuf {
-    std::env::var_os("AO_ESTM_SUDOERS")
-        .filter(|v| !v.is_empty())
-        .map(PathBuf::from)
-        .unwrap_or_else(|| PathBuf::from("/etc/sudoers"))
+    fndn_noderead::sudoers::sudoers_path("AO_ESTM_SUDOERS")
 }
 
-fn logical_lines(text: &str) -> Vec<String> {
-    let mut out = Vec::new();
-    let mut cur = String::new();
-    for l in text.lines() {
-        let t = l.trim_end();
-        if let Some(head) = t.strip_suffix('\\') {
-            cur.push_str(head);
-            cur.push(' ');
-            continue;
-        }
-        cur.push_str(t);
-        out.push(std::mem::take(&mut cur));
-    }
-    if !cur.is_empty() {
-        out.push(cur);
-    }
-    out
-}
-
-/// The rules of one sudoers text (`file` names it); the include
-/// directives it holds (`@includedir`, `#includedir`, `@include`).
-pub fn parse_sudoers(
-    text: &str,
-    file: &str,
-) -> (Vec<SudoRule>, Vec<String>, BTreeMap<String, Vec<String>>) {
-    let mut rules = Vec::new();
-    let mut includes = Vec::new();
-    let mut aliases: BTreeMap<String, Vec<String>> = BTreeMap::new();
-    for l in logical_lines(text) {
-        let t = l.trim();
-        for d in ["@includedir ", "#includedir ", "@include ", "#include "] {
-            if let Some(p) = t.strip_prefix(d) {
-                includes.push(format!(
-                    "{}{}",
-                    if d.contains("dir") { "dir:" } else { "file:" },
-                    p.trim()
-                ));
-            }
-        }
-        if t.is_empty() || t.starts_with('#') || t.starts_with('@') || t.starts_with("Defaults") {
-            continue;
-        }
-        if let Some(rest) = ["Cmnd_Alias ", "User_Alias ", "Host_Alias ", "Runas_Alias "]
-            .iter()
-            .find_map(|a| t.strip_prefix(a))
-        {
-            for def in rest.split(':') {
-                if let Some((n, v)) = def.split_once('=') {
-                    aliases.insert(
-                        n.trim().to_string(),
-                        v.split(',')
-                            .map(|x| x.trim().to_string())
-                            .filter(|x| !x.is_empty())
-                            .collect(),
-                    );
-                }
-            }
-            continue;
-        }
-        let Some((left, right)) = t.split_once('=') else {
-            continue;
-        };
-        let who = left.split_whitespace().next().unwrap_or("").to_string();
-        let mut spec = right.trim().to_string();
-        let mut runas = String::new();
-        if spec.starts_with('(') {
-            if let Some(end) = spec.find(')') {
-                runas = spec[1..end].trim().to_string();
-                spec = spec[end + 1..].trim().to_string();
-            }
-        }
-        let mut nopasswd = false;
-        while let Some((tag, rest)) = spec.split_once(':') {
-            let tag = tag.trim();
-            if tag.chars().all(|c| c.is_ascii_uppercase() || c == '_') && !tag.is_empty() {
-                if tag == "NOPASSWD" {
-                    nopasswd = true;
-                }
-                if tag == "PASSWD" {
-                    nopasswd = false;
-                }
-                spec = rest.trim().to_string();
-            } else {
-                break;
-            }
-        }
-        let commands: Vec<String> = spec
-            .split(',')
-            .map(|c| c.trim().to_string())
-            .filter(|c| !c.is_empty())
-            .collect();
-        for w in who.split(',').map(str::trim).filter(|w| !w.is_empty()) {
-            rules.push(SudoRule {
-                who: w.to_string(),
-                runas: runas.clone(),
-                nopasswd,
-                commands: commands.clone(),
-                file: file.to_string(),
-            });
-        }
-    }
-    (rules, includes, aliases)
-}
-
-/// Where a sudoers text comes from: the files themselves, or what the
-/// node's read helper printed (file → text).
-enum Source<'a> {
-    Files,
-    Helper(&'a BTreeMap<String, String>),
-}
-
-impl Source<'_> {
-    fn read(&self, f: &Path) -> Result<String, String> {
-        match self {
-            Source::Files => std::fs::read_to_string(f).map_err(|e| e.to_string()),
-            Source::Helper(m) => m
-                .get(&f.display().to_string())
-                .cloned()
-                .ok_or_else(|| "not printed by the helper".to_string()),
-        }
-    }
-    /// The files of an include directory sudo reads: no `.` in the name, no
-    /// trailing `~`, sorted.
-    fn dir(&self, d: &Path) -> Vec<PathBuf> {
-        let ok = |x: &Path| {
-            x.file_name()
-                .and_then(|n| n.to_str())
-                .is_some_and(|n| !n.contains('.') && !n.ends_with('~'))
-        };
-        let mut f: Vec<PathBuf> = match self {
-            Source::Files => std::fs::read_dir(d)
-                .into_iter()
-                .flatten()
-                .flatten()
-                .map(|e| e.path())
-                .filter(|x| ok(x))
-                .collect(),
-            Source::Helper(m) => m
-                .keys()
-                .map(PathBuf::from)
-                .filter(|x| x.parent() == Some(d) && ok(x))
-                .collect(),
-        };
-        f.sort();
-        f
-    }
-}
-
-/// A node's sudoers, read with their includes.
-pub fn read_sudoers(main: &Path) -> Sudo {
-    match std::fs::read_to_string(main) {
-        Ok(text) => sudoers_from(main, text, &Source::Files),
-        Err(e) => Sudo {
-            state: "unknown".into(),
-            reason: format!("{}: {e} (read as {})", main.display(), crate::account()),
-            ..Sudo::default()
-        },
-    }
-}
-
-fn sudoers_from(main: &Path, text: String, src: &Source) -> Sudo {
-    let mut s = Sudo {
-        state: "read".into(),
-        ..Sudo::default()
-    };
-    let mut aliases = BTreeMap::new();
-    let mut todo = vec![(main.display().to_string(), text)];
-    let mut seen = BTreeSet::new();
-    let mut unread = Vec::new();
-    while let Some((file, text)) = todo.pop() {
-        if !seen.insert(file.clone()) {
-            continue;
-        }
-        let (rules, includes, al) = parse_sudoers(&text, &file);
-        s.rules.extend(rules);
-        aliases.extend(al);
-        for inc in includes {
-            let (kind, p) = inc.split_once(':').unwrap_or(("file", ""));
-            let base = main.parent().unwrap_or(Path::new("/"));
-            let p = if Path::new(p).is_absolute() {
-                PathBuf::from(p)
-            } else {
-                base.join(p)
-            };
-            let files: Vec<PathBuf> = if kind == "dir" { src.dir(&p) } else { vec![p] };
-            for f in files {
-                match src.read(&f) {
-                    Ok(t) => todo.push((f.display().to_string(), t)),
-                    Err(e) => unread.push(format!("{}: {e}", f.display())),
-                }
-            }
-        }
-    }
-    let all = |c: &str| c == "ALL" || aliases.get(c).is_some_and(|v| v.iter().any(|x| x == "ALL"));
-    let mut flagged = BTreeSet::new();
-    for r in &s.rules {
-        if r.nopasswd && r.commands.iter().any(|c| all(c)) {
-            flagged.insert(r.who.clone());
-        }
-    }
-    s.nopasswd_all = flagged.into_iter().collect();
-    if !unread.is_empty() {
-        s.reason = format!("not read: {}", unread.join("; "));
-    }
-    s
-}
-
-/// What the node's read helper printed: its version line, `visudo: …`,
-/// then each file as `=== file <path>` and its lines prefixed `| `.
-/// → (the files, visudo's verdict), or why it does not hold.
-pub fn parse_helper(out: &str) -> Result<(BTreeMap<String, String>, String), String> {
-    let mut lines = out.lines();
-    match lines.next() {
-        Some(l) if l.trim() == HELPER_HEADER => {}
-        other => {
-            return Err(format!(
-                "the helper's answer does not start with `{HELPER_HEADER}` (it said `{}`)",
-                other.unwrap_or("").trim()
-            ))
-        }
-    }
-    let mut files: BTreeMap<String, String> = BTreeMap::new();
-    let mut verdict = String::new();
-    let mut cur: Option<String> = None;
-    for l in lines {
-        if let Some(v) = l.strip_prefix("visudo: ") {
-            verdict = v.trim().to_string();
-        } else if let Some(f) = l.strip_prefix("=== file ") {
-            let f = f.trim().to_string();
-            files.entry(f.clone()).or_default();
-            cur = Some(f);
-        } else if let (Some(f), Some(t)) = (
-            &cur,
-            l.strip_prefix("| ")
-                .or(if l == "|" { Some("") } else { None }),
-        ) {
-            let e = files.entry(f.clone()).or_default();
-            e.push_str(t);
-            e.push('\n');
-        }
-    }
-    Ok((files, verdict))
-}
-
-/// The first file the helper printed: its main file.
-fn first_file(out: &str) -> Option<String> {
-    out.lines()
-        .find_map(|l| l.strip_prefix("=== file "))
-        .map(|f| f.trim().to_string())
-}
-
-/// The first line of the read helper's answer (its format's version).
-pub const HELPER_HEADER: &str = "ao-invt-sudoers-read 1";
-
-/// The words that say how to get the sudoers read on the node.
-pub const HELPER_HINT: &str = "install the node kit's read-only helper and the root timer that publishes its answer (op/ao fleet/nodes/install/invt-sudoers-ro.sh --apply: /usr/local/libexec/ao-invt-sudoers-read, ao-invt-sudoers-read.timer, /run/ao-read/ao-invt-sudoers-read.out)";
-
-/// A published reading older than this is not the node's sudoers now (the
-/// kit's timer writes it every 5 minutes).
-pub const PUBLISHED_MAX_AGE_S: u64 = 1200;
-
-/// The helper's answer as the node publishes it (`<readings>/<the helper's
-/// file name>.out`, written by the kit's root unit): Ok(Some) a young one,
-/// Ok(None) none there, Err an old or unreadable one — said.
-pub fn published_reading(readings: &Path, helper: &str) -> Result<Option<(String, String)>, String> {
-    let Some(name) = Path::new(helper).file_name().and_then(|n| n.to_str()) else {
-        return Ok(None);
-    };
-    let file = readings.join(format!("{name}.out"));
-    let Ok(meta) = std::fs::metadata(&file) else {
-        return Ok(None);
-    };
-    let age = meta
-        .modified()
-        .ok()
-        .and_then(|m| std::time::SystemTime::now().duration_since(m).ok())
-        .unwrap_or_default()
-        .as_secs();
-    if age > PUBLISHED_MAX_AGE_S {
-        return Err(format!(
-            "the published reading {} is {age} s old (limit {PUBLISHED_MAX_AGE_S} s) — is {name}.timer running?",
-            file.display()
-        ));
-    }
-    match std::fs::read_to_string(&file) {
-        Ok(t) => Ok(Some((t, file.display().to_string()))),
-        Err(e) => Err(format!("the published reading {} does not read: {e}", file.display())),
-    }
-}
-
-/// A NODE'S SUDOERS, AS THE COLLECTOR READS THEM: the files when this
-/// account may read them; else the root-owned read helper's answer as the
-/// node publishes it (`readings`: the collector runs as a step of the
-/// engine, whose units have NoNewPrivileges — sudo cannot work there and
-/// the collector gets no privilege); else, for a login shell on a host
-/// with an older kit's sudoers rule, `sudo -n <helper>`; else unknown with
-/// the reason and the hint.
+/// A node's sudoers, as the collector reads them: the files, else the read
+/// helper's answer as the node publishes it; else, for a login shell on a
+/// host with an older kit's sudoers rule, `sudo -n <helper>`.
 pub fn read_node_sudoers(r: &dyn Runner, main: &Path, helper: &str, readings: &Path) -> Sudo {
-    let direct = read_sudoers(main);
-    if direct.state == "read" && direct.reason.is_empty() {
-        return direct;
-    }
-    let why = direct.reason.clone();
-    let helper = helper.trim();
-    let unknown = |reason: String| Sudo {
-        state: "unknown".into(),
-        reason,
-        ..Sudo::default()
-    };
-    if helper.is_empty() {
-        return if direct.state == "read" {
-            direct
-        } else {
-            unknown(format!("{why} — {HELPER_HINT}"))
-        };
-    }
-    let (published, stale) = match published_reading(readings, helper) {
-        Ok(p) => (p, String::new()),
-        Err(e) => (None, format!("; {e}")),
-    };
-    let (out, via) = if let Some((text, file)) = published {
-        (text, file)
-    } else {
-        if !Path::new(helper).is_file() {
-            let r = format!("{why}{stale}; no read helper {helper} — {HELPER_HINT}");
-            return if direct.state == "read" {
-                Sudo {
-                    reason: r,
-                    ..direct
-                }
-            } else {
-                unknown(r)
-            };
-        }
-        match r.run("sudo", &["-n", helper]) {
-            Ok(o) => (o, format!("sudo -n {helper}")),
-            Err(e) => {
-                let r = format!("{why}{stale}; {e} — {HELPER_HINT}");
-                return if direct.state == "read" {
-                    Sudo {
-                        reason: r,
-                        ..direct
-                    }
-                } else {
-                    unknown(r)
-                };
-            }
-        }
-    };
-    let (files, verdict) = match parse_helper(&out) {
-        Ok(x) => x,
-        Err(e) => return unknown(format!("{via}: {e}")),
-    };
-    // the helper's main file is the first it printed (/etc/sudoers on a node)
-    let Some(first) = first_file(&out) else {
-        return unknown(format!("{via}: no file printed ({verdict})"));
-    };
-    let text = files.get(&first).cloned().unwrap_or_default();
-    let mut s = sudoers_from(Path::new(&first), text, &Source::Helper(&files));
-    s.via = via;
-    s.visudo = verdict;
-    s
-}
-
-// ── ports and the firewall ──────────────────────────────────────────────
-
-/// `ss -Htlnu`'s listening sockets.
-pub fn parse_ss(text: &str) -> Vec<Listen> {
-    let mut out: BTreeSet<Listen> = BTreeSet::new();
-    for l in text.lines() {
-        let f: Vec<&str> = l.split_whitespace().collect();
-        if f.len() < 5 {
-            continue;
-        }
-        let proto = f[0].to_string();
-        let local = f[4];
-        let Some((addr, port)) = local.rsplit_once(':') else {
-            continue;
-        };
-        let Ok(port) = port.parse::<u16>() else {
-            continue;
-        };
-        let addr = addr.trim_start_matches('[').trim_end_matches(']');
-        let addr = addr.split('%').next().unwrap_or(addr).to_string();
-        out.insert(Listen { proto, addr, port });
-    }
-    out.into_iter().collect()
-}
-
-/// Is an address the node's own loopback (nothing outside reaches it)?
-pub fn loopback(addr: &str) -> bool {
-    addr.starts_with("127.") || addr == "::1" || addr == "localhost"
-}
-
-fn words(s: &str) -> Vec<String> {
-    s.split_whitespace().map(str::to_string).collect()
-}
-
-/// The active zones and what they open, through `firewall-cmd` (read only).
-pub fn firewall(r: &dyn Runner) -> (String, Vec<String>, Vec<String>, String) {
-    match r.run("firewall-cmd", &["--state"]) {
-        Ok(_) => {}
-        Err(e) if e.contains("not running") => {
-            return ("not running".into(), Vec::new(), Vec::new(), String::new())
-        }
-        Err(e) => return ("unknown".into(), Vec::new(), Vec::new(), e),
-    }
-    let zones: Vec<String> = match r.run("firewall-cmd", &["--get-active-zones"]) {
-        Ok(t) => t
-            .lines()
-            .filter(|l| !l.starts_with(char::is_whitespace) && !l.trim().is_empty())
-            .map(|l| l.split_whitespace().next().unwrap_or("").to_string())
-            .collect(),
-        Err(e) => return ("unknown".into(), Vec::new(), Vec::new(), e),
-    };
-    let mut open = BTreeSet::new();
-    let mut why = Vec::new();
-    for z in &zones {
-        if z == "trusted" {
-            open.insert("all".to_string());
-            continue;
-        }
-        let zone = format!("--zone={z}");
-        match r.run("firewall-cmd", &[&zone, "--list-ports"]) {
-            Ok(t) => open.extend(words(&t)),
-            Err(e) => why.push(e),
-        }
-        match r.run("firewall-cmd", &[&zone, "--list-services"]) {
-            Ok(t) => {
-                for svc in words(&t) {
-                    let svc_arg = format!("--info-service={svc}");
-                    match r.run("firewall-cmd", &[&svc_arg]) {
-                        Ok(info) => {
-                            for l in info.lines() {
-                                if let Some(p) = l.trim().strip_prefix("ports:") {
-                                    open.extend(words(p));
-                                }
-                            }
-                        }
-                        Err(e) => why.push(e),
-                    }
-                }
-            }
-            Err(e) => why.push(e),
-        }
-    }
-    (
-        "running".into(),
-        zones,
-        open.into_iter().collect(),
-        why.join("; "),
-    )
-}
-
-/// Is `port/proto` opened by one of `open` (`22/tcp`, `8000-8100/tcp`, `all`)?
-pub fn opened(open: &[String], port: u16, proto: &str) -> bool {
-    open.iter().any(|o| {
-        if o == "all" {
-            return true;
-        }
-        let Some((range, p)) = o.split_once('/') else {
-            return false;
-        };
-        if !proto.starts_with(p) {
-            return false;
-        }
-        match range.split_once('-') {
-            Some((a, b)) => {
-                a.parse::<u16>().is_ok_and(|a| a <= port)
-                    && b.parse::<u16>().is_ok_and(|b| port <= b)
-            }
-            None => range.parse::<u16>() == Ok(port),
-        }
-    })
-}
-
-/// A node's ports against its firewall.
-pub fn ports(r: &dyn Runner) -> Ports {
-    let listening = match r.run("ss", &["-Htlnu"]) {
-        Ok(t) => parse_ss(&t),
-        Err(e) => {
-            return Ports {
-                state: "unknown".into(),
-                reason: e,
-                firewall: "unknown".into(),
-                ..Ports::default()
-            }
-        }
-    };
-    let (fw, zones, open, why) = firewall(r);
-    Ports {
-        state: "read".into(),
-        reason: why,
-        listening,
-        firewall: fw,
-        zones,
-        open,
-    }
+    fndn_noderead::sudoers::read_node_sudoers(r, main, helper, readings, fndn_noderead::sudoers::Ask::Sudo)
 }
 
 /// THE NODE'S SECURITY STATE, collected on the node.
@@ -845,36 +293,11 @@ pub fn ports_cell(p: &Ports) -> Value {
     if p.state != "read" {
         return json!({ "state": "unknown", "text": format!("unknown — {}", p.reason) });
     }
-    let outside: Vec<&Listen> = p.listening.iter().filter(|l| !loopback(&l.addr)).collect();
-    let fw_up = p.firewall == "running";
-    let exposed: Vec<String> = outside
-        .iter()
-        .filter(|l| !fw_up || opened(&p.open, l.port, &l.proto))
-        .map(|l| format!("{}/{}", l.port, l.proto))
-        .collect::<BTreeSet<_>>()
-        .into_iter()
-        .collect();
-    let behind: Vec<String> = outside
-        .iter()
-        .filter(|l| fw_up && !opened(&p.open, l.port, &l.proto))
-        .map(|l| format!("{}/{}", l.port, l.proto))
-        .collect::<BTreeSet<_>>()
-        .into_iter()
-        .collect();
-    let stale: Vec<String> = p
-        .open
-        .iter()
-        .filter(|o| o.as_str() != "all")
-        .filter(|o| {
-            let (range, proto) = o.split_once('/').unwrap_or((o.as_str(), "tcp"));
-            let (a, b) = range.split_once('-').unwrap_or((range, range));
-            let (a, b) = (a.parse::<u16>().unwrap_or(0), b.parse::<u16>().unwrap_or(0));
-            !p.listening
-                .iter()
-                .any(|l| l.proto.starts_with(proto) && l.port >= a && l.port <= b)
-        })
-        .cloned()
-        .collect();
+    let outside = p.listening.iter().filter(|l| !loopback(&l.addr)).count();
+    // openings nobody was told stop nothing: every outside listener counts as reachable
+    let fw_up = p.openings_told();
+    let said = fndn_noderead::ports::said_with(p, fw_up);
+    let (exposed, behind, stale) = (said.exposed, said.behind, said.stale);
     let state = if !fw_up && !exposed.is_empty() {
         "exposed"
     } else if !stale.is_empty() {
@@ -885,7 +308,7 @@ pub fn ports_cell(p: &Ports) -> Value {
     let mut text = format!(
         "{} listening ({} outside loopback)",
         p.listening.len(),
-        outside.len()
+        outside
     );
     if fw_up {
         text.push_str(&format!(
@@ -952,7 +375,7 @@ pub fn container_ports_cell(published: &[String], node: Option<&NodeSecurity>) -
     let Some(ns) = node.filter(|n| n.ports.state == "read") else {
         return json!({ "state": "unknown", "published": published, "text": format!("{} published; the node's firewall not read", published.len()) });
     };
-    let fw_up = ns.ports.firewall == "running";
+    let fw_up = ns.ports.openings_told();
     let mut reachable = Vec::new();
     for p in published {
         // 0.0.0.0:8080->80/tcp
@@ -1324,11 +747,25 @@ mod tests {
         assert_eq!(c["open_and_listening"].as_array().unwrap().len(), 4);
     }
 
+    // tests: list security
     #[test]
-    fn port_ranges_and_trusted_zones_open() {
-        assert!(opened(&["8000-8100/tcp".into()], 8080, "tcp"));
-        assert!(!opened(&["8000-8100/tcp".into()], 8080, "udp"));
-        assert!(opened(&["all".into()], 1, "udp"));
+    fn a_firewall_that_does_not_tell_its_openings_stops_nothing() {
+        const REFUSED: &str = "firewall-cmd --state: Make sure polkit agent is running or run the application as superuser.";
+        // it runs, its zones are told to everybody, what they open to root only
+        let runs = Fake::default()
+            .on("ss -Htlnu", SS)
+            .fails("firewall-cmd --state", REFUSED)
+            .on("firewall-cmd --get-active-zones", "public\n  interfaces: eno1\n");
+        let refused = Fake::default().on("ss -Htlnu", SS).fails("firewall-cmd --state", REFUSED);
+        for (r, why) in [(runs, "what its zones open is not told"), (refused, "polkit agent")] {
+            let p = ports(&r);
+            let c = ports_cell(&p);
+            assert_eq!(c["state"], "exposed", "{c}");
+            assert_eq!(c["open_and_listening"].as_array().unwrap().len(), 4, "{c}");
+            assert!(c["text"].as_str().unwrap().contains(why), "{c}");
+            let ns = NodeSecurity { ports: p, ..NodeSecurity::default() };
+            assert_eq!(container_ports_cell(&["0.0.0.0:8080->80/tcp".into()], Some(&ns))["state"], "reachable");
+        }
     }
 
     fn installed(list: &'static [&'static str]) -> impl Fn(&str) -> bool {
