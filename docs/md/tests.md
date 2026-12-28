@@ -176,10 +176,10 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `list security` | unit | `estm-lib` `sudoers_with_includes_flag_nopasswd_all` | test | sudoers with includes flag nopasswd all |
 | `list security` | unit | `estm-lib` `ports_against_the_zone` | test | ports against the zone |
 | `list security` | unit | `estm-lib` `no_firewall_means_every_outside_listener_is_reachable` | test | no firewall means every outside listener is reachable |
+| `list security` | unit | `estm-lib` `a_firewall_that_does_not_tell_its_openings_stops_nothing` | test | a firewall that does not tell its openings stops nothing |
 | `list security` | unit | `estm-lib` `certificates_secrets_four_eyes_and_break_glass_from_the_families_files` | test | certificates secrets four eyes and break glass from the families files |
 | `list security` | unit | `estm-lib` `the_break_glass_column_is_users_view_of_its_own_store` | test | the break glass column is users view of its own store |
-| `list security` | unit | `estm-lib` `the_four_eyes_column_reads_requirements_as_the_router_does` | test | the four eyes column reads requirements as the router does |
-| `list security` | unit | 1 more in `estm-lib` | test | |
+| `list security` | unit | 2 more in `estm-lib` | test | |
 | `list vms` | cli | `actions-needs` | asserted | estm list vms/containers — only estm installed: the tables are there, each row {family, needs: true, hint: aoex install --family <fam>} |
 | `list vms` | cli | `collect-node` | asserted | estm collect node + list vms/containers/platforms — the node's libvirt and Podman (rootful through the read-only sudo rule) read by stand-ins, only reads called |
 | `list vms` | cli | `collected-age` | asserted | estm list vms/security — each node's collection age against estm.collect.interval (default 5m): a collection 20 minutes old is stale after 15 (rows stale, ESTM1015W), fresh with the interval 10m |
