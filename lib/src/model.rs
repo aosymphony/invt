@@ -288,6 +288,21 @@ fn rank(source: &str) -> u8 {
     }
 }
 
+impl Part {
+    /// A PLATFORM THAT DID NOT ANSWER HAS NOT LOST ITS MACHINES: the rows of
+    /// each platform this part calls `unreached` are taken over from the part
+    /// it replaces, with the time they were last seen.
+    pub fn keep_unreached(&mut self, before: &Part) {
+        let silent: std::collections::BTreeSet<&str> = self.platforms.iter().filter(|p| p.state == "unreached").map(|p| p.uri.as_str()).collect();
+        let vms: Vec<Vm> = before.vms.iter().filter(|v| silent.contains(v.platform.as_str()) && !self.vms.iter().any(|n| n.uri == v.uri)).cloned().collect();
+        let containers: Vec<Container> = before.containers.iter().filter(|c| silent.contains(c.platform.as_str()) && !self.containers.iter().any(|n| n.uri == c.uri)).cloned().collect();
+        let hosts: Vec<_> = before.hosts.iter().filter(|h| silent.contains(h.platform.as_str()) && !self.hosts.iter().any(|n| n.host == h.host)).cloned().collect();
+        self.vms.extend(vms);
+        self.containers.extend(containers);
+        self.hosts.extend(hosts);
+    }
+}
+
 impl Inventory {
     /// Merge the parts, best source first; rows sorted by node and name.
     pub fn merge(mut parts: Vec<Part>) -> Inventory {
@@ -573,6 +588,20 @@ mod tests {
     }
 
     // tests: list vms
+    #[test]
+    fn a_platform_that_does_not_answer_keeps_its_last_rows_and_one_that_does_loses_what_is_gone() {
+        let vm = |uri: &str, platform: &str| Vm { uri: uri.into(), platform: platform.into(), seen: "t1".into(), ..Vm::default() };
+        let before = Part { vms: vec![vm("a/1", "a"), vm("b/1", "b")], ..Part::default() };
+        let silent = Platform { uri: "a".into(), state: "unreached".into(), ..Platform::default() };
+        let answers = Platform { uri: "b".into(), state: "connected".into(), ..Platform::default() };
+        let mut now = Part { platforms: vec![silent, answers], ..Part::default() };
+        now.keep_unreached(&before);
+        let rows: Vec<(&str, &str)> = now.vms.iter().map(|v| (v.uri.as_str(), v.seen.as_str())).collect();
+        assert_eq!(rows, [("a/1", "t1")], "last seen then, and `b` said that its VM is gone");
+        let gone = crate::history::diff(Some(&before), &now);
+        assert!(gone.iter().all(|c| c.kind != "vm" || c.row == "b/1"), "{gone:?}");
+    }
+
     #[test]
     fn a_collection_older_than_three_intervals_is_stale() {
         let now = chrono::DateTime::parse_from_rfc3339("2026-11-26T21:00:00Z")

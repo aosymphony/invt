@@ -82,8 +82,17 @@ tasks:
     python3 -c 'import json,sys; p=json.load(open(sys.argv[1]))["rows"][0]["ports"]; assert p["state"] == "exposed" and p["firewall"] == "not running" and "4000/tcp" in p["open_and_listening"], p' "${WORK}/off.json";
     aoex estm list security --kind container --output json > "${WORK}/c2.json";
     python3 -c 'import json,sys; r={x["name"]: x for x in json.load(open(sys.argv[1]))["rows"]}; assert r["ao-greptime"]["ports"]["reachable"] == ["4000/tcp"], r["ao-greptime"]' "${WORK}/c2.json"
+- name: patches-of-a-vm
+  depends_on: [containers-and-firewall]
+  command: >-
+    set -e; export PATH="${FIXTURES}/standins:$PATH";
+    aoex estm list security --kind vm --output json > "${WORK}/v.json";
+    python3 -c 'import json,sys; r=json.load(open(sys.argv[1]))["rows"]; assert all(x["patches"]["state"] == "unknown" and "needs iclm" in x["patches"]["text"] for x in r), r' "${WORK}/v.json";
+    aoex estm list security --kind vm | grep -q PATCHES
 edges:
 - from: families-missing
   to: families-installed
 - from: families-installed
   to: containers-and-firewall
+- from: containers-and-firewall
+  to: patches-of-a-vm

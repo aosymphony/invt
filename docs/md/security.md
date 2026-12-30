@@ -16,6 +16,7 @@ topic: security
 | sudo | the node's sudoers (`/etc/sudoers`, its includes) from its collection | `unknown — <why it was not read>` |
 | ports | the node's listening sockets (`ss -Htlnu`) against its active firewalld zones | `unknown — <why>` |
 | four eyes | usrm's requirements (`requirements.yaml` beside the roles file, `$AO_HOME/config`), read as the router reads it (`usrl_lib::requirements`): production, the rules asking four eyes | `unknown — needs usrm` |
+| patches | iclm's compliance report (`aoex iclm host compliance`): the errata the operating system of the node or VM lacks, by severity, with their CVEs; a VM is the host of its name | `unknown — needs iclm`, or why iclm did not judge it |
 | break-glass | usrm's account store (`$AO_DATA/ao/users.toml`, `AO_USERS_FILE` overrides) as `aoex usrm show break-glass` sees it (`usrl_lib::break_glass::view`) | `unknown — needs usrm` |
 
 ## What each says
@@ -25,6 +26,12 @@ topic: security
 - `valid`, `expiring` (within `estm.security.cert-warn-days`, 30 by default), `expired`, `none recorded`.
 - A record names a row when its spec, its deploy targets or its served addresses carry the row's name.
 - An expiring or expired certificate offers `cert renew certificate --id <spec>`.
+
+### patches
+
+- `none missing`, or how many errata are missing by severity and how many CVEs they fix; `--output json` names both (`errata`, `cves`).
+- `critical` when one of them is, else `missing`; a row iclm has no inventory of is `unknown`, never `none missing`.
+- A container has none: its image is patched by its next build.
 
 ### secrets
 

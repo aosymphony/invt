@@ -1276,7 +1276,9 @@ fn run(cli: Cli) -> Result<ExitCode, Fail> {
                 .map_err(|e| Fail(3, msg(1001, &[("reason", &e)])))?;
             let mut part = collect::collect(&Sys::default(), &roots, &settings);
             // THE HYPERVISOR MANAGERS this node reads through vvft (estm.collect.hypervisors)
-            if let Ok(reg) = store.registry() {
+            {
+                // a registry that cannot be read is said, not taken for an empty one
+                let reg = store.registry().map_err(|e| Fail(3, msg(1001, &[("reason", &e.to_string())])))?;
                 let at = part.at.clone();
                 let (ps, vs, hs) = estm_lib::hv::collect(&Sys { limit: std::time::Duration::from_secs(120) }, &reg.platforms, &settings, &roots.node, &at);
                 part.platforms.extend(ps);
@@ -1284,6 +1286,10 @@ fn run(cli: Cli) -> Result<ExitCode, Fail> {
                 part.hosts.extend(hs);
             }
             let file = store.collected_file(&roots.node);
+            let before = store.read_part(&file);
+            if let Some(b) = &before {
+                part.keep_unreached(b);
+            }
             let unreached: Vec<Value> = part
                 .platforms
                 .iter()
@@ -1326,7 +1332,6 @@ fn run(cli: Cli) -> Result<ExitCode, Fail> {
                     ],
                 );
             } else {
-                let before = store.read_part(&file);
                 store
                     .write(&file, &part)
                     .map_err(|e| Fail(3, msg(1001, &[("reason", &e)])))?;
@@ -1820,6 +1825,24 @@ fn set(cmd: SetCmd) -> Result<ExitCode, Fail> {
     Ok(ExitCode::SUCCESS)
 }
 
+/// iclm's compliance report of every host with an inventory, or why there is
+/// none. Its exit code is not asked: the report itself says what is missing.
+fn patches(installed: &dyn Fn(&str) -> bool) -> Result<Value, String> {
+    use fndn_prim::call::{program_of, Call, Outcome};
+    if !installed("iclm") {
+        return Err("needs iclm".into());
+    }
+    let limit = std::time::Duration::from_secs(120);
+    match Call::program(program_of("iclm")).args(["host", "compliance", "--output", "json"]).timeout(limit).capture(256 << 20).run() {
+        Outcome::Exited(e) => serde_json::from_str(&e.stdout_text()).map_err(|_| {
+            let said = e.stderr_text();
+            format!("iclm gave no report: {}", said.lines().rev().find(|l| !l.trim().is_empty()).unwrap_or("no reason said").trim())
+        }),
+        Outcome::Absent(why) | Outcome::Failed(why) => Err(why),
+        Outcome::TimedOut { .. } => Err("iclm did not answer".into()),
+    }
+}
+
 fn list(cmd: ListCmd) -> Result<ExitCode, Fail> {
     match cmd {
         ListCmd::Vms {
@@ -2303,6 +2326,11 @@ fn list(cmd: ListCmd) -> Result<ExitCode, Fail> {
                 }) && (node.is_empty() || cell(r, "node") == node)
             });
             scoped(&c, &mut rows, true);
+            let lacks = if rows.iter().any(|r| cell(r, "kind") != "container") { patches(&inst) } else { Err(String::new()) };
+            for r in rows.iter_mut() {
+                // an image is patched by its next build, not in place
+                r["patches"] = if cell(r, "kind") == "container" { json!({ "state": "n/a", "text": "-" }) } else { security::patches_cell(&lacks, &cell(r, "name")) };
+            }
             filter.apply(&mut rows)?;
             for r in rows.iter_mut() {
                 let k = cell(r, "kind");
@@ -2321,6 +2349,7 @@ fn list(cmd: ListCmd) -> Result<ExitCode, Fail> {
                     "PORTS",
                     "FOUR EYES",
                     "BREAK-GLASS",
+                    "PATCHES",
                 ],
                 &rows
                     .iter()
@@ -2335,6 +2364,7 @@ fn list(cmd: ListCmd) -> Result<ExitCode, Fail> {
                             t(r, "ports"),
                             t(r, "four_eyes"),
                             t(r, "break_glass"),
+                            t(r, "patches"),
                         ]
                     })
                     .collect::<Vec<_>>(),

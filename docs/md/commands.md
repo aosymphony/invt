@@ -244,7 +244,7 @@ aoex estm list changes [--since 24h] [--node N] [--kind vm|container|platform|no
 aoex estm list security [--kind all|node|vm|container] [--node N] [--output json]
 ```
 
-- One row per node, VM and container: certificates, secrets not in safe, sudo, ports, four eyes, break-glass.
+- One row per node, VM and container: certificates, secrets not in safe, sudo, ports, four eyes, break-glass, patches.
 - What each column reads and says: [`security.md`](security.md).
 - Read only: no fixes; the rows offer the commands of cert, safe, idpr and usrm.
 
