@@ -1276,7 +1276,9 @@ fn run(cli: Cli) -> Result<ExitCode, Fail> {
                 .map_err(|e| Fail(3, msg(1001, &[("reason", &e)])))?;
             let mut part = collect::collect(&Sys::default(), &roots, &settings);
             // THE HYPERVISOR MANAGERS this node reads through vvft (estm.collect.hypervisors)
-            if let Ok(reg) = store.registry() {
+            {
+                // a registry that cannot be read is said, not taken for an empty one
+                let reg = store.registry().map_err(|e| Fail(3, msg(1001, &[("reason", &e.to_string())])))?;
                 let at = part.at.clone();
                 let (ps, vs, hs) = estm_lib::hv::collect(&Sys { limit: std::time::Duration::from_secs(120) }, &reg.platforms, &settings, &roots.node, &at);
                 part.platforms.extend(ps);
@@ -1284,6 +1286,10 @@ fn run(cli: Cli) -> Result<ExitCode, Fail> {
                 part.hosts.extend(hs);
             }
             let file = store.collected_file(&roots.node);
+            let before = store.read_part(&file);
+            if let Some(b) = &before {
+                part.keep_unreached(b);
+            }
             let unreached: Vec<Value> = part
                 .platforms
                 .iter()
@@ -1326,7 +1332,6 @@ fn run(cli: Cli) -> Result<ExitCode, Fail> {
                     ],
                 );
             } else {
-                let before = store.read_part(&file);
                 store
                     .write(&file, &part)
                     .map_err(|e| Fail(3, msg(1001, &[("reason", &e)])))?;
