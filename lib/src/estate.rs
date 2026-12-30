@@ -61,18 +61,32 @@ pub fn noted_store(data: &Path) -> Option<PathBuf> {
 
 /// The nodes written in the store, by name.
 pub fn nodes(estate: &Path) -> Vec<EstateNode> {
-    let mut out: Vec<EstateNode> = std::fs::read_dir(estate.join("nodes"))
-        .into_iter()
-        .flatten()
-        .flatten()
-        .filter(|e| e.path().extension().is_some_and(|x| x == "yaml"))
-        .filter_map(|e| {
-            serde_yaml::from_str::<EstateNode>(&std::fs::read_to_string(e.path()).ok()?).ok()
-        })
-        .filter(|n| name_ok(&n.node))
-        .collect();
+    read_nodes(estate).0
+}
+
+/// The nodes written in the store, by name, and the files that name none:
+/// each with the reason, for the caller to say.
+pub fn read_nodes(estate: &Path) -> (Vec<EstateNode>, Vec<String>) {
+    let (mut out, mut unread) = (Vec::new(), Vec::new());
+    for e in std::fs::read_dir(estate.join("nodes")).into_iter().flatten().flatten() {
+        let p = e.path();
+        if p.extension().is_none_or(|x| x != "yaml") {
+            continue;
+        }
+        let read = std::fs::read_to_string(&p)
+            .map_err(|e| e.to_string())
+            .and_then(|t| serde_yaml::from_str::<EstateNode>(&t).map_err(|e| e.to_string()))
+            .and_then(|n| if name_ok(&n.node) { Ok(n) } else { Err(format!("`{}` is no node name", n.node)) });
+        match read {
+            Ok(n) => out.push(n),
+            // taken off while the folder was read
+            Err(_) if !p.exists() => {}
+            Err(e) => unread.push(format!("{}: {e}", p.display())),
+        }
+    }
     out.sort_by(|a, b| a.node.cmp(&b.node));
-    out
+    unread.sort();
+    (out, unread)
 }
 
 /// One node of the store.

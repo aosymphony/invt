@@ -8,6 +8,7 @@
 //! | sudo | `/etc/sudoers` and `/etc/sudoers.d` (a node's collection; the files, else the answer of the node's root-owned read helper as the node publishes it, `/run/ao-read`): who has rules, NOPASSWD ALL flagged | `unknown — <why not read>` and how to install the helper |
 //! | ports | `ss -Htlnu` against the active firewalld zones (`firewall-cmd`): what listens and is open, what listens behind the firewall, what is open with nothing listening | `unknown — <why>` |
 //! | four eyes | user's requirements (`requirements.yaml` beside the roles file, `$AO_HOME/config`), read as the router reads it (`usrl_lib::requirements::four_eyes_summary`): production, the rules asking four eyes | `unknown — needs user` |
+//! | patches | iclm's compliance report (`aoex iclm host compliance`): the errata the row's operating system lacks, by severity, with their CVEs; a VM is the host of its name | `unknown — needs iclm`, or why it was not judged |
 //! | break-glass | user's account store (`$AO_DATA/ao/users.toml`, `AO_USERS_FILE`) as `aoex usrm show break-glass` sees it (`usrl_lib::break_glass::view`): sealed, open, disabled, missing, none | `unknown — needs user` |
 
 use std::collections::BTreeSet;
@@ -427,9 +428,71 @@ pub fn rows(
     out
 }
 
+/// WHAT A NODE OR A VM LACKS OF PATCHES, from iclm's compliance report, or
+/// why there is none. The host is the one of its name: equal without case,
+/// or one of the two names is the other's short form.
+pub fn patches_cell(report: &Result<Value, String>, name: &str) -> Value {
+    let unknown = |why: &str| json!({ "state": "unknown", "text": format!("unknown — {why}") });
+    let r = match report {
+        Ok(r) => r,
+        Err(why) => return unknown(why),
+    };
+    let is_it = |host: &str| {
+        let (a, b) = (host.to_ascii_lowercase(), name.to_ascii_lowercase());
+        let short = |x: &str, y: &str| !x.contains('.') && y.split_once('.').is_some_and(|(s, _)| s == x);
+        a == b || short(&a, &b) || short(&b, &a)
+    };
+    let Some(h) = r["hosts"].as_array().into_iter().flatten().find(|h| h["host"].as_str().is_some_and(is_it)) else {
+        let skipped = r["skipped"].as_object().and_then(|s| s.iter().find(|(h, _)| is_it(h))).and_then(|(_, why)| why.as_str());
+        return unknown(skipped.unwrap_or("iclm has no inventory of it (aoex iclm host inventory)"));
+    };
+    let count = |k: &str| h["missing"][k].as_u64().unwrap_or(0);
+    let by: Vec<(&str, u64)> = ["critical", "important", "moderate", "low"].iter().map(|k| (*k, count(k))).collect();
+    let errata = h["errata"].as_array().map(Vec::as_slice).unwrap_or(&[]);
+    let cves: BTreeSet<&str> = errata.iter().flat_map(|e| e["cves"].as_array().into_iter().flatten()).filter_map(Value::as_str).collect();
+    let missing: u64 = by.iter().map(|(_, n)| n).sum();
+    let text = match missing {
+        0 => "none missing".to_string(),
+        n => {
+            let each: Vec<String> = by.iter().filter(|(_, n)| *n > 0).map(|(k, n)| format!("{n} {k}")).collect();
+            format!("{n} missing ({}), {} CVE(s)", each.join(", "), cves.len())
+        }
+    };
+    let state = match (missing, count("critical")) {
+        (0, _) => "ok",
+        (_, 0) => "missing",
+        _ => "critical",
+    };
+    let ids: Vec<&str> = errata.iter().filter_map(|e| e["id"].as_str()).collect();
+    json!({ "state": state, "text": text, "missing": missing, "critical": count("critical"), "important": count("important"), "errata": ids, "cves": cves, "host": h["host"], "os": h["os"], "packages_read": h["collected_at"] })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // tests: list security
+    #[test]
+    fn a_vm_s_patches_are_those_of_the_host_of_its_name() {
+        let r = Ok(json!({
+            "hosts": [
+                {"host": "web-01.example.org", "os": "rhel", "collected_at": "t", "missing": {"critical": 1, "important": 2, "moderate": 0, "low": 0},
+                 "errata": [{"id": "E1", "cves": ["CVE-1", "CVE-2"]}, {"id": "E2", "cves": ["CVE-2"]}, {"id": "E3"}]},
+                {"host": "db", "missing": {"critical": 0, "important": 0, "moderate": 0, "low": 0}, "errata": []}
+            ],
+            "skipped": {"new": "bound to no content view"}
+        }));
+        let c = patches_cell(&r, "WEB-01");
+        assert_eq!((c["state"].as_str(), c["text"].as_str()), (Some("critical"), Some("3 missing (1 critical, 2 important), 2 CVE(s)")), "{c}");
+        assert_eq!((c["errata"].clone(), c["cves"].clone()), (json!(["E1", "E2", "E3"]), json!(["CVE-1", "CVE-2"])));
+        assert_eq!(patches_cell(&r, "db")["state"], "ok");
+        // not judged is never "none missing"
+        for (n, why) in [("new", "bound to no"), ("web", "no inventory"), ("web-01.other.org", "no inventory")] {
+            let c = patches_cell(&r, n);
+            assert!(c["state"] == "unknown" && c["text"].as_str().unwrap().contains(why), "{n}: {c}");
+        }
+        assert_eq!(patches_cell(&Err("needs iclm".into()), "db")["text"], "unknown — needs iclm");
+    }
 
     /// The rules this crate had before the fleet's one secret-name rule and
     /// reference grammar.

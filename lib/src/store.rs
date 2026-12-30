@@ -236,6 +236,8 @@ impl Store {
         }
         if let Some(e) = &self.estate {
             parts.extend(node_platforms(e));
+            // a node whose file does not read is missing from the tables: said
+            unread.extend(crate::estate::read_nodes(e).1);
         }
         (parts, unread)
     }
@@ -409,6 +411,10 @@ mod tests {
         let st = Store::resolve(&roots, &s).unwrap();
         let (parts, unread) = st.parts();
         assert!(unread.is_empty(), "{unread:?}");
+        std::fs::write(e.join("nodes/ao02.yaml"), "node: [ao02").unwrap();
+        let (_, unread) = st.parts();
+        assert!(unread.len() == 1 && unread[0].contains("ao02.yaml"), "a node that is left out is named: {unread:?}");
+        std::fs::remove_file(e.join("nodes/ao02.yaml")).unwrap();
         let by = |src: &str| {
             parts
                 .iter()
