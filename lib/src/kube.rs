@@ -56,11 +56,15 @@ fn cpus(q: &str) -> u64 {
 
 /// A Kubernetes quantity of memory (`16303612Ki`, `16Gi`, `1G`, bytes) in bytes.
 pub fn bytes(q: &str) -> u64 {
-    let units: &[(&str, u64)] = &[("Ki", 1 << 10), ("Mi", 1 << 20), ("Gi", 1 << 30), ("Ti", 1 << 40), ("k", 1000), ("M", 1_000_000), ("G", 1_000_000_000), ("T", 1_000_000_000_000)];
+    let units: &[(&str, u64)] = &[("Ki", 1 << 10), ("Mi", 1 << 20), ("Gi", 1 << 30), ("Ti", 1 << 40), ("Pi", 1 << 50), ("k", 1000), ("M", 1_000_000), ("G", 1_000_000_000), ("T", 1_000_000_000_000), ("P", 1_000_000_000_000_000)];
     for (u, f) in units {
         if let Some(n) = q.strip_suffix(u) {
-            return n.parse::<u64>().map(|x| x * f).unwrap_or(0);
+            return n.parse::<f64>().map(|x| (x * *f as f64) as u64).unwrap_or(0);
         }
+    }
+    // thousandths, as the cluster writes a sum that is no whole number
+    if let Some(n) = q.strip_suffix('m') {
+        return n.parse::<u64>().map(|x| x / 1000).unwrap_or(0);
     }
     q.parse().unwrap_or(0)
 }
@@ -234,6 +238,7 @@ mod tests {
         assert!(p[1].reason.contains("Unable to connect"));
         assert_eq!((c.len(), h.len()), (2, 2));
         assert_eq!(bytes("1G"), 1_000_000_000);
+        assert_eq!((bytes("1.5Gi"), bytes("2Pi"), bytes("128974848000m")), (3 << 29, 2 << 50, 128_974_848));
         assert!(clusters(&Settings::default()).is_empty(), "none by default");
     }
 }
