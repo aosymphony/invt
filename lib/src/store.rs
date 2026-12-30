@@ -253,7 +253,8 @@ impl Store {
     }
 }
 
-/// A file written whole: a temporary beside it, renamed into place.
+/// A file written whole: a temporary beside it, on the disk before it is
+/// renamed into place — a power loss leaves the old file or the new one.
 pub fn write_atomic(file: &Path, text: &str) -> Result<(), String> {
     let dir = file.parent().ok_or("no directory")?;
     std::fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
@@ -262,8 +263,16 @@ pub fn write_atomic(file: &Path, text: &str) -> Result<(), String> {
         file.file_name().and_then(|n| n.to_str()).unwrap_or("part"),
         std::process::id()
     ));
-    std::fs::write(&tmp, text).map_err(|e| format!("{}: {e}", tmp.display()))?;
-    std::fs::rename(&tmp, file).map_err(|e| format!("{}: {e}", file.display()))
+    let written = std::fs::File::create(&tmp).and_then(|mut f| {
+        std::io::Write::write_all(&mut f, text.as_bytes())?;
+        f.sync_all()
+    });
+    if let Err(e) = written {
+        let _ = std::fs::remove_file(&tmp);
+        return Err(format!("{}: {e}", tmp.display()));
+    }
+    std::fs::rename(&tmp, file).map_err(|e| format!("{}: {e}", file.display()))?;
+    std::fs::File::open(dir).and_then(|d| d.sync_all()).map_err(|e| format!("{}: {e}", dir.display()))
 }
 
 /// Every node of the estate with its own libvirt (`libvirt: system` in its
