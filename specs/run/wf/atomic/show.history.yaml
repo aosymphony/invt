@@ -5,6 +5,7 @@
 name: show history
 kind: atomic
 group: execute
+after_loss: repeatable
 description: |-
   The history of one row: every change the collections and imports recorded — appeared, vanished, the fields that changed — when, from which source
 runner: shell

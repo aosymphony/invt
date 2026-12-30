@@ -5,6 +5,7 @@
 name: show vm
 kind: atomic
 group: execute
+after_loss: repeatable
 description: |-
   One VM with every field: platform, node, state, CPUs, memory, disks, addresses, labels, class, owner, overlay, coverage, actions
 runner: shell

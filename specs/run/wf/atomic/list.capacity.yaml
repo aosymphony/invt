@@ -5,6 +5,7 @@
 name: list capacity
 kind: atomic
 group: execute
+after_loss: repeatable
 description: |-
   What each node has and what is free, over its VMs and containers together: CPU, memory, storage
 runner: shell

@@ -5,6 +5,7 @@
 name: list platforms
 kind: atomic
 group: execute
+after_loss: repeatable
 description: |-
   The estate's platforms: hypervisors and container engines, how each is connected, and what it holds
 runner: shell

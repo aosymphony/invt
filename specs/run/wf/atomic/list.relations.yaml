@@ -5,6 +5,7 @@
 name: list relations
 kind: atomic
 group: execute
+after_loss: repeatable
 description: |-
   The relations between the inventory's objects: what runs on what, who owns it, its service, lab, pod, image and storage
 runner: shell

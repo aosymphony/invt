@@ -5,6 +5,7 @@
 name: list vms
 kind: atomic
 group: execute
+after_loss: repeatable
 description: |-
   The estate's VMs: node, platform, state, vCPU, memory, disks, class, lab owner, and the actions of the installed families
 runner: shell

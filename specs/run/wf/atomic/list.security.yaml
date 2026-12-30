@@ -5,6 +5,7 @@
 name: list security
 kind: atomic
 group: execute
+after_loss: repeatable
 description: |-
   The security state of every node, VM and container: certificates, secrets not in safe, sudo, ports against the firewall zone, four eyes, break-glass
 runner: shell

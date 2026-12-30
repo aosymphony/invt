@@ -5,6 +5,7 @@
 name: list changes
 kind: atomic
 group: execute
+after_loss: repeatable
 description: |-
   What changed in the estate since a time: rows appeared, vanished or changed (state, node, class labels, CPUs, memory, image, ports, the nodes' security), from which source
 runner: shell

@@ -5,6 +5,7 @@
 name: list containers
 kind: atomic
 group: execute
+after_loss: repeatable
 description: |-
   The estate's containers: node, engine, image, state, ports, class, owner, and the actions of the installed families
 runner: shell

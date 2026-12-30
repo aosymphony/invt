@@ -5,6 +5,7 @@
 name: list coverage
 kind: atomic
 group: execute
+after_loss: repeatable
 description: |-
   Is every VM and container backed up (prot), watched (moni), certified (cert) and owned? Each gap with the command that closes it
 runner: shell

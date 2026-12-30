@@ -5,6 +5,7 @@
 name: list rules
 kind: atomic
 group: execute
+after_loss: repeatable
 description: |-
   The rules in force: the five built-in class rules and the declared rules, placements and expected rows (estm.rules.file)
 runner: shell

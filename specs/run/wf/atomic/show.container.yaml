@@ -5,6 +5,7 @@
 name: show container
 kind: atomic
 group: execute
+after_loss: repeatable
 description: |-
   One container with every field: engine, node, image, state, ports, pod, labels, class, owner, overlay, coverage, actions
 runner: shell

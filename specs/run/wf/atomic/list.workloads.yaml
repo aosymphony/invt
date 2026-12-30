@@ -5,6 +5,7 @@
 name: list workloads
 kind: atomic
 group: execute
+after_loss: repeatable
 description: |-
   The estate's VMs and containers in one list, found by a text: name, label, image, port, node, owner, state
 runner: shell

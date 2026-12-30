@@ -5,6 +5,7 @@
 name: check classes
 kind: atomic
 group: execute
+after_loss: repeatable
 description: |-
   Every VM and container held to its class's rules: owners, the nodes a service may run on, service VMs never on one node alone, infra containers read only
 runner: shell

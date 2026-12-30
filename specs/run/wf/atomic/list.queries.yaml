@@ -5,6 +5,7 @@
 name: list queries
 kind: atomic
 group: execute
+after_loss: repeatable
 description: |-
   The saved queries: name, the --where expression, the listing it is for, who saved it and when
 runner: shell

@@ -5,6 +5,7 @@
 name: list resources
 kind: atomic
 group: execute
+after_loss: repeatable
 description: |-
   The cloud accounts' resources: identities, policies, buckets, security groups, trails — per account and region
 runner: shell
