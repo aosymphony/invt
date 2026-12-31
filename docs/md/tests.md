@@ -16,15 +16,15 @@ The gate `check-command-tests` reads the same model; the rules are in [`command-
 | CLI scenarios | `specs/test/cli/scenarios.tab` | 25 cases in 25 scenario files |
 | CLI scenarios, tier single | `specs/test/cli/scenarios.tab` | 7 |
 | CLI scenarios, tier single-fake | `specs/test/cli/scenarios.tab` | 18 |
-| unit tests | `#[test]` in the crates' `src/` | 96 |
-| integration tests | `#[test]` in the crates' `tests/` | 0 |
+| unit tests | `#[test]` in the crates' `src/` | 98 |
+| integration tests | `#[test]` in the crates' `tests/` | 1 |
 
 ### Rust tests per crate
 
 | crate | unit | integration | ignored |
 |---|---|---|---|
-| `aoex-estm` | 8 | 0 | 0 |
-| `estm-lib` | 88 | 0 | 0 |
+| `aoex-estm` | 8 | 1 | 0 |
+| `estm-lib` | 90 | 0 | 0 |
 
 ## 2. The commands and their tests
 
@@ -81,6 +81,7 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `collect node` | integration | `send-report` | exit | estm send report --query n2-web (saved for list vms) — one row web01 in estm/reports/n2-web/<time>.csv with the header of list vms --output csv, ESTM1037I, the notice estm.report with rows=1 |
 | `collect node` | integration | `set-overlay` | exit | estm set owner/label — web01's owner anna and label cost-centre=c42 kept in estm/overlay.yaml, list vms shows them with overlay {by, at}, the domain XML unchanged |
 | `collect node` | integration | `show-row` | exit | estm show vm/container — web01 by its URI and by its reference estm:<URI> with labels, disks, coverage (owner missing) and actions |
+| `collect node` | integration | `aoex-estm` `a_registry_that_cannot_be_read_stops_the_collection` | test | a registry that cannot be read stops the collection |
 | `delete policy` | — | — | — | excluded by the test plan |
 | `delete query` | cli | `query-filter` | exit | estm list vms --where 'node=n2 and name~web' keeps web01 on n2 |
 | `delete query` | integration | `query-filter` | exit | estm list vms --where 'node=n2 and name~web' keeps web01 on n2 |
@@ -173,13 +174,13 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `list security` | cli | `collected-age` | asserted | estm list vms/security — each node's collection age against estm.collect.interval (default 5m): a collection 20 minutes old is stale after 15 (rows stale, ESTM1015W), fresh with the interval 10m |
 | `list security` | cli | `security-table` | asserted | estm list security — sudo NOPASSWD ALL flagged, ports against the public zone (open and listening, behind the firewall, opened with nothing listening) |
 | `list security` | cli | `sudoers-helper` | asserted | estm collect node + list security — sudoers not readable, read through the node's helper (sudo -n <helper>, no arguments): NOPASSWD ALL flagged, via said, visudo verdict kept |
+| `list security` | unit | `estm-lib` `a_vm_s_patches_are_those_of_the_host_of_its_name` | test | a vm s patches are those of the host of its name |
 | `list security` | unit | `estm-lib` `sudoers_with_includes_flag_nopasswd_all` | test | sudoers with includes flag nopasswd all |
 | `list security` | unit | `estm-lib` `ports_against_the_zone` | test | ports against the zone |
 | `list security` | unit | `estm-lib` `no_firewall_means_every_outside_listener_is_reachable` | test | no firewall means every outside listener is reachable |
 | `list security` | unit | `estm-lib` `a_firewall_that_does_not_tell_its_openings_stops_nothing` | test | a firewall that does not tell its openings stops nothing |
 | `list security` | unit | `estm-lib` `certificates_secrets_four_eyes_and_break_glass_from_the_families_files` | test | certificates secrets four eyes and break glass from the families files |
-| `list security` | unit | `estm-lib` `the_break_glass_column_is_users_view_of_its_own_store` | test | the break glass column is users view of its own store |
-| `list security` | unit | 2 more in `estm-lib` | test | |
+| `list security` | unit | 3 more in `estm-lib` | test | |
 | `list vms` | cli | `actions-needs` | asserted | estm list vms/containers — only estm installed: the tables are there, each row {family, needs: true, hint: aoex install --family <fam>} |
 | `list vms` | cli | `collect-node` | asserted | estm collect node + list vms/containers/platforms — the node's libvirt and Podman (rootful through the read-only sudo rule) read by stand-ins, only reads called |
 | `list vms` | cli | `collected-age` | asserted | estm list vms/security — each node's collection age against estm.collect.interval (default 5m): a collection 20 minutes old is stale after 15 (rows stale, ESTM1015W), fresh with the interval 10m |
