@@ -5,7 +5,7 @@ title: ESTM — examples of every command
 
 # ESTM: examples of every command
 
-26 commands, 74 examples. Find the task in the list, copy the call, change the names.
+25 commands, 72 examples. Find the task in the list, copy the call, change the names.
 
 Names, paths and addresses are examples (`example.com`, `192.0.2.x`, `/srv/demo`). A secret is always a reference (`safe://…`, `file:…`, `env:…`), never a value.
 
@@ -67,7 +67,6 @@ Every parameter of a command: `aoex estm <command> --help`. The tests: [`tests.m
 | This node's collectors into the store | [`collect node`](#estm-collect-node) |
 | A family's old platform registry | [`import registry`](#estm-import-registry) |
 | A saved query's rows as a CSV report, kept in the store and announced through the notifier | [`send report`](#estm-send-report) |
-| Collect: node — this node's collectors (libvirt, Podman, security) into the store | [`collect`](#estm-collect) |
 
 ## Look
 
@@ -708,24 +707,7 @@ aoex estm send report --query n2-web --dry-run true
 
 Shows: `--dry-run true`. Result: What it would do; nothing is changed. Tested in [`send-report`](../../specs/test/cli/wf/send-report.yaml).
 
-### estm collect
-
-**Collect: node — this node's collectors (libvirt, Podman, security) into the store**
-
-```sh
-aoex estm collect
-```
-
-Checked against the command's parameters.
-
-**See what would happen, and change nothing**
-
-```sh
-aoex estm collect --dry-run true
-```
-
-Shows: `--dry-run true`. Result: What it would do; nothing is changed. Checked against the command's parameters.
-
 ## Without an example
 
+- `collect`: names no command alone, an object follows it
 - `delete policy`, `get policy`, `set policy`: the same in every family
