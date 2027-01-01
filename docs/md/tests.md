@@ -36,7 +36,7 @@ A scenario with cases names them; `exit` in the check column means only the exit
 
 | command | kind | test | check | what it proves |
 |---|---|---|---|---|
-| `check classes` | cli | `check-classes` | asserted | estm check classes — two service VMs on ao02 alone and a lab VM without an owner are findings (exit 1, ESTM1011W per warning) |
+| `check classes` | cli | `check-classes` | asserted | estm check classes — two service VMs on ao02 alone and a lab VM without an owner are findings (exit 1, ESTM1011W per warning) ([example](command-examples.md#estm-check-classes)) |
 | `check classes` | cli | `declared-rules` | asserted | estm check classes + list rules — rules.yaml declares service-owner (fail), placement shop (min 2, nodes 2, never ao02) and expect mail01 |
 | `check classes` | unit | `aoex-estm` `the_catalog_has_every_message_the_command_emits` | test | the catalog has every message the command emits |
 | `check classes` | unit | `estm-lib` `a_service_vm_never_only_on_one_node_nor_on_a_node_it_may_not_run_on` | test | a service vm never only on one node nor on a node it may not run on |
@@ -49,11 +49,11 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `collect` | cli | `collect-node` | asserted | estm collect node + list vms/containers/platforms — the node's libvirt and Podman (rootful through the read-only sudo rule) read by stand-ins, only reads called |
 | `collect` | unit | `estm-lib` `the_collect_card_fires_by_its_schedule_at_the_default_interval` | test | the collect card fires by its schedule at the default interval |
 | `collect node` | cli | `change-events` | asserted | estm collect node raises change events through ntfr — first collection silent |
-| `collect node` | cli | `collect-node` | asserted | estm collect node + list vms/containers/platforms — the node's libvirt and Podman (rootful through the read-only sudo rule) read by stand-ins, only reads called |
+| `collect node` | cli | `collect-node` | asserted | estm collect node + list vms/containers/platforms — the node's libvirt and Podman (rootful through the read-only sudo rule) read by stand-ins, only reads called ([example](command-examples.md#estm-collect-node)) |
 | `collect node` | cli | `collected-age` | exit | estm list vms/security — each node's collection age against estm.collect.interval (default 5m): a collection 20 minutes old is stale after 15 (rows stale, ESTM1015W), fresh with the interval 10m |
 | `collect node` | cli | `coverage` | exit | estm list coverage — prot policy daily with source web01's URI makes it backed up, lab-anna missing backup with fix `aoex vvft backup vm` |
 | `collect node` | cli | `estate-store` | exit | estm collect node on n1 and n2 into one estate store, list vms from either shows both |
-| `collect node` | cli | `hypervisor-collector` | asserted | estm collect node with estm.collect.hypervisors reach — registry platforms proxmox://pve9 (reach n1) and proxmox://down (reach n1), vsphere://vc1 (reach n2): db01 read through the vvft stand-in (source collect:n1), host… |
+| `collect node` | cli | `hypervisor-collector` | asserted | estm collect node with estm.collect.hypervisors reach — registry platforms proxmox://pve9 (reach n1) and proxmox://down (reach n1), vsphere://vc1 (reach n2): db01 read through the vvft stand-in (source collect:n1), host… ([example](command-examples.md#estm-collect-node)) |
 | `collect node` | cli | `kubernetes-collector` | asserted | estm collect node with estm.collect.kubernetes lab=…,down=… — kubernetes://lab connected with pods web-7d4 (class service, port 80/tcp) and coredns-1 (class infra) |
 | `collect node` | cli | `query-filter` | exit | estm list vms --where 'node=n2 and name~web' keeps web01 on n2 |
 | `collect node` | cli | `relations` | exit | estm list relations — on-platform, runs-on, stores-on, owned-by, in-service, in-lab, uses-image read from the rows of a stand-in collection |
@@ -74,7 +74,7 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `collect node` | integration | `change-events` | asserted | estm collect node raises change events through ntfr — first collection silent |
 | `collect node` | integration | `coverage` | exit | estm list coverage — prot policy daily with source web01's URI makes it backed up, lab-anna missing backup with fix `aoex vvft backup vm` |
 | `collect node` | integration | `estate-store` | exit | estm collect node on n1 and n2 into one estate store, list vms from either shows both |
-| `collect node` | integration | `hypervisor-collector` | asserted | estm collect node with estm.collect.hypervisors reach — registry platforms proxmox://pve9 (reach n1) and proxmox://down (reach n1), vsphere://vc1 (reach n2): db01 read through the vvft stand-in (source collect:n1), host… |
+| `collect node` | integration | `hypervisor-collector` | asserted | estm collect node with estm.collect.hypervisors reach — registry platforms proxmox://pve9 (reach n1) and proxmox://down (reach n1), vsphere://vc1 (reach n2): db01 read through the vvft stand-in (source collect:n1), host… ([example](command-examples.md#estm-collect-node)) |
 | `collect node` | integration | `kubernetes-collector` | asserted | estm collect node with estm.collect.kubernetes lab=…,down=… — kubernetes://lab connected with pods web-7d4 (class service, port 80/tcp) and coredns-1 (class infra) |
 | `collect node` | integration | `query-filter` | exit | estm list vms --where 'node=n2 and name~web' keeps web01 on n2 |
 | `collect node` | integration | `row-history` | asserted | estm list changes/show history — the first collection records every row as appeared (ESTM1026I) |
@@ -83,15 +83,15 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `collect node` | integration | `show-row` | exit | estm show vm/container — web01 by its URI and by its reference estm:<URI> with labels, disks, coverage (owner missing) and actions |
 | `collect node` | integration | `aoex-estm` `a_registry_that_cannot_be_read_stops_the_collection` | test | a registry that cannot be read stops the collection |
 | `delete policy` | — | — | — | excluded by the test plan |
-| `delete query` | cli | `query-filter` | exit | estm list vms --where 'node=n2 and name~web' keeps web01 on n2 |
-| `delete query` | integration | `query-filter` | exit | estm list vms --where 'node=n2 and name~web' keeps web01 on n2 |
+| `delete query` | cli | `query-filter` | exit | estm list vms --where 'node=n2 and name~web' keeps web01 on n2 ([example](command-examples.md#estm-delete-query)) |
+| `delete query` | integration | `query-filter` | exit | estm list vms --where 'node=n2 and name~web' keeps web01 on n2 ([example](command-examples.md#estm-delete-query)) |
 | `get policy` | — | — | — | excluded by the test plan |
 | `import findings` | cli | `actions-needs` | exit | estm list vms/containers — only estm installed: the tables are there, each row {family, needs: true, hint: aoex install --family <fam>} |
 | `import findings` | cli | `check-classes` | exit | estm check classes — two service VMs on ao02 alone and a lab VM without an owner are findings (exit 1, ESTM1011W per warning) |
-| `import findings` | cli | `cloud-resources` | asserted | estm import findings --format secm + list resources — an AWS account's reading in secm's shape (a fixture, no real account read) becomes platform aws://prod (kind cloud) with 9 resources: identities, a policy, buckets,… |
+| `import findings` | cli | `cloud-resources` | asserted | estm import findings --format secm + list resources — an AWS account's reading in secm's shape (a fixture, no real account read) becomes platform aws://prod (kind cloud) with 9 resources: identities, a policy, buckets,… ([example](command-examples.md#estm-import-findings)) |
 | `import findings` | cli | `declared-rules` | exit | estm check classes + list rules — rules.yaml declares service-owner (fail), placement shop (min 2, nodes 2, never ao02) and expect mail01 |
-| `import findings` | cli | `import-findings` | asserted | estm import findings + list platforms/vms/containers — disc findings (vCenter, Docker host) and a vvft export imported |
-| `import findings` | cli | `import-tabular` | asserted | estm import findings --format csv/netbox — cmdb.csv with --columns gives erp01, "erp02, standby" (quoted) and container mq, cost-centre as a label, addresses read |
+| `import findings` | cli | `import-findings` | asserted | estm import findings + list platforms/vms/containers — disc findings (vCenter, Docker host) and a vvft export imported ([example](command-examples.md#estm-import-findings)) |
+| `import findings` | cli | `import-tabular` | asserted | estm import findings --format csv/netbox — cmdb.csv with --columns gives erp01, "erp02, standby" (quoted) and container mq, cost-centre as a label, addresses read ([example](command-examples.md#estm-import-findings)) |
 | `import findings` | cli | `organisation-scope` | exit | estm list vms/platforms with estm.scope.listings organisation — the imported VMs a (organisation=nokuma), b (organisation=other), c (owner=$USER), d (class infra): the scenario's account without an organisation sees c o… |
 | `import findings` | unit | `estm-lib` `the_hosts_beyond_the_own_nodes_say_what_their_vms_are_not_given` | test | the hosts beyond the own nodes say what their vms are not given |
 | `import findings` | unit | `estm-lib` `each_change_is_an_event_of_its_kind_and_many_are_one_that_counts_them` | test | each change is an event of its kind and many are one that counts them |
@@ -101,52 +101,52 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `import findings` | unit | `estm-lib` `a_csv_reads_quotes_commas_and_crlf` | test | a csv reads quotes commas and crlf |
 | `import findings` | unit | 3 more in `estm-lib` | test | |
 | `import findings` | integration | `declared-rules` | exit | estm check classes + list rules — rules.yaml declares service-owner (fail), placement shop (min 2, nodes 2, never ao02) and expect mail01 |
-| `import findings` | integration | `import-findings` | asserted | estm import findings + list platforms/vms/containers — disc findings (vCenter, Docker host) and a vvft export imported |
-| `import findings` | integration | `import-tabular` | asserted | estm import findings --format csv/netbox — cmdb.csv with --columns gives erp01, "erp02, standby" (quoted) and container mq, cost-centre as a label, addresses read |
+| `import findings` | integration | `import-findings` | asserted | estm import findings + list platforms/vms/containers — disc findings (vCenter, Docker host) and a vvft export imported ([example](command-examples.md#estm-import-findings)) |
+| `import findings` | integration | `import-tabular` | asserted | estm import findings --format csv/netbox — cmdb.csv with --columns gives erp01, "erp02, standby" (quoted) and container mq, cost-centre as a label, addresses read ([example](command-examples.md#estm-import-findings)) |
 | `import findings` | integration | `organisation-scope` | exit | estm list vms/platforms with estm.scope.listings organisation — the imported VMs a (organisation=nokuma), b (organisation=other), c (owner=$USER), d (class infra): the scenario's account without an organisation sees c o… |
-| `import registry` | cli | `import-registry` | asserted | estm import registry --from vvft/vcft + list platforms — the old registries read as they stand until imported |
+| `import registry` | cli | `import-registry` | asserted | estm import registry --from vvft/vcft + list platforms — the old registries read as they stand until imported ([example](command-examples.md#estm-import-registry)) |
 | `import registry` | unit | `estm-lib` `an_old_registry_is_read_as_it_stands_and_imported_once` | test | an old registry is read as it stands and imported once |
 | `import registry` | unit | `estm-lib` `a_vcft_registry_holds_engines_and_a_missing_file_is_said` | test | a vcft registry holds engines and a missing file is said |
-| `import registry` | integration | `import-registry` | asserted | estm import registry --from vvft/vcft + list platforms — the old registries read as they stand until imported |
+| `import registry` | integration | `import-registry` | asserted | estm import registry --from vvft/vcft + list platforms — the old registries read as they stand until imported ([example](command-examples.md#estm-import-registry)) |
 | `import registry` | integration | `vcft:inventory-registry` (inventory-registry) | exit | kinds: integration tests: list platforms, add engine, remove platform THE PLATFORMS ARE THE ESTATE INVENTORY'S (family estm): vcft keeps no registry of its own. |
 | `import registry` | integration | `vvft:inventory-registry` (inventory-registry) | exit | kinds: integration tests: list platforms, add platform, update platform, remove platform THE PLATFORMS ARE THE ESTATE INVENTORY'S (family estm): vvft keeps no registry of its own. |
-| `list capacity` | cli | `hypervisor-collector` | asserted | estm collect node with estm.collect.hypervisors reach — registry platforms proxmox://pve9 (reach n1) and proxmox://down (reach n1), vsphere://vc1 (reach n2): db01 read through the vvft stand-in (source collect:n1), host… |
+| `list capacity` | cli | `hypervisor-collector` | asserted | estm collect node with estm.collect.hypervisors reach — registry platforms proxmox://pve9 (reach n1) and proxmox://down (reach n1), vsphere://vc1 (reach n2): db01 read through the vvft stand-in (source collect:n1), host… ([example](command-examples.md#estm-list-capacity)) |
 | `list capacity` | cli | `kubernetes-collector` | asserted | estm collect node with estm.collect.kubernetes lab=…,down=… — kubernetes://lab connected with pods web-7d4 (class service, port 80/tcp) and coredns-1 (class infra) |
-| `list capacity` | cli | `query-filter` | asserted | estm list vms --where 'node=n2 and name~web' keeps web01 on n2 |
-| `list capacity` | cli | `search-and-capacity` | asserted | estm list workloads/capacity — a VM and a container found by the words of one text, no row for words nothing has |
+| `list capacity` | cli | `query-filter` | asserted | estm list vms --where 'node=n2 and name~web' keeps web01 on n2 ([example](command-examples.md#estm-list-capacity)) |
+| `list capacity` | cli | `search-and-capacity` | asserted | estm list workloads/capacity — a VM and a container found by the words of one text, no row for words nothing has ([example](command-examples.md#estm-list-capacity)) |
 | `list capacity` | unit | `estm-lib` `what_is_free_is_read_per_node_over_vms_and_containers` | test | what is free is read per node over vms and containers |
 | `list capacity` | unit | `estm-lib` `the_hosts_beyond_the_own_nodes_say_what_their_vms_are_not_given` | test | the hosts beyond the own nodes say what their vms are not given |
-| `list capacity` | integration | `hypervisor-collector` | asserted | estm collect node with estm.collect.hypervisors reach — registry platforms proxmox://pve9 (reach n1) and proxmox://down (reach n1), vsphere://vc1 (reach n2): db01 read through the vvft stand-in (source collect:n1), host… |
+| `list capacity` | integration | `hypervisor-collector` | asserted | estm collect node with estm.collect.hypervisors reach — registry platforms proxmox://pve9 (reach n1) and proxmox://down (reach n1), vsphere://vc1 (reach n2): db01 read through the vvft stand-in (source collect:n1), host… ([example](command-examples.md#estm-list-capacity)) |
 | `list capacity` | integration | `kubernetes-collector` | asserted | estm collect node with estm.collect.kubernetes lab=…,down=… — kubernetes://lab connected with pods web-7d4 (class service, port 80/tcp) and coredns-1 (class infra) |
-| `list capacity` | integration | `query-filter` | asserted | estm list vms --where 'node=n2 and name~web' keeps web01 on n2 |
+| `list capacity` | integration | `query-filter` | asserted | estm list vms --where 'node=n2 and name~web' keeps web01 on n2 ([example](command-examples.md#estm-list-capacity)) |
 | `list changes` | cli | `change-events` | asserted | estm collect node raises change events through ntfr — first collection silent |
-| `list changes` | cli | `row-history` | asserted | estm list changes/show history — the first collection records every row as appeared (ESTM1026I) |
+| `list changes` | cli | `row-history` | asserted | estm list changes/show history — the first collection records every row as appeared (ESTM1026I) ([example](command-examples.md#estm-list-changes)) |
 | `list changes` | unit | `estm-lib` `a_collection_against_the_one_it_replaces_says_what_appeared_vanished_and_changed` | test | a collection against the one it replaces says what appeared vanished and changed |
 | `list changes` | unit | `estm-lib` `records_are_kept_per_source_read_since_and_pruned_after_keep` | test | records are kept per source read since and pruned after keep |
 | `list changes` | unit | `estm-lib` `since_is_a_time_a_date_or_a_duration_back` | test | since is a time a date or a duration back |
 | `list changes` | integration | `change-events` | asserted | estm collect node raises change events through ntfr — first collection silent |
-| `list changes` | integration | `row-history` | asserted | estm list changes/show history — the first collection records every row as appeared (ESTM1026I) |
+| `list changes` | integration | `row-history` | asserted | estm list changes/show history — the first collection records every row as appeared (ESTM1026I) ([example](command-examples.md#estm-list-changes)) |
 | `list containers` | cli | `actions-needs` | asserted | estm list vms/containers — only estm installed: the tables are there, each row {family, needs: true, hint: aoex install --family <fam>} |
 | `list containers` | cli | `check-classes` | asserted | estm check classes — two service VMs on ao02 alone and a lab VM without an owner are findings (exit 1, ESTM1011W per warning) |
 | `list containers` | cli | `collect-node` | asserted | estm collect node + list vms/containers/platforms — the node's libvirt and Podman (rootful through the read-only sudo rule) read by stand-ins, only reads called |
 | `list containers` | cli | `kubernetes-collector` | asserted | estm collect node with estm.collect.kubernetes lab=…,down=… — kubernetes://lab connected with pods web-7d4 (class service, port 80/tcp) and coredns-1 (class infra) |
-| `list containers` | cli | `show-row` | asserted | estm show vm/container — web01 by its URI and by its reference estm:<URI> with labels, disks, coverage (owner missing) and actions |
+| `list containers` | cli | `show-row` | asserted | estm show vm/container — web01 by its URI and by its reference estm:<URI> with labels, disks, coverage (owner missing) and actions ([example](command-examples.md#estm-list-containers)) |
 | `list containers` | unit | `estm-lib` `a_read_only_row_offers_reads_only` | test | a read only row offers reads only |
 | `list containers` | unit | `estm-lib` `a_class_is_the_rows_then_the_platforms_then_lab_then_recognised` | test | a class is the rows then the platforms then lab then recognised |
 | `list containers` | unit | `estm-lib` `the_old_names_of_vvft_and_vcft_are_read_one_release_where_estm_says_nothing` | test | the old names of vvft and vcft are read one release where estm says nothing |
 | `list containers` | integration | `kubernetes-collector` | asserted | estm collect node with estm.collect.kubernetes lab=…,down=… — kubernetes://lab connected with pods web-7d4 (class service, port 80/tcp) and coredns-1 (class infra) |
-| `list containers` | integration | `show-row` | asserted | estm show vm/container — web01 by its URI and by its reference estm:<URI> with labels, disks, coverage (owner missing) and actions |
-| `list coverage` | cli | `coverage` | asserted | estm list coverage — prot policy daily with source web01's URI makes it backed up, lab-anna missing backup with fix `aoex vvft backup vm` |
+| `list containers` | integration | `show-row` | asserted | estm show vm/container — web01 by its URI and by its reference estm:<URI> with labels, disks, coverage (owner missing) and actions ([example](command-examples.md#estm-list-containers)) |
+| `list coverage` | cli | `coverage` | asserted | estm list coverage — prot policy daily with source web01's URI makes it backed up, lab-anna missing backup with fix `aoex vvft backup vm` ([example](command-examples.md#estm-list-coverage)) |
 | `list coverage` | unit | `estm-lib` `each_aspect_is_covered_missing_or_unknown_with_its_fix` | test | each aspect is covered missing or unknown with its fix |
 | `list coverage` | unit | `estm-lib` `a_name_counts_only_as_a_whole_word_and_a_family_not_installed_is_unknown` | test | a name counts only as a whole word and a family not installed is unknown |
 | `list coverage` | unit | `estm-lib` `prot_policies_are_read_by_their_entries_sources` | test | prot policies are read by their entries sources |
-| `list coverage` | integration | `coverage` | asserted | estm list coverage — prot policy daily with source web01's URI makes it backed up, lab-anna missing backup with fix `aoex vvft backup vm` |
-| `list platforms` | cli | `cloud-resources` | asserted | estm import findings --format secm + list resources — an AWS account's reading in secm's shape (a fixture, no real account read) becomes platform aws://prod (kind cloud) with 9 resources: identities, a policy, buckets,… |
+| `list coverage` | integration | `coverage` | asserted | estm list coverage — prot policy daily with source web01's URI makes it backed up, lab-anna missing backup with fix `aoex vvft backup vm` ([example](command-examples.md#estm-list-coverage)) |
+| `list platforms` | cli | `cloud-resources` | asserted | estm import findings --format secm + list resources — an AWS account's reading in secm's shape (a fixture, no real account read) becomes platform aws://prod (kind cloud) with 9 resources: identities, a policy, buckets,… ([example](command-examples.md#estm-list-platforms)) |
 | `list platforms` | cli | `collect-node` | asserted | estm collect node + list vms/containers/platforms — the node's libvirt and Podman (rootful through the read-only sudo rule) read by stand-ins, only reads called |
 | `list platforms` | cli | `estate-store` | asserted | estm collect node on n1 and n2 into one estate store, list vms from either shows both |
 | `list platforms` | cli | `hypervisor-collector` | asserted | estm collect node with estm.collect.hypervisors reach — registry platforms proxmox://pve9 (reach n1) and proxmox://down (reach n1), vsphere://vc1 (reach n2): db01 read through the vvft stand-in (source collect:n1), host… |
 | `list platforms` | cli | `import-findings` | asserted | estm import findings + list platforms/vms/containers — disc findings (vCenter, Docker host) and a vvft export imported |
-| `list platforms` | cli | `import-registry` | asserted | estm import registry --from vvft/vcft + list platforms — the old registries read as they stand until imported |
+| `list platforms` | cli | `import-registry` | asserted | estm import registry --from vvft/vcft + list platforms — the old registries read as they stand until imported ([example](command-examples.md#estm-list-platforms)) |
 | `list platforms` | cli | `import-tabular` | asserted | estm import findings --format csv/netbox — cmdb.csv with --columns gives erp01, "erp02, standby" (quoted) and container mq, cost-centre as a label, addresses read |
 | `list platforms` | cli | `kubernetes-collector` | asserted | estm collect node with estm.collect.kubernetes lab=…,down=… — kubernetes://lab connected with pods web-7d4 (class service, port 80/tcp) and coredns-1 (class infra) |
 | `list platforms` | cli | `organisation-scope` | asserted | estm list vms/platforms with estm.scope.listings organisation — the imported VMs a (organisation=nokuma), b (organisation=other), c (owner=$USER), d (class infra): the scenario's account without an organisation sees c o… |
@@ -160,19 +160,19 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `list platforms` | integration | `estate-store` | asserted | estm collect node on n1 and n2 into one estate store, list vms from either shows both |
 | `list platforms` | integration | `hypervisor-collector` | asserted | estm collect node with estm.collect.hypervisors reach — registry platforms proxmox://pve9 (reach n1) and proxmox://down (reach n1), vsphere://vc1 (reach n2): db01 read through the vvft stand-in (source collect:n1), host… |
 | `list platforms` | integration | `import-findings` | asserted | estm import findings + list platforms/vms/containers — disc findings (vCenter, Docker host) and a vvft export imported |
-| `list platforms` | integration | `import-registry` | asserted | estm import registry --from vvft/vcft + list platforms — the old registries read as they stand until imported |
+| `list platforms` | integration | `import-registry` | asserted | estm import registry --from vvft/vcft + list platforms — the old registries read as they stand until imported ([example](command-examples.md#estm-list-platforms)) |
 | `list platforms` | integration | `import-tabular` | asserted | estm import findings --format csv/netbox — cmdb.csv with --columns gives erp01, "erp02, standby" (quoted) and container mq, cost-centre as a label, addresses read |
 | `list platforms` | integration | `kubernetes-collector` | asserted | estm collect node with estm.collect.kubernetes lab=…,down=… — kubernetes://lab connected with pods web-7d4 (class service, port 80/tcp) and coredns-1 (class infra) |
 | `list platforms` | integration | `organisation-scope` | asserted | estm list vms/platforms with estm.scope.listings organisation — the imported VMs a (organisation=nokuma), b (organisation=other), c (owner=$USER), d (class infra): the scenario's account without an organisation sees c o… |
-| `list queries` | cli | `query-filter` | asserted | estm list vms --where 'node=n2 and name~web' keeps web01 on n2 |
-| `list queries` | integration | `query-filter` | asserted | estm list vms --where 'node=n2 and name~web' keeps web01 on n2 |
+| `list queries` | cli | `query-filter` | asserted | estm list vms --where 'node=n2 and name~web' keeps web01 on n2 ([example](command-examples.md#estm-list-queries)) |
+| `list queries` | integration | `query-filter` | asserted | estm list vms --where 'node=n2 and name~web' keeps web01 on n2 ([example](command-examples.md#estm-list-queries)) |
 | `list relations` | cli | `cloud-resources` | asserted | estm import findings --format secm + list resources — an AWS account's reading in secm's shape (a fixture, no real account read) becomes platform aws://prod (kind cloud) with 9 resources: identities, a policy, buckets,… |
-| `list relations` | cli | `relations` | asserted | estm list relations — on-platform, runs-on, stores-on, owned-by, in-service, in-lab, uses-image read from the rows of a stand-in collection |
-| `list resources` | cli | `cloud-resources` | asserted | estm import findings --format secm + list resources — an AWS account's reading in secm's shape (a fixture, no real account read) becomes platform aws://prod (kind cloud) with 9 resources: identities, a policy, buckets,… |
-| `list rules` | cli | `declared-rules` | asserted | estm check classes + list rules — rules.yaml declares service-owner (fail), placement shop (min 2, nodes 2, never ao02) and expect mail01 |
-| `list rules` | integration | `declared-rules` | asserted | estm check classes + list rules — rules.yaml declares service-owner (fail), placement shop (min 2, nodes 2, never ao02) and expect mail01 |
-| `list security` | cli | `collected-age` | asserted | estm list vms/security — each node's collection age against estm.collect.interval (default 5m): a collection 20 minutes old is stale after 15 (rows stale, ESTM1015W), fresh with the interval 10m |
-| `list security` | cli | `security-table` | asserted | estm list security — sudo NOPASSWD ALL flagged, ports against the public zone (open and listening, behind the firewall, opened with nothing listening) |
+| `list relations` | cli | `relations` | asserted | estm list relations — on-platform, runs-on, stores-on, owned-by, in-service, in-lab, uses-image read from the rows of a stand-in collection ([example](command-examples.md#estm-list-relations)) |
+| `list resources` | cli | `cloud-resources` | asserted | estm import findings --format secm + list resources — an AWS account's reading in secm's shape (a fixture, no real account read) becomes platform aws://prod (kind cloud) with 9 resources: identities, a policy, buckets,… ([example](command-examples.md#estm-list-resources)) |
+| `list rules` | cli | `declared-rules` | asserted | estm check classes + list rules — rules.yaml declares service-owner (fail), placement shop (min 2, nodes 2, never ao02) and expect mail01 ([example](command-examples.md#estm-list-rules)) |
+| `list rules` | integration | `declared-rules` | asserted | estm check classes + list rules — rules.yaml declares service-owner (fail), placement shop (min 2, nodes 2, never ao02) and expect mail01 ([example](command-examples.md#estm-list-rules)) |
+| `list security` | cli | `collected-age` | asserted | estm list vms/security — each node's collection age against estm.collect.interval (default 5m): a collection 20 minutes old is stale after 15 (rows stale, ESTM1015W), fresh with the interval 10m ([example](command-examples.md#estm-list-security)) |
+| `list security` | cli | `security-table` | asserted | estm list security — sudo NOPASSWD ALL flagged, ports against the public zone (open and listening, behind the firewall, opened with nothing listening) ([example](command-examples.md#estm-list-security)) |
 | `list security` | cli | `sudoers-helper` | asserted | estm collect node + list security — sudoers not readable, read through the node's helper (sudo -n <helper>, no arguments): NOPASSWD ALL flagged, via said, visudo verdict kept |
 | `list security` | unit | `estm-lib` `a_vm_s_patches_are_those_of_the_host_of_its_name` | test | a vm s patches are those of the host of its name |
 | `list security` | unit | `estm-lib` `sudoers_with_includes_flag_nopasswd_all` | test | sudoers with includes flag nopasswd all |
@@ -181,15 +181,15 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `list security` | unit | `estm-lib` `a_firewall_that_does_not_tell_its_openings_stops_nothing` | test | a firewall that does not tell its openings stops nothing |
 | `list security` | unit | `estm-lib` `certificates_secrets_four_eyes_and_break_glass_from_the_families_files` | test | certificates secrets four eyes and break glass from the families files |
 | `list security` | unit | 3 more in `estm-lib` | test | |
-| `list vms` | cli | `actions-needs` | asserted | estm list vms/containers — only estm installed: the tables are there, each row {family, needs: true, hint: aoex install --family <fam>} |
-| `list vms` | cli | `collect-node` | asserted | estm collect node + list vms/containers/platforms — the node's libvirt and Podman (rootful through the read-only sudo rule) read by stand-ins, only reads called |
+| `list vms` | cli | `actions-needs` | asserted | estm list vms/containers — only estm installed: the tables are there, each row {family, needs: true, hint: aoex install --family <fam>} ([example](command-examples.md#estm-list-vms)) |
+| `list vms` | cli | `collect-node` | asserted | estm collect node + list vms/containers/platforms — the node's libvirt and Podman (rootful through the read-only sudo rule) read by stand-ins, only reads called ([example](command-examples.md#estm-list-vms)) |
 | `list vms` | cli | `collected-age` | asserted | estm list vms/security — each node's collection age against estm.collect.interval (default 5m): a collection 20 minutes old is stale after 15 (rows stale, ESTM1015W), fresh with the interval 10m |
 | `list vms` | cli | `estate-store` | asserted | estm collect node on n1 and n2 into one estate store, list vms from either shows both |
 | `list vms` | cli | `hypervisor-collector` | asserted | estm collect node with estm.collect.hypervisors reach — registry platforms proxmox://pve9 (reach n1) and proxmox://down (reach n1), vsphere://vc1 (reach n2): db01 read through the vvft stand-in (source collect:n1), host… |
-| `list vms` | cli | `import-findings` | asserted | estm import findings + list platforms/vms/containers — disc findings (vCenter, Docker host) and a vvft export imported |
+| `list vms` | cli | `import-findings` | asserted | estm import findings + list platforms/vms/containers — disc findings (vCenter, Docker host) and a vvft export imported ([example](command-examples.md#estm-list-vms)) |
 | `list vms` | cli | `import-tabular` | asserted | estm import findings --format csv/netbox — cmdb.csv with --columns gives erp01, "erp02, standby" (quoted) and container mq, cost-centre as a label, addresses read |
 | `list vms` | cli | `organisation-scope` | asserted | estm list vms/platforms with estm.scope.listings organisation — the imported VMs a (organisation=nokuma), b (organisation=other), c (owner=$USER), d (class infra): the scenario's account without an organisation sees c o… |
-| `list vms` | cli | `query-filter` | asserted | estm list vms --where 'node=n2 and name~web' keeps web01 on n2 |
+| `list vms` | cli | `query-filter` | asserted | estm list vms --where 'node=n2 and name~web' keeps web01 on n2 ([example](command-examples.md#estm-list-vms)) |
 | `list vms` | cli | `send-report` | exit | estm send report --query n2-web (saved for list vms) — one row web01 in estm/reports/n2-web/<time>.csv with the header of list vms --output csv, ESTM1037I, the notice estm.report with rows=1 |
 | `list vms` | cli | `set-overlay` | asserted | estm set owner/label — web01's owner anna and label cost-centre=c42 kept in estm/overlay.yaml, list vms shows them with overlay {by, at}, the domain XML unchanged |
 | `list vms` | unit | `aoex-estm` `installed_is_the_install_stamp_rule` | test | installed is the install stamp rule |
@@ -201,46 +201,46 @@ A scenario with cases names them; `exit` in the check column means only the exit
 | `list vms` | unit | 8 more in `estm-lib` | test | |
 | `list vms` | integration | `estate-store` | asserted | estm collect node on n1 and n2 into one estate store, list vms from either shows both |
 | `list vms` | integration | `hypervisor-collector` | asserted | estm collect node with estm.collect.hypervisors reach — registry platforms proxmox://pve9 (reach n1) and proxmox://down (reach n1), vsphere://vc1 (reach n2): db01 read through the vvft stand-in (source collect:n1), host… |
-| `list vms` | integration | `import-findings` | asserted | estm import findings + list platforms/vms/containers — disc findings (vCenter, Docker host) and a vvft export imported |
+| `list vms` | integration | `import-findings` | asserted | estm import findings + list platforms/vms/containers — disc findings (vCenter, Docker host) and a vvft export imported ([example](command-examples.md#estm-list-vms)) |
 | `list vms` | integration | `import-tabular` | asserted | estm import findings --format csv/netbox — cmdb.csv with --columns gives erp01, "erp02, standby" (quoted) and container mq, cost-centre as a label, addresses read |
 | `list vms` | integration | `organisation-scope` | asserted | estm list vms/platforms with estm.scope.listings organisation — the imported VMs a (organisation=nokuma), b (organisation=other), c (owner=$USER), d (class infra): the scenario's account without an organisation sees c o… |
-| `list vms` | integration | `query-filter` | asserted | estm list vms --where 'node=n2 and name~web' keeps web01 on n2 |
+| `list vms` | integration | `query-filter` | asserted | estm list vms --where 'node=n2 and name~web' keeps web01 on n2 ([example](command-examples.md#estm-list-vms)) |
 | `list vms` | integration | `send-report` | exit | estm send report --query n2-web (saved for list vms) — one row web01 in estm/reports/n2-web/<time>.csv with the header of list vms --output csv, ESTM1037I, the notice estm.report with rows=1 |
 | `list vms` | integration | `set-overlay` | asserted | estm set owner/label — web01's owner anna and label cost-centre=c42 kept in estm/overlay.yaml, list vms shows them with overlay {by, at}, the domain XML unchanged |
-| `list workloads` | cli | `query-filter` | asserted | estm list vms --where 'node=n2 and name~web' keeps web01 on n2 |
+| `list workloads` | cli | `query-filter` | asserted | estm list vms --where 'node=n2 and name~web' keeps web01 on n2 ([example](command-examples.md#estm-list-workloads)) |
 | `list workloads` | cli | `search-and-capacity` | asserted | estm list workloads/capacity — a VM and a container found by the words of one text, no row for words nothing has |
 | `list workloads` | unit | `aoex-estm` `a_row_is_found_by_every_word_of_the_text` | test | a row is found by every word of the text |
-| `list workloads` | integration | `query-filter` | asserted | estm list vms --where 'node=n2 and name~web' keeps web01 on n2 |
+| `list workloads` | integration | `query-filter` | asserted | estm list vms --where 'node=n2 and name~web' keeps web01 on n2 ([example](command-examples.md#estm-list-workloads)) |
 | `report` | cli | `send-report` | asserted | estm send report --query n2-web (saved for list vms) — one row web01 in estm/reports/n2-web/<time>.csv with the header of list vms --output csv, ESTM1037I, the notice estm.report with rows=1 |
 | `report` | integration | `send-report` | asserted | estm send report --query n2-web (saved for list vms) — one row web01 in estm/reports/n2-web/<time>.csv with the header of list vms --output csv, ESTM1037I, the notice estm.report with rows=1 |
-| `send report` | cli | `send-report` | asserted | estm send report --query n2-web (saved for list vms) — one row web01 in estm/reports/n2-web/<time>.csv with the header of list vms --output csv, ESTM1037I, the notice estm.report with rows=1 |
+| `send report` | cli | `send-report` | asserted | estm send report --query n2-web (saved for list vms) — one row web01 in estm/reports/n2-web/<time>.csv with the header of list vms --output csv, ESTM1037I, the notice estm.report with rows=1 ([example](command-examples.md#estm-send-report)) |
 | `send report` | unit | `estm-lib` `a_report_runs_its_querys_listing_and_counts_its_rows` | test | a report runs its querys listing and counts its rows |
 | `send report` | unit | `estm-lib` `the_newest_reports_are_kept` | test | the newest reports are kept |
-| `send report` | integration | `send-report` | asserted | estm send report --query n2-web (saved for list vms) — one row web01 in estm/reports/n2-web/<time>.csv with the header of list vms --output csv, ESTM1037I, the notice estm.report with rows=1 |
-| `set label` | cli | `relations` | exit | estm list relations — on-platform, runs-on, stores-on, owned-by, in-service, in-lab, uses-image read from the rows of a stand-in collection |
-| `set label` | cli | `set-overlay` | asserted | estm set owner/label — web01's owner anna and label cost-centre=c42 kept in estm/overlay.yaml, list vms shows them with overlay {by, at}, the domain XML unchanged |
+| `send report` | integration | `send-report` | asserted | estm send report --query n2-web (saved for list vms) — one row web01 in estm/reports/n2-web/<time>.csv with the header of list vms --output csv, ESTM1037I, the notice estm.report with rows=1 ([example](command-examples.md#estm-send-report)) |
+| `set label` | cli | `relations` | exit | estm list relations — on-platform, runs-on, stores-on, owned-by, in-service, in-lab, uses-image read from the rows of a stand-in collection ([example](command-examples.md#estm-set-label)) |
+| `set label` | cli | `set-overlay` | asserted | estm set owner/label — web01's owner anna and label cost-centre=c42 kept in estm/overlay.yaml, list vms shows them with overlay {by, at}, the domain XML unchanged ([example](command-examples.md#estm-set-label)) |
 | `set label` | unit | `estm-lib` `a_label_is_name_equals_value_and_a_row_is_named_by_uri_or_a_unique_name` | test | a label is name equals value and a row is named by uri or a unique name |
-| `set label` | integration | `set-overlay` | asserted | estm set owner/label — web01's owner anna and label cost-centre=c42 kept in estm/overlay.yaml, list vms shows them with overlay {by, at}, the domain XML unchanged |
+| `set label` | integration | `set-overlay` | asserted | estm set owner/label — web01's owner anna and label cost-centre=c42 kept in estm/overlay.yaml, list vms shows them with overlay {by, at}, the domain XML unchanged ([example](command-examples.md#estm-set-label)) |
 | `set owner` | cli | `relations` | exit | estm list relations — on-platform, runs-on, stores-on, owned-by, in-service, in-lab, uses-image read from the rows of a stand-in collection |
-| `set owner` | cli | `set-overlay` | asserted | estm set owner/label — web01's owner anna and label cost-centre=c42 kept in estm/overlay.yaml, list vms shows them with overlay {by, at}, the domain XML unchanged |
+| `set owner` | cli | `set-overlay` | asserted | estm set owner/label — web01's owner anna and label cost-centre=c42 kept in estm/overlay.yaml, list vms shows them with overlay {by, at}, the domain XML unchanged ([example](command-examples.md#estm-set-owner)) |
 | `set owner` | unit | `estm-lib` `the_overlay_wins_over_a_collected_label_and_an_empty_value_takes_it_away` | test | the overlay wins over a collected label and an empty value takes it away |
 | `set owner` | unit | `estm-lib` `the_overlay_is_written_whole_and_read_back` | test | the overlay is written whole and read back |
-| `set owner` | integration | `set-overlay` | asserted | estm set owner/label — web01's owner anna and label cost-centre=c42 kept in estm/overlay.yaml, list vms shows them with overlay {by, at}, the domain XML unchanged |
+| `set owner` | integration | `set-overlay` | asserted | estm set owner/label — web01's owner anna and label cost-centre=c42 kept in estm/overlay.yaml, list vms shows them with overlay {by, at}, the domain XML unchanged ([example](command-examples.md#estm-set-owner)) |
 | `set policy` | — | — | — | excluded by the test plan |
-| `set query` | cli | `query-filter` | asserted | estm list vms --where 'node=n2 and name~web' keeps web01 on n2 |
+| `set query` | cli | `query-filter` | asserted | estm list vms --where 'node=n2 and name~web' keeps web01 on n2 ([example](command-examples.md#estm-set-query)) |
 | `set query` | cli | `send-report` | exit | estm send report --query n2-web (saved for list vms) — one row web01 in estm/reports/n2-web/<time>.csv with the header of list vms --output csv, ESTM1037I, the notice estm.report with rows=1 |
 | `set query` | unit | `estm-lib` `saved_queries_are_kept_whole_by_name` | test | saved queries are kept whole by name |
-| `set query` | integration | `query-filter` | asserted | estm list vms --where 'node=n2 and name~web' keeps web01 on n2 |
+| `set query` | integration | `query-filter` | asserted | estm list vms --where 'node=n2 and name~web' keeps web01 on n2 ([example](command-examples.md#estm-set-query)) |
 | `set query` | integration | `send-report` | exit | estm send report --query n2-web (saved for list vms) — one row web01 in estm/reports/n2-web/<time>.csv with the header of list vms --output csv, ESTM1037I, the notice estm.report with rows=1 |
-| `show container` | cli | `show-row` | asserted | estm show vm/container — web01 by its URI and by its reference estm:<URI> with labels, disks, coverage (owner missing) and actions |
-| `show container` | integration | `show-row` | asserted | estm show vm/container — web01 by its URI and by its reference estm:<URI> with labels, disks, coverage (owner missing) and actions |
-| `show history` | cli | `row-history` | asserted | estm list changes/show history — the first collection records every row as appeared (ESTM1026I) |
+| `show container` | cli | `show-row` | asserted | estm show vm/container — web01 by its URI and by its reference estm:<URI> with labels, disks, coverage (owner missing) and actions ([example](command-examples.md#estm-show-container)) |
+| `show container` | integration | `show-row` | asserted | estm show vm/container — web01 by its URI and by its reference estm:<URI> with labels, disks, coverage (owner missing) and actions ([example](command-examples.md#estm-show-container)) |
+| `show history` | cli | `row-history` | asserted | estm list changes/show history — the first collection records every row as appeared (ESTM1026I) ([example](command-examples.md#estm-show-history)) |
 | `show history` | unit | `estm-lib` `a_collection_against_the_one_it_replaces_says_what_appeared_vanished_and_changed` | test | a collection against the one it replaces says what appeared vanished and changed |
 | `show history` | unit | `estm-lib` `records_are_kept_per_source_read_since_and_pruned_after_keep` | test | records are kept per source read since and pruned after keep |
-| `show history` | integration | `row-history` | asserted | estm list changes/show history — the first collection records every row as appeared (ESTM1026I) |
-| `show vm` | cli | `show-row` | asserted | estm show vm/container — web01 by its URI and by its reference estm:<URI> with labels, disks, coverage (owner missing) and actions |
+| `show history` | integration | `row-history` | asserted | estm list changes/show history — the first collection records every row as appeared (ESTM1026I) ([example](command-examples.md#estm-show-history)) |
+| `show vm` | cli | `show-row` | asserted | estm show vm/container — web01 by its URI and by its reference estm:<URI> with labels, disks, coverage (owner missing) and actions ([example](command-examples.md#estm-show-vm)) |
 | `show vm` | unit | `estm-lib` `a_row_is_referenced_by_its_uri_and_resolved_while_it_is_there` | test | a row is referenced by its uri and resolved while it is there |
-| `show vm` | integration | `show-row` | asserted | estm show vm/container — web01 by its URI and by its reference estm:<URI> with labels, disks, coverage (owner missing) and actions |
+| `show vm` | integration | `show-row` | asserted | estm show vm/container — web01 by its URI and by its reference estm:<URI> with labels, disks, coverage (owner missing) and actions ([example](command-examples.md#estm-show-vm)) |
 
 ## 3. Not tested yet
 
