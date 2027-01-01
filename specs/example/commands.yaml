@@ -62,7 +62,7 @@ commands:
     result: 'Exit 0; 3 the file or the format does not hold'
     proof: run
     scenario: import-findings
-  - title: 'By its name'
+  - title: 'Under a name you choose'
     call: 'aoex estm import findings --file /srv/demo/netbox-vms.json --name nb'
     shows: '`--name`'
     result: 'The text `(netbox)`'
@@ -86,7 +86,7 @@ commands:
     result: 'The text `2 there with other values`'
     proof: run
     scenario: import-registry
-  - title: 'From a day on'
+  - title: 'Set the from'
     call: 'aoex estm import registry --from vcft'
     shows: '`--from vcft`'
     proof: run
@@ -161,7 +161,7 @@ commands:
     result: 'Exit 0; 3 the store does not hold'
     proof: run
     scenario: coverage
-  - title: 'The answer as JSON, for a script; Only the rows that miss this'
+  - title: 'The answer as JSON, for a script; only the rows that miss this'
     call: 'aoex estm list coverage --kind vm --missing backup --output json'
     shows: '`--missing`, `--output json`'
     proof: run
@@ -204,13 +204,13 @@ commands:
     shows: 'the shortest call'
     result: 'Exit 0; 3 the store does not hold, the row names nothing or more than one object, a relation or depth that is none'
     proof: parsed
-  - title: 'The answer as CSV, for a spreadsheet; Only the relations that reach this object'
+  - title: 'The answer as CSV, for a spreadsheet; only the relations that reach this object'
     call: 'aoex estm list relations --row estm:libvirt+node://n1/system/web01 --relation owned-by --output csv'
     shows: '`--row`, `--relation`, `--output csv`'
     result: 'The text `account:berta`'
     proof: run
     scenario: relations
-  - title: 'The answer as JSON, for a script; With --row: the steps to follow from it, 1 to 8 (1 = its own relations)'
+  - title: 'The answer as JSON, for a script; with --row: the steps to follow from it, 1 to 8 (1 = its own relations)'
     call: 'aoex estm list relations --row shop --depth 2 --output json'
     shows: '`--depth`, `--output json`'
     proof: run
@@ -226,13 +226,13 @@ commands:
     shows: 'the shortest call'
     result: 'Exit 0; 3 the store does not hold or a type that is none'
     proof: parsed
-  - title: 'The answer as CSV, for a spreadsheet; Only the rows that hold this'
+  - title: 'The answer as CSV, for a spreadsheet; only the rows that hold this'
     call: 'aoex estm list resources --where ''type~identity and account=prod'' --output csv'
     shows: '`--where`, `--output csv`'
     result: 'The text `alice`'
     proof: run
     scenario: cloud-resources
-  - title: 'Only the resources of this account; Only this type'
+  - title: 'Only the resources of this account; only this type'
     call: 'aoex estm list resources --platform prod --type bucket'
     shows: '`--platform`, `--type`'
     proof: run
@@ -277,7 +277,7 @@ commands:
     result: 'Every VM the store knows — each node''s collection (libvirt), the imports (disc, family exports), the families'' registries — one row per VM, the best source first'
     proof: run
     scenario: actions-needs
-  - title: 'The answer as JSON, for a script; Only the rows that hold this saved query'
+  - title: 'The answer as JSON, for a script; only the rows that hold this saved query'
     call: 'aoex estm list vms --query n2-web --output json'
     shows: '`--query`, `--output json`'
     proof: run
@@ -303,12 +303,12 @@ commands:
     shows: 'the shortest call'
     result: 'Exit 0; 3 the store does not hold'
     proof: parsed
-  - title: 'The answer as JSON, for a script; Only the rows that hold this saved query'
+  - title: 'The answer as JSON, for a script; only the rows that hold this saved query'
     call: 'aoex estm list workloads --query n2-web --output json'
     shows: '`--query`, `--output json`'
     proof: run
     scenario: query-filter
-  - title: 'The words to find, in any order'
+  - title: 'With the words to find, in any order'
     call: 'aoex estm list workloads --text ''checked and agreed'''
     shows: '`--text`'
     proof: parsed
@@ -362,7 +362,7 @@ commands:
     shows: 'the shortest call'
     result: 'Exit 0; 3 the name, the expression or the store does not hold'
     proof: parsed
-  - title: 'The listing it is for'
+  - title: 'Set the command'
     call: 'aoex estm set query --name n2-web --where ''node=n2 and name~web'' --command ''list vms'''
     shows: '`--command`'
     proof: run

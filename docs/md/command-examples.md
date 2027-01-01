@@ -185,7 +185,7 @@ aoex estm list coverage --kind vm
 
 Shows: `--kind vm`. Result: Exit 0; 3 the store does not hold. Tested in [`coverage`](../../specs/test/cli/wf/coverage.yaml).
 
-**The answer as JSON, for a script; Only the rows that miss this**
+**The answer as JSON, for a script; only the rows that miss this**
 
 ```sh
 aoex estm list coverage --kind vm --missing backup --output json
@@ -273,7 +273,7 @@ aoex estm list relations
 
 Result: Exit 0; 3 the store does not hold, the row names nothing or more than one object, a relation or depth that is none. Checked against the command's parameters.
 
-**The answer as CSV, for a spreadsheet; Only the relations that reach this object**
+**The answer as CSV, for a spreadsheet; only the relations that reach this object**
 
 ```sh
 aoex estm list relations --row estm:libvirt+node://n1/system/web01 --relation owned-by --output csv
@@ -281,7 +281,7 @@ aoex estm list relations --row estm:libvirt+node://n1/system/web01 --relation ow
 
 Shows: `--row`, `--relation`, `--output csv`. Result: The text `account:berta`. Tested in [`relations`](../../specs/test/cli/wf/relations.yaml).
 
-**The answer as JSON, for a script; With --row: the steps to follow from it, 1 to 8 (1 = its own relations)**
+**The answer as JSON, for a script; with --row: the steps to follow from it, 1 to 8 (1 = its own relations)**
 
 ```sh
 aoex estm list relations --row shop --depth 2 --output json
@@ -307,7 +307,7 @@ aoex estm list resources
 
 Result: Exit 0; 3 the store does not hold or a type that is none. Checked against the command's parameters.
 
-**The answer as CSV, for a spreadsheet; Only the rows that hold this**
+**The answer as CSV, for a spreadsheet; only the rows that hold this**
 
 ```sh
 aoex estm list resources --where 'type~identity and account=prod' --output csv
@@ -315,7 +315,7 @@ aoex estm list resources --where 'type~identity and account=prod' --output csv
 
 Shows: `--where`, `--output csv`. Result: The text `alice`. Tested in [`cloud-resources`](../../specs/test/cli/wf/cloud-resources.yaml).
 
-**Only the resources of this account; Only this type**
+**Only the resources of this account; only this type**
 
 ```sh
 aoex estm list resources --platform prod --type bucket
@@ -385,7 +385,7 @@ aoex estm list vms
 
 Result: Every VM the store knows — each node's collection (libvirt), the imports (disc, family exports), the families' registries — one row per VM, the best source first. Tested in [`actions-needs`](../../specs/test/cli/wf/actions-needs.yaml).
 
-**The answer as JSON, for a script; Only the rows that hold this saved query**
+**The answer as JSON, for a script; only the rows that hold this saved query**
 
 ```sh
 aoex estm list vms --query n2-web --output json
@@ -445,7 +445,7 @@ aoex estm list workloads
 
 Result: Exit 0; 3 the store does not hold. Checked against the command's parameters.
 
-**The answer as JSON, for a script; Only the rows that hold this saved query**
+**The answer as JSON, for a script; only the rows that hold this saved query**
 
 ```sh
 aoex estm list workloads --query n2-web --output json
@@ -453,7 +453,7 @@ aoex estm list workloads --query n2-web --output json
 
 Shows: `--query`, `--output json`. Tested in [`query-filter`](../../specs/test/cli/wf/query-filter.yaml).
 
-**The words to find, in any order**
+**With the words to find, in any order**
 
 ```sh
 aoex estm list workloads --text 'checked and agreed'
@@ -567,7 +567,7 @@ aoex estm set query --name demo --where 'node=n2 and name~web'
 
 Result: Exit 0; 3 the name, the expression or the store does not hold. Checked against the command's parameters.
 
-**The listing it is for**
+**Set the command**
 
 ```sh
 aoex estm set query --name n2-web --where 'node=n2 and name~web' --command 'list vms'
@@ -595,7 +595,7 @@ aoex estm import findings --file /srv/demo/disc-dc1.json
 
 Result: Exit 0; 3 the file or the format does not hold. Tested in [`import-findings`](../../specs/test/cli/wf/import-findings.yaml).
 
-**By its name**
+**Under a name you choose**
 
 ```sh
 aoex estm import findings --file /srv/demo/netbox-vms.json --name nb
@@ -658,7 +658,7 @@ aoex estm import registry --from vvft
 
 Result: The text `2 there with other values`. Tested in [`import-registry`](../../specs/test/cli/wf/import-registry.yaml).
 
-**From a day on**
+**Set the from**
 
 ```sh
 aoex estm import registry --from vcft
