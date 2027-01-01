@@ -1,0 +1,3 @@
+# The hand-written part of the examples of this family.
+exceptions:
+  collect: 'names no command alone, an object follows it'
