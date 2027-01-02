@@ -19,7 +19,7 @@ fndn-prim = { git = "https://github.com/aosymphony/fndn.git", tag = "v1.1.95" }
 fndn-noderead = { git = "https://github.com/aosymphony/fndn.git", tag = "v1.1.95" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-serde_yaml = { package = "fndn-yaml", git = "https://github.com/aosymphony/fndn.git", tag = "v1.1.94" }
+serde_yaml = { package = "fndn-yaml", git = "https://github.com/aosymphony/fndn.git", tag = "v1.1.95" }
 chrono = { version = "0.4", default-features = false, features = ["clock", "std", "serde"] }
 quick-xml = "0.37"
 # THE ACCOUNT PLANE'S READINGS (owner usrl): the break-glass account as
